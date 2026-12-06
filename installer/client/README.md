@@ -27,6 +27,20 @@ npm run dist:mac        # macOS (build on a Mac): dist/Ship DevOps-1.0.0.dmg
 - Links to other sites open in your normal browser.
 - The client asks before leaving a page with unsaved table changes.
 
+## License
+
+- On first start the client shows its **Machine ID** and two choices:
+  - **License key:** paste the key from your supplier, or open the `.lic` file.
+  - **Free mode:** 30 days without a key, once per computer. Builds made with `npm run dist:win:nofree` offer only the key.
+- Help → **License…** shows the state and takes a new key.
+- The license and Free mode are stored in the client's settings (`%APPDATA%\Ship DevOps\config.json`).
+
+## Building with Node 18
+
+The client uses electron-builder 25, which runs on Node 18 (electron-builder 26 needs a newer Node). Run `npm install` once.
+
+`npm start`, `npm run dist:win` and the other build scripts first copy the license code and the public key from `../../license` (`license/sync.js`).
+
 ## Tray icon and alerts
 
 - The client puts a ship icon in the system tray (notification area). A red dot on the icon means there is unread mail or an expired certificate. The tooltip shows the counts.

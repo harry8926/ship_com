@@ -391,3 +391,25 @@ input.dtf { padding-right: 24px; font-variant-numeric: tabular-nums; min-width: 
 input.dtf[readonly] { background-image: none; padding-right: 6px; }
 input.dtf.bad { border-color: var(--neg, #d64545); box-shadow: 0 0 0 2px rgba(214, 69, 69, .18); }
 table.g input.dtf { width: 100%; }
+/* ---------------------------------------------------------------- licence page and banner */
+.lic-box { max-width: 460px; }
+.lic-status { line-height: 1.5; }
+.lic-status .soon-t { color: var(--s4, #d28e05); }
+.lic-mid { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; }
+.lic-mid > span { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+.lic-mid > div { display: flex; align-items: center; gap: 10px; }
+.lic-mid code { font-size: 17px; font-weight: 700; letter-spacing: .04em; user-select: all; flex: 1; }
+.lic-mid small { display: block; color: var(--muted); margin-top: 6px; }
+.lic-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.lic-choice .opt { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 12px 12px 36px; position: relative; cursor: pointer; background: var(--card); }
+.lic-choice .opt input { position: absolute; left: 12px; top: 14px; }
+.lic-choice .opt b { display: block; }
+.lic-choice .opt small { color: var(--muted); }
+.lic-choice .opt:has(input:checked) { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
+.lic-box textarea { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; border-radius: 11px; padding: 10px; word-break: break-all; }
+.lic-row { margin: -6px 0 10px; }
+.lic-next { margin-top: 16px; }
+.lic-next .btn { display: inline-flex; padding: 10px 16px; border-radius: 11px; }
+.lic-banner { display: flex; gap: 10px; align-items: center; padding: 8px 14px; border-radius: 10px; margin-bottom: 14px; background: var(--acc-soft); color: var(--text); font-size: 13px; }
+.lic-banner.warn { background: rgba(214, 69, 69, .12); }
+.lic-banner a { margin-left: auto; font-weight: 600; }

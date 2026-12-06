@@ -4,6 +4,7 @@ const path = require('path');
 const express = require('express');
 const multer = require('multer');
 const db = require('../db');
+const license = require('../license');
 const R = require('../resources');
 const crud = require('../crud');
 const { sendXlsx, sendDocx, columnsOf } = require('../export');
@@ -207,6 +208,11 @@ router.put('/users', need('users', true), express.json(), wrap(async (req, res) 
           if (p.can_view || p.can_edit) await c.query('INSERT INTO privileges (user_id, module, can_view, can_edit) VALUES (?,?,?,?)', [id, p.module, p.can_view || p.can_edit ? 1 : 0, p.can_edit ? 1 : 0]);
         }
       }
+    }
+    const max = license.maxUsers();
+    if (max) {
+      const [[{ a }]] = await c.query('SELECT COUNT(*) a FROM users WHERE active = 1');
+      if (a > max) throw new crud.HttpError(400, `The license allows ${max} active users (now ${a}). Deactivate a user or get a license for more users.`);
     }
     const [[{ n }]] = await c.query('SELECT COUNT(*) n FROM users WHERE is_admin = 1 AND active = 1');
     if (!n) throw new crud.HttpError(400, 'At least one active admin user must remain');

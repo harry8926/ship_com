@@ -38,6 +38,12 @@ async function loadUser(id) {
   return { ...u, perms };
 }
 
+// the logged-in user or null, without answering (for public routes such as /api/license)
+async function optionalUser(req) {
+  const p = unsign(readCookie(req, COOKIE), secret);
+  return (p && (await loadUser(p.uid).catch(() => null))) || null;
+}
+
 // attaches req.user, or answers 401 for /api calls and redirects pages to the login page
 async function authenticate(req, res, next) {
   const p = unsign(readCookie(req, COOKIE), secret);
@@ -77,4 +83,4 @@ router.post('/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-module.exports = { MODULES, loadSecret, authenticate, need, can, router };
+module.exports = { optionalUser, MODULES, loadSecret, authenticate, need, can, router };

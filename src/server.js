@@ -6,6 +6,7 @@ const db = require('./db');
 const auth = require('./auth');
 const { router: api, UPLOAD_DIR } = require('./routes/api');
 const ops = require('./routes/ops');
+const license = require('./license');
 
 const app = express();
 const PUB = path.join(__dirname, '..', 'public');
@@ -18,7 +19,10 @@ app.use((req, res, next) => {
   next();
 });
 
-// public: login page and its assets
+// public: licence page, then (with a licence or in Free mode) the login page and its assets
+app.use('/api', license.router(auth.optionalUser));
+['/license.html', '/js/license.js'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
+app.use(license.gate);
 app.use('/api/auth', auth.router);
 ['/login.html', '/js/login.js', '/js/theme.js', '/favicon.svg'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
 app.use('/css', express.static(path.join(PUB, 'css')));
@@ -41,5 +45,6 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
 const PORT = Number(process.env.PORT || 3000);
 db.init()
   .then(auth.loadSecret)
+  .then(license.start)
   .then(() => app.listen(PORT, process.env.HOST || '0.0.0.0', () => console.log(`Ship DevOps running on http://localhost:${PORT}`)))
   .catch((e) => { console.error('Start-up failed:', e.message); process.exit(1); });

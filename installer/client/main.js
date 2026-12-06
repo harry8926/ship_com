@@ -5,6 +5,11 @@ const fs = require('fs');
 
 const CONFIG = path.join(app.getPath('userData'), 'config.json');
 const SETUP = path.join(__dirname, 'setup', 'setup.html');
+const LICENSE_PAGE = path.join(__dirname, 'setup', 'license.html');
+// licence code, public key and edition are copied in by ../../license/sync.js (npm start / npm run dist:* do it)
+const LIC = require('./license/license');
+const PUBLIC_KEY = require('./license/public-key');
+const EDITION = require('./license/edition');
 let win = null;
 let tray = null;
 let quitting = false;
@@ -31,10 +36,33 @@ async function checkServer(origin) {
   if (!/Ship DevOps/i.test(t)) throw new Error('This address does not look like a Ship DevOps server');
 }
 
+// ---------------------------------------------------------------- licence: a key for this computer, or Free mode (trial)
+function licenseState() {
+  const k = config.licenseKey ? LIC.verify(config.licenseKey, PUBLIC_KEY, { product: 'client' }) : { ok: false, error: 'No license key has been entered yet' };
+  if (k.ok) return { ...k, mode: 'license' };
+  if (EDITION.freeMode && config.trialStart) {
+    const left = EDITION.trialDays - Math.floor((Date.parse(LIC.today() + 'T00:00:00Z') - Date.parse(config.trialStart + 'T00:00:00Z')) / 86400000);
+    if (left > 0) return { ok: true, mode: 'trial', daysLeft: left };
+    return { ok: false, mode: 'none', error: `The ${EDITION.trialDays}-day free mode ended. Enter a license key.` };
+  }
+  return { ...k, mode: 'none' };
+}
+const licensed = () => licenseState().ok;
+function licenseInfo() {
+  const st = licenseState(), l = st.mode === 'license' ? st.license : {};
+  return {
+    licensed: st.ok, mode: st.mode, error: st.ok ? null : st.error, machine_id: LIC.machineId(), customer: l.c || null, expires: l.e || null,
+    days_left: st.ok ? st.daysLeft : null, free_mode: EDITION.freeMode, trial_days: EDITION.trialDays,
+    trial_available: EDITION.freeMode && !config.trialStart, trial_start: config.trialStart || null,
+  };
+}
+function showLicense() { if (win) win.loadFile(LICENSE_PAGE); }
+
 function showSetup(error) {
   win.loadFile(SETUP, { query: { server: config.server || '', error: error || '' } });
 }
 function openServer() {
+  if (!licensed()) return showLicense();
   const o = serverOrigin();
   if (!o) return showSetup();
   win.loadURL(o + '/');
@@ -64,7 +92,7 @@ function createWindow() {
 
   const wc = win.webContents;
   // stay on the server; everything else opens in the normal browser
-  const allowed = (u) => { try { const x = new URL(u); return x.protocol === 'file:' ? u.startsWith('file:') && decodeURIComponent(x.pathname).endsWith('setup.html') : x.origin === serverOrigin(); } catch { return false; } };
+  const allowed = (u) => { try { const x = new URL(u); return x.protocol === 'file:' ? u.startsWith('file:') && /(setup|license)\.html$/.test(decodeURIComponent(x.pathname)) : x.origin === serverOrigin(); } catch { return false; } };
   wc.on('will-navigate', (e, u) => { if (!allowed(u)) { e.preventDefault(); if (/^https?:/i.test(u)) shell.openExternal(u); } });
   wc.setWindowOpenHandler(({ url }) => {
     if (allowed(url) && !url.startsWith('file:')) return { action: 'allow', overrideBrowserWindowOptions: { width: 1100, height: 800, autoHideMenuBar: true, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false } } };
@@ -136,7 +164,7 @@ function updateTray() {
 let polling = false;
 async function poll() {
   const o = serverOrigin();
-  if (!o || polling) { updateTray(); return; }
+  if (!o || polling || !licensed()) { updateTray(); return; }
   polling = true;
   try {
     // the request carries the window's login cookie
@@ -199,7 +227,7 @@ function buildMenu() {
       { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' },
       { role: 'togglefullscreen' }, { role: 'toggleDevTools' },
     ] },
-    { label: 'Help', submenu: [{ label: 'About Ship DevOps', click: () => dialog.showMessageBox(win, { type: 'info', title: 'Ship DevOps',
+    { label: 'Help', submenu: [{ label: 'License…', click: () => showLicense() }, { type: 'separator' }, { label: 'About Ship DevOps', click: () => dialog.showMessageBox(win, { type: 'info', title: 'Ship DevOps',
       message: `Ship DevOps client ${app.getVersion()}`, detail: `Server: ${serverOrigin() || 'not set'}\nElectron ${process.versions.electron}` }) }] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(t));
@@ -207,6 +235,7 @@ function buildMenu() {
 
 // the setup page asks main to test and store the address
 ipcMain.handle('setup:connect', async (e, address) => {
+  if (!licensed()) throw new Error('Activate the client first');
   if (!e.senderFrame || !e.senderFrame.url.startsWith('file:')) throw new Error('not allowed');
   const origin = normalize(address);
   await checkServer(origin);
@@ -217,6 +246,31 @@ ipcMain.handle('setup:connect', async (e, address) => {
   openServer();
   return origin;
 });
+// the licence screen (a local file) asks main to check, store and continue
+const fromLicensePage = (e) => !!(e.senderFrame && e.senderFrame.url.startsWith('file:') && /license\.html$/.test(decodeURIComponent(new URL(e.senderFrame.url).pathname)));
+ipcMain.handle('lic:status', (e) => { if (!fromLicensePage(e)) throw new Error('not allowed'); return licenseInfo(); });
+ipcMain.handle('lic:activate', (e, key) => {
+  if (!fromLicensePage(e)) throw new Error('not allowed');
+  const k = String(key || '').replace(/\s+/g, '');
+  const v = LIC.verify(k, PUBLIC_KEY, { product: 'client' });
+  if (!v.ok) throw new Error(v.error);
+  config.licenseKey = k; writeConfig(config);
+  return licenseInfo();
+});
+ipcMain.handle('lic:trial', (e) => {
+  if (!fromLicensePage(e)) throw new Error('not allowed');
+  if (!EDITION.freeMode) throw new Error('This edition has no free mode. Enter a license key.');
+  if (!config.trialStart) { config.trialStart = LIC.today(); writeConfig(config); }
+  return licenseInfo();
+});
+ipcMain.handle('lic:open-file', async (e) => {
+  if (!fromLicensePage(e)) throw new Error('not allowed');
+  const r = await dialog.showOpenDialog(win, { title: 'Open license key', properties: ['openFile'], filters: [{ name: 'License key', extensions: ['lic', 'txt'] }] });
+  if (r.canceled || !r.filePaths[0]) return '';
+  return fs.readFileSync(r.filePaths[0], 'utf8').slice(0, 8192);
+});
+ipcMain.handle('lic:proceed', (e) => { if (!fromLicensePage(e)) throw new Error('not allowed'); if (licensed()) openServer(); return licensed(); });
+
 ipcMain.handle('setup:recent', (e) => (e.senderFrame && e.senderFrame.url.startsWith('file:') ? config.recent || [] : []));
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -230,6 +284,8 @@ else {
     buildMenu();
     createWindow();
     createTray();
+    // a licence or Free mode can end while the program runs
+    setInterval(() => { if (!licensed() && win && !win.webContents.getURL().includes('license.html')) { showLicense(); showWindow(); } }, 3600 * 1000);
   });
   app.on('activate', () => showWindow());
   app.on('window-all-closed', () => { if (!tray) app.quit(); });

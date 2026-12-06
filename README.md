@@ -15,13 +15,15 @@ It is built with Node.js (Express) and MySQL. The browser side is plain JavaScri
 
   See [installer/server/INSTALL.md](installer/server/INSTALL.md).
 - **Desktop client (Electron, Windows / Linux / macOS):** a window on the server with a tray icon that alerts on arrived mail and expired certificates; see [installer/client/README.md](installer/client/README.md).
+- **Server (Windows 10/11, Server 2016+):** run `node installer/windows/build-server.js` (Node 18 or newer, on Windows or Linux). It builds `dist/ship-devops-server-<version>-win-x64.zip`, which bundles Node.js 18, MySQL 8.4 (port 3315) and the service wrapper. On the server, unpack it and run **Install.cmd**. See [installer/windows/INSTALL-WINDOWS.md](installer/windows/INSTALL-WINDOWS.md).
+- **License:** after installation, the server (`/license.html`) and each desktop client show their **Machine ID** and ask for a **license key**, or offer **Free mode** (a 30-day trial). Keys are made with the **keygen** program; see [installer/keygen/README.md](installer/keygen/README.md). The `--no-free` build option (server package) and `npm run dist:win:nofree` (client) remove Free mode.
 - **Web browser:** open the address the installer printed, for example `http://192.168.1.10:3000`.
 
 The steps below are for a manual installation.
 
 ## 1. Requirements
 
-- Node.js 18 or newer (tested with Node.js 20).
+- Node.js 18 or newer. All modules load on Node.js 18.20.8 and Node.js 20; the full server has not yet been run against MySQL on Node 18.
 - MySQL 8, or MariaDB 10.5 or newer.
 
 ## 2. Set up the database

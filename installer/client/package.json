@@ -4,25 +4,42 @@
   "version": "1.0.0",
   "description": "Desktop client for the Ship DevOps fleet management server",
   "main": "main.js",
-  "author": { "name": "Ship DevOps" },
+  "author": {
+    "name": "Ship DevOps"
+  },
   "license": "UNLICENSED",
   "private": true,
   "scripts": {
-    "start": "electron .",
-    "dist:win": "electron-builder --win nsis --x64",
-    "dist:linux": "electron-builder --linux AppImage deb --x64",
-    "dist:mac": "electron-builder --mac dmg"
+    "sync": "node ../../license/sync.js",
+    "start": "node ../../license/sync.js && electron .",
+    "dist:win": "node ../../license/sync.js && electron-builder --win nsis --x64",
+    "dist:win:nofree": "node ../../license/sync.js --no-free && electron-builder --win nsis --x64",
+    "dist:linux": "node ../../license/sync.js && electron-builder --linux AppImage deb --x64",
+    "dist:mac": "node ../../license/sync.js && electron-builder --mac dmg"
   },
   "devDependencies": {
     "electron": "^35.0.0",
-    "electron-builder": "^26.0.0"
+    "electron-builder": "~25.1.8"
   },
   "build": {
     "appId": "com.shipdevops.client",
     "productName": "Ship DevOps",
-    "files": ["main.js", "preload.js", "setup/**", "build/icon.png", "build/tray*.png"],
-    "directories": { "buildResources": "build", "output": "dist" },
-    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "files": [
+      "main.js",
+      "preload.js",
+      "setup/**",
+      "license/**",
+      "build/icon.png",
+      "build/tray*.png"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
@@ -30,7 +47,22 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Ship DevOps"
     },
-    "linux": { "target": ["AppImage", "deb"], "category": "Office", "icon": "build/icon.png", "maintainer": "Ship DevOps <ship-devops@localhost>" },
-    "mac": { "target": "dmg", "icon": "build/icon.png", "category": "public.app-category.business" }
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office",
+      "icon": "build/icon.png",
+      "maintainer": "Ship DevOps <ship-devops@localhost>"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png",
+      "category": "public.app-category.business"
+    }
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

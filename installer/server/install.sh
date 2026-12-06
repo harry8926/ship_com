@@ -286,11 +286,16 @@ umask 077
 chmod 600 "$CRED_FILE"
 
 IPS="$(hostname -I 2>/dev/null || true)"
+MACHINE_ID="$(cd "$PREFIX/app" && "$NODE_BIN" -e "console.log(require('./license/license').machineId())" 2>/dev/null || echo '?')"
+echo "Machine ID           : ${MACHINE_ID}" >> "$CRED_FILE"
 echo
 echo "────────────────────────────────────────────────────────────"
 echo " Ship DevOps is running."
 echo
-echo " Open in a web browser or in the desktop client:"
+echo " 1. Activate: open http://<this server>:${PORT}/license.html and enter the license key,"
+echo "    or choose Free mode if your edition offers it. Machine ID: ${MACHINE_ID}"
+echo
+echo " 2. Open in a web browser or in the desktop client:"
 echo "   http://localhost:${PORT}"
 for ip in $IPS; do [[ "$ip" == *:* ]] || echo "   http://${ip}:${PORT}"; done
 echo

@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const docx = require('docx');
-const { ZipArchive } = require('archiver');
+const archiver = require('archiver'); // archiver 7: CommonJS, runs on Node 18
 const db = require('../db');
 const { HttpError } = require('../crud');
 const { need, can } = require('../auth');
@@ -205,7 +205,7 @@ router.get('/certs/zip', need('certificates'), wrap(async (req, res) => {
   const clean = (s) => String(s || '').replace(/[\\/:*?"<>|]+/g, '_').trim();
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', `attachment; filename="${clean(label).replace(/\s+/g, '_')}.zip"`);
-  const zip = new ZipArchive({ zlib: { level: 6 } });
+  const zip = archiver('zip', { zlib: { level: 6 } });
   zip.on('error', (e) => { console.error(e); res.destroy(e); });
   zip.pipe(res);
   const used = new Set();

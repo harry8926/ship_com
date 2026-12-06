@@ -82,6 +82,7 @@ const App = (() => {
     if (o.body && !(o.body instanceof FormData) && typeof o.body !== 'string') { o.body = JSON.stringify(o.body); o.headers['Content-Type'] = 'application/json'; }
     const r = await fetch(url, o);
     if (r.status === 401) { location.href = '/login.html'; throw new Error('Please log in'); }
+    if (r.status === 402) { location.href = '/license.html'; throw new Error('No valid license'); }
     const ct = r.headers.get('content-type') || '';
     const data = ct.includes('json') ? await r.json() : await r.text();
     if (!r.ok) throw new Error((data && data.error) || r.statusText);
@@ -141,6 +142,15 @@ const App = (() => {
     unread();
     setInterval(unread, 60000);
     App.refreshMail = unread;
+    // Free mode or a licence close to its end: a banner on every page; administrators get a License link in the menu
+    if (me.is_admin) aside.querySelector('nav').insertAdjacentHTML('beforeend', `<div class="sec">License</div><a href="/license.html" title="License">${icon('key')}<span class="txt">License</span></a>`);
+    api('/api/license').then((l) => {
+      const near = l.mode === 'license' && l.days_left != null && l.days_left <= 30;
+      if (l.mode !== 'trial' && !near) return;
+      const msg = l.mode === 'trial' ? `<b>Free mode</b> · ${l.days_left} day${l.days_left === 1 ? '' : 's'} left. Enter a license key to keep using Ship DevOps.`
+        : `The license ends on ${fd(l.expires)} (${l.days_left} days). Ask your supplier for a new key.`;
+      main.insertAdjacentHTML('afterbegin', `<div class="lic-banner${l.days_left <= 7 ? ' warn' : ''}">${icon('key')}<span>${msg}</span>${me.is_admin || l.mode === 'trial' ? '<a href="/license.html">Enter license →</a>' : ''}</div>`);
+    }).catch(() => {});
     // the theme follows the user to other computers
     api('/api/prefs/theme').then((p) => { if (p && p.theme && p.theme !== document.documentElement.getAttribute('data-theme')) setTheme(p.theme, false); }).catch(() => {});
     if (page && !can(page)) { main.innerHTML = '<div class="card">You have no privilege for this page.</div>'; throw new Error('no privilege'); }

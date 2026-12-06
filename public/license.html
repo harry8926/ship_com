@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>License – Ship DevOps</title>
+<script src="/js/theme.js"></script><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/css/app.css"></head>
+<body class="login-page lic-page">
+<section class="login-art">
+  <div class="brand"><span class="mark"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><line x1="12" y1="22" x2="12" y2="8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/></svg></span>Ship DevOps Server</div>
+  <div>
+    <h2>Activate this server.</h2>
+    <p>Enter the license key you received for this server, or try everything in Free mode first.</p>
+  </div>
+  <svg class="waves" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="rgba(255,255,255,.08)" d="M0 220c120 40 240 60 360 40s240-80 360-80 240 60 360 70 240-30 360-60v210H0z"/>
+    <path fill="rgba(255,255,255,.10)" d="M0 280c160-30 300-50 440-20s260 70 400 60 280-70 420-70 140 20 180 30v120H0z"/>
+    <path fill="rgba(255,255,255,.14)" d="M0 330c200 20 360 10 520-20s300-30 460 0 300 40 460 20v70H0z"/>
+  </svg>
+</section>
+<section class="login-wrap">
+  <div class="login-box lic-box" id="box">
+    <h1>License</h1>
+    <p id="status" class="lic-status">Checking…</p>
+
+    <div class="lic-mid"><span>Machine ID of this server</span><div><code id="mid">…</code><button type="button" id="copy" title="Copy the machine ID">Copy</button></div>
+      <small>Send this ID to your supplier to get a license key for this server.</small></div>
+
+    <div class="lic-choice" id="choice" role="radiogroup" aria-label="How to use the server">
+      <label class="opt"><input type="radio" name="mode" value="key" checked><b>License key</b><small>Full use with the key from your supplier.</small></label>
+      <label class="opt" id="optFree"><input type="radio" name="mode" value="free"><b>Free mode</b><small id="freeText">Try every function for 30 days.</small></label>
+    </div>
+
+    <form id="fKey">
+      <div class="fld"><label for="key">License key</label><textarea id="key" rows="5" spellcheck="false" placeholder="SDV1-…"></textarea></div>
+      <div class="lic-row"><button type="button" id="file">Open .lic file…</button><input type="file" id="fileIn" accept=".lic,.txt,text/plain" hidden></div>
+      <button class="pri" id="go">Activate</button>
+    </form>
+    <form id="fFree" class="hidden">
+      <p class="muted" id="freeInfo"></p>
+      <button class="pri" id="goFree">Start Free mode</button>
+    </form>
+    <div class="err" id="err" role="alert"></div>
+    <p class="lic-next hidden" id="next"><a href="/" class="btn pri">Continue to Ship DevOps →</a></p>
+  </div>
+</section>
+<script src="/js/license.js"></script>
+</body>
+</html>

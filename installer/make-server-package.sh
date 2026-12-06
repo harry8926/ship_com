@@ -4,12 +4,14 @@
 # only needs internet access for apt (MySQL).
 #
 #   ./installer/make-server-package.sh                 # Node.js runtime = the node of this machine
-#   ./installer/make-server-package.sh --download-node # download the official Node.js 20 LTS runtime
+#   ./installer/make-server-package.sh --download-node # download the official Node.js runtime
+#   ./installer/make-server-package.sh --no-free       # licence key only (no Free mode on the licence page)
+# The Windows package is built with:  node installer/windows/build-server.js
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NODE_VERSION="20.19.1"
-DOWNLOAD=0
-[[ "${1:-}" == "--download-node" ]] && DOWNLOAD=1
+DOWNLOAD=0; NOFREE=0
+for a in "$@"; do case "$a" in --download-node) DOWNLOAD=1 ;; --no-free) NOFREE=1 ;; esac; done
 VERSION="$(node -p "require('$ROOT/package.json').version")"
 case "$(uname -m)" in x86_64) ARCH=x64 ;; aarch64|arm64) ARCH=arm64 ;; *) echo "unsupported CPU $(uname -m)"; exit 1 ;; esac
 NAME="ship-devops-server-${VERSION}-linux-${ARCH}"
@@ -19,6 +21,11 @@ mkdir -p "$OUT/app" "$OUT/runtime" "$ROOT/dist"
 
 echo "==> application files"
 rsync -a "$ROOT/src" "$ROOT/db" "$ROOT/public" "$ROOT/package.json" "$ROOT/package-lock.json" "$ROOT/README.md" "$ROOT/.env.example" "$OUT/app/"
+echo "==> licence (public key and edition)"
+[[ -f "$ROOT/license/public-key.js" ]] || { echo "license/public-key.js is missing – run: node installer/keygen/cli.js init"; exit 1; }
+mkdir -p "$OUT/app/license"
+cp "$ROOT/license/license.js" "$ROOT/license/public-key.js" "$OUT/app/license/"
+node -e "const e={...require('$ROOT/license/edition.js')}; if ($NOFREE) e.freeMode=false; require('fs').writeFileSync('$OUT/app/license/edition.js', '// written by make-server-package.sh\nmodule.exports = '+JSON.stringify(e)+';\n'); console.log('   edition: '+(e.freeMode?'Free mode offered':'licence key only'))"
 echo "==> libraries (production only)"
 (cd "$OUT/app" && npm ci --omit=dev --no-audit --no-fund --loglevel=error) || {
   echo "   npm ci failed (offline?) – copying node_modules of this checkout instead"

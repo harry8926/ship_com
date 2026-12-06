@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<title>Ship DevOps Keygen</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2.5 2.5"/></svg></span>Ship DevOps Keygen</div>
+  <nav id="tabs"><button data-t="issue" class="on">Issue key</button><button data-t="verify">Check key</button><button data-t="list">Issued keys</button><button data-t="keys">Signing key</button></nav>
+  <span id="fp" class="fp"></span>
+</header>
+<main>
+  <div id="nokey" class="banner" hidden>No signing key yet. Open <b>Signing key</b> to create one, or import your backup.</div>
+
+  <section id="t-issue">
+    <form id="f" class="card grid">
+      <div class="fld span2"><span class="lbl">Product</span>
+        <div class="seg"><label><input type="radio" name="product" value="server" checked> Server</label><label><input type="radio" name="product" value="client"> Client</label></div></div>
+      <label class="fld span2">Customer<input name="customer" required placeholder="Company name" autocomplete="off"></label>
+      <div class="fld span2"><span class="lbl">Machine</span>
+        <div class="row"><input name="machine" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" class="mono">
+          <label class="chk"><input type="checkbox" name="any"> Any computer</label></div>
+        <small>The Machine ID shown on the license screen of the server or the client. Without it the key works on any computer.</small></div>
+      <div class="fld"><span class="lbl">Valid until</span>
+        <div class="row"><input name="expires" placeholder="yyyy.m.d" autocomplete="off" class="mono"><label class="chk"><input type="checkbox" name="never"> No expiry</label></div>
+        <div class="quick" id="quick"><button type="button" data-m="1">+1 month</button><button type="button" data-m="12">+1 year</button><button type="button" data-m="24">+2 years</button></div></div>
+      <label class="fld" id="usersFld">Max. active users<input name="users" type="number" min="0" step="1" value="0"><small>0 = no limit (server only)</small></label>
+      <label class="fld span2">Note<input name="note" placeholder="optional, e.g. order number" autocomplete="off"></label>
+      <div class="span2"><button class="pri" id="go">Issue key</button><span id="err" class="err"></span></div>
+    </form>
+    <div id="out" class="card" hidden>
+      <h3>License key</h3>
+      <dl id="outInfo"></dl>
+      <textarea id="outKey" readonly rows="4" class="mono"></textarea>
+      <div class="row"><button class="pri" id="copy">Copy key</button><button id="save">Save .lic file…</button><span id="msg" class="ok"></span></div>
+    </div>
+  </section>
+
+  <section id="t-verify" hidden>
+    <div class="card">
+      <label class="fld">License key<textarea id="vKey" rows="5" class="mono" placeholder="SDV1-…"></textarea></label>
+      <button class="pri" id="vGo">Check</button>
+      <div id="vOut"></div>
+    </div>
+  </section>
+
+  <section id="t-list" hidden>
+    <div class="card"><div class="row"><input id="lq" placeholder="Search customer, machine, id…"><span class="sp"></span><span id="lcount" class="muted"></span></div>
+      <div class="tbl"><table><thead><tr><th>Issued</th><th>Id</th><th>Product</th><th>Customer</th><th>Machine</th><th>Valid until</th><th>Users</th><th>Note</th><th></th></tr></thead><tbody id="lbody"></tbody></table></div></div>
+  </section>
+
+  <section id="t-keys" hidden>
+    <div class="card">
+      <h3>Signing key</h3>
+      <p id="kState"></p>
+      <dl><dt>Fingerprint</dt><dd id="kFp" class="mono">–</dd><dt>Folder</dt><dd id="kDir" class="mono"></dd><dt>This computer</dt><dd id="kMid" class="mono"></dd></dl>
+      <div class="row wrap"><button class="pri" id="kCreate">Create signing key</button><button id="kImport">Import key…</button><button id="kBackup">Back up key…</button><button id="kExport">Save public-key.js…</button><button id="kFolder">Open folder</button></div>
+      <ol class="help">
+        <li><b>Create</b> the signing key once (or <b>import</b> your backup on a new computer).</li>
+        <li><b>Back up</b> the key and keep it safe. Whoever has it can make keys; without it no new keys can be made for installations already built.</li>
+        <li><b>Save public-key.js</b> into the <code>license</code> folder of the Ship DevOps source and build the server and the client again. They accept only keys signed with this key.</li>
+      </ol>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
