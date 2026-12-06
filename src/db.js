@@ -11,12 +11,22 @@ const cfg = {
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'ship_devops',
 };
+// MySQL 8 logs in with caching_sha2_password. Its first login after a MySQL restart needs the server's RSA key:
+//  - MySQL on this computer (the installers' setup): fetching the key is safe, nobody is on the path;
+//  - MySQL on another computer: use TLS (DB_SSL=1, and DB_SSL_CA=<ca.pem> to check its certificate).
+const LOCAL = /^(127\.\d+\.\d+\.\d+|localhost|::1)$/i.test(cfg.host);
+if (process.env.DB_SSL === '1') {
+  cfg.ssl = process.env.DB_SSL_CA ? { ca: fs.readFileSync(process.env.DB_SSL_CA, 'utf8') } : { rejectUnauthorized: process.env.DB_SSL_VERIFY !== '0' };
+} else if (LOCAL) {
+  cfg.allowPublicKeyRetrieval = true;
+}
 
 let pool;
 
 async function init() {
   // create the database if the user is allowed to
-  const c = await mysql.createConnection({ host: cfg.host, port: cfg.port, user: cfg.user, password: cfg.password });
+  const { database, ...server } = cfg;
+  const c = await mysql.createConnection(server);
   await c.query(`CREATE DATABASE IF NOT EXISTS \`${cfg.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
   await c.end();
 

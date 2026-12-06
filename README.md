@@ -377,6 +377,7 @@ The settings are read from `.env` next to the program. A different file can be n
 | `HOST` | 0.0.0.0 | address to listen on |
 | `DB_HOST` / `DB_PORT` | 127.0.0.1 / 3315 | MySQL |
 | `DB_USER` / `DB_PASSWORD` / `DB_NAME` | ship / – / ship_devops | database login |
+| `DB_SSL` | 0 | `1`: connect to MySQL over TLS. Needed for a MySQL on another computer; `DB_SSL_CA=<ca.pem>` checks its certificate. |
 | `ADMIN_PASSWORD` | – | password of the first `admin` (only used while the users table is empty) |
 | `UPLOAD_DIR` | `./uploads` | photos, certificate images, mail attachments |
 | `COOKIE_SECURE` | 0 | `1` when the site is served over HTTPS |
