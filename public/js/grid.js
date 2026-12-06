@@ -309,9 +309,9 @@ class TablePanel {
     bar.className = 'bar';
     bar.innerHTML = `${o.title ? `<h2 style="margin:0 10px 0 0">${App.esc(o.title)}</h2>` : ''}
       ${canEdit ? `<button data-a="add" title="Add row (Ctrl+I)">${App.icon('plus')}Add<span class="k">Ctrl+I</span></button>
-      <button data-a="del" class="danger" title="Delete selected row">${App.icon('trash')}Delete</button>
+      <button data-a="del" class="danger" title="Delete selected row (Ctrl+D)">${App.icon('trash')}Delete<span class="k">Ctrl+D</span></button>
       <button data-a="save" class="pri" title="Save (Ctrl+S)">${App.icon('save')}Save<span class="k">Ctrl+S</span></button>` : ''}
-      <button data-a="reload" class="iconbtn" title="Reload">${App.icon('refresh')}</button>
+      <button data-a="reload" title="Refresh (Ctrl+R)">${App.icon('refresh')}<span class="k">Ctrl+R</span></button>
       ${this.o.export.map((f, i) => `<button data-a="exp" data-f="${f}" title="Export ${f}${i === 0 ? ' (Ctrl+O)' : ''}">${App.icon(f === 'xlsx' ? 'download' : 'file')}${f}${i === 0 ? '<span class="k">Ctrl+O</span>' : ''}</button>`).join('')}
       <span class="sp"></span><span class="extra"></span>`;
     this.bar = bar;
@@ -376,10 +376,14 @@ document.addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector('dialog[open]')) return;
   const p = Grid.active && Grid.active.host && Grid.active.host.isConnected && !Grid.active.host.closest('.hidden') ? Grid.active : null;
   const k = e.key.toLowerCase();
-  if (!['i', 's', 'o'].includes(k)) return;
+  if (!['i', 's', 'o', 'r', 'd'].includes(k) || e.shiftKey) return;
+  // Ctrl+R / Ctrl+D act on the table only when the page has one; otherwise the browser keeps its own keys
+  if (!p && (k === 'r' || k === 'd')) return;
   e.preventDefault();
   if (!p) return;
-  if (k === 'i') p.add();
+  if (k === 'r') { document.activeElement?.blur?.(); p.load(true); }
+  else if (k === 'd') p.del();
+  else if (k === 'i') p.add();
   else if (k === 's') { document.activeElement?.blur?.(); p.save(); }
   else if (k === 'o') p.exportAs((p.o.export || ['xlsx'])[0]);
 });

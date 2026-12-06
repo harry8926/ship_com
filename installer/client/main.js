@@ -194,7 +194,8 @@ function buildMenu() {
     { label: 'View', submenu: [
       { label: 'Back', accelerator: 'Alt+Left', click: () => win && win.webContents.navigationHistory.canGoBack() && win.webContents.navigationHistory.goBack() },
       { label: 'Forward', accelerator: 'Alt+Right', click: () => win && win.webContents.navigationHistory.canGoForward() && win.webContents.navigationHistory.goForward() },
-      { role: 'reload' }, { type: 'separator' },
+      // Ctrl+R refreshes the table on the page, so the window reloads with F5
+      { role: 'reload', accelerator: 'F5' }, { type: 'separator' },
       { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' },
       { role: 'togglefullscreen' }, { role: 'toggleDevTools' },
     ] },

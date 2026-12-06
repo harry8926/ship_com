@@ -82,7 +82,8 @@ Every table works like a spreadsheet.
 | Key or button | Action |
 |---|---|
 | **Ctrl+I** or ➕ Add | Add an empty row |
-| 🗑 Delete | Delete the selected rows. Click a row number to select it; Ctrl+click selects more rows. |
+| **Ctrl+D** or 🗑 Delete | Delete the selected rows (stored when you save). Click a row number to select it; Ctrl+click selects more rows. |
+| **Ctrl+R** or ⟳ Refresh | Reload the table from the database; asks first if there are unsaved changes. To reload the whole page use F5 (Ctrl+Shift+R in the browser). |
 | **Ctrl+S** or 💾 Save | Save all changes to the database |
 | **Ctrl+O** or ⬇ xlsx | Export the table (with the current search) to Excel. Some pages also export to docx. |
 | **Enter** | Go to the next cell. On the last cell of a row, editing finishes and the row stays selected (outlined). |
