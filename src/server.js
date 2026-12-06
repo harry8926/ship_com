@@ -34,7 +34,12 @@ app.use('/css', express.static(path.join(PUB, 'css')));
 // everything else needs a session
 app.use(auth.authenticate);
 app.use('/vendor/leaflet', express.static(path.join(__dirname, '..', 'node_modules', 'leaflet', 'dist')));
-app.use('/uploads', express.static(UPLOAD_DIR, { fallthrough: false }));
+// never serve dot-folders of the upload folder: .mail (attachments, only through /api/mail/att), .backups, .restore-tmp
+app.use('/uploads', (req, res, next) => {
+  let p; try { p = decodeURIComponent(req.path); } catch { return res.status(400).end(); }
+  if (p.split(/[\\/]/).some((seg) => seg.startsWith('.'))) return res.status(404).json({ error: 'Not found' });
+  next();
+}, express.static(UPLOAD_DIR, { fallthrough: false, dotfiles: 'deny' }));
 app.use('/api', api);
 app.use('/api', ops);
 app.use('/api', require('./routes/mail'));
