@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<title>Ship DevOps Server</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M2.5 14.5h19l-2.4 4.1a1.6 1.6 0 0 1-1.4.8H6.3a1.6 1.6 0 0 1-1.4-.8z"/><path d="M14.5 14.5V9.5h4v5"/><path d="M4.5 14.5v-1.6h8v1.6"/><path d="M2 22c1.3 0 1.9-.8 3.3-.8S7.2 22 8.6 22s1.9-.8 3.3-.8 1.9.8 3.3.8 1.9-.8 3.3-.8 1.9.8 3.5.8"/></svg></span>
+    <div><b>Ship DevOps Server</b><small>Control panel</small></div></div>
+  <span id="overall" class="pill">…</span>
+</header>
+<main>
+  <table class="mods">
+    <thead><tr><th>Service</th><th>Windows service</th><th>Port</th><th>Status</th><th class="act">Actions</th></tr></thead>
+    <tbody>
+      <tr data-k="mysql"><td><b>MySQL</b><small>database</small></td><td class="mono">ShipDevOpsMySQL</td><td class="mono" id="dbPort">3315</td><td><span class="st" id="st-mysql">…</span></td>
+        <td class="act"><button data-a="start">Start</button><button data-a="stop">Stop</button><button data-a="restart">Restart</button><button data-log="mysql">Log</button></td></tr>
+      <tr data-k="web"><td><b>Web server</b><small>backend and frontend</small></td><td class="mono">ShipDevOps</td><td class="mono" id="port">3000</td><td><span class="st" id="st-web">…</span></td>
+        <td class="act"><button data-a="start">Start</button><button data-a="stop">Stop</button><button data-a="restart">Restart</button><button data-log="web">Log</button></td></tr>
+    </tbody>
+  </table>
+  <div class="bar">
+    <button class="pri" data-o="site">Open Ship DevOps</button><button data-o="license">License…</button>
+    <span class="sp"></span>
+    <button data-all="start">Start all</button><button data-all="stop">Stop all</button>
+  </div>
+  <div class="bar small">
+    <button data-o="logs">Logs folder</button><button data-o="data">Data folder</button><button data-o="install">Program folder</button>
+    <span class="sp"></span>
+    <label><input type="checkbox" id="auto"> Start this control panel with Windows</label>
+  </div>
+  <section class="logbox">
+    <div class="loghead"><b>Log</b>
+      <div class="seg" id="logsel"><button data-l="web" class="on">Web server</button><button data-l="err">Web errors</button><button data-l="mysql">MySQL</button><button data-l="install">Setup</button></div>
+      <span class="sp"></span><span id="logfile" class="muted mono"></span><button id="logref" title="Reload">↻</button></div>
+    <pre id="log"></pre>
+  </section>
+  <p class="muted foot">Both services start with Windows. Closing this window keeps it in the tray; the services keep running when you quit it. <span id="ver"></span></p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

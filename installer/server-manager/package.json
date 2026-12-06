@@ -1,0 +1,44 @@
+{
+  "name": "ship-devops-server-manager",
+  "productName": "Ship DevOps Server",
+  "version": "1.0.0",
+  "description": "Ship DevOps server for Windows: MySQL and the web server as services, with a tray control panel",
+  "main": "main.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": { "name": "Ship DevOps" },
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "electron .",
+    "bundle": "node ../windows/build-server.js --out ../../dist/server-bundle",
+    "bundle:nofree": "node ../windows/build-server.js --out ../../dist/server-bundle --no-free",
+    "dist:win": "npm run bundle && electron-builder --win nsis --x64",
+    "dist:win:nofree": "npm run bundle:nofree && electron-builder --win nsis --x64",
+    "pack:win": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "~25.1.8"
+  },
+  "build": {
+    "appId": "com.shipdevops.server",
+    "productName": "Ship DevOps Server",
+    "files": ["main.js", "preload.js", "ui/**", "build/icon.png", "build/tray*.png"],
+    "extraResources": [{ "from": "../../dist/server-bundle", "to": "server", "filter": ["**/*", "**/.*"] }],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "win": { "target": "nsis", "icon": "build/icon.png", "requestedExecutionLevel": "asInvoker" },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ship DevOps Server",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh",
+      "artifactName": "ShipDevOps-Server-Setup-${version}.exe"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 // Ship DevOps – fleet management web application
-require('dotenv').config();
 const path = require('path');
+// settings: .env next to the program, or the file SHIP_ENV_FILE names (Windows setup keeps it in the data folder)
+require('dotenv').config({ path: process.env.SHIP_ENV_FILE || path.join(__dirname, '..', '.env') });
 const express = require('express');
 const db = require('./db');
 const auth = require('./auth');

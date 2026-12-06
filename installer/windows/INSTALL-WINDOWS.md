@@ -1,5 +1,7 @@
 # Ship DevOps server – installation on Windows
 
+There is also a single **Setup.exe** with a tray control panel: see [../server-manager/README.md](../server-manager/README.md). This page describes the zip package.
+
 For Windows 10 or 11, or Windows Server 2016 or newer, 64-bit. The package contains everything: the program, Node.js 18, MySQL 8.4 and the service wrapper. No internet access is needed during the installation.
 
 ## Install
@@ -54,7 +56,7 @@ Then log in as `admin` with the password shown at the end of the installation. I
 |---|---|
 | Start / stop / restart | Services app: **Ship DevOps Server** and **ShipDevOpsMySQL**, or `Restart-Service ShipDevOps` |
 | Logs | `C:\ProgramData\ShipDevOps\logs` (`ShipDevOps.out.log`, `ShipDevOps.err.log`, `mysql.err`) |
-| Settings | `C:\Program Files\ShipDevOps\app\.env` (restart the service after a change) |
+| Settings | `C:\ProgramData\ShipDevOps\server.env` (restart the service after a change) |
 | Back up | `"C:\Program Files\ShipDevOps\mysql\bin\mysqldump.exe" -h 127.0.0.1 -P 3315 -u root -p ship_devops > ship_devops.sql`, and copy `C:\ProgramData\ShipDevOps\uploads` |
 | Update | unpack the new package and run its **Install.cmd**. The database, settings, uploads and license are kept, and the passwords are read from `credentials.txt`. |
 | Remove | **Uninstall.cmd** in `C:\Program Files\ShipDevOps` keeps the data. `Uninstall.cmd -Purge` also deletes the database and uploads. |

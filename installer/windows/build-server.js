@@ -9,6 +9,7 @@
 //   node installer/windows/build-server.js --mysql-zip C:\Downloads\mysql-8.4.11-winx64.zip
 //   node installer/windows/build-server.js --no-mysql           without MySQL: install.ps1 -ExistingMySql uses one already installed
 //   options: --mysql-version 8.4.11  --node-version 18.20.8  --cache <folder for downloads>  --no-zip
+//            --out <folder>   put the files there (the Server Manager setup uses dist/server-bundle) – implies --no-zip
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -28,7 +29,7 @@ const VCREDIST_URL = 'https://aka.ms/vs/17/release/vc_redist.x64.exe';
 const CACHE = path.resolve(opt('cache', path.join(ROOT, 'dist', '.cache')));
 const VERSION = require(path.join(ROOT, 'package.json')).version;
 const NAME = `ship-devops-server-${VERSION}-win-x64`;
-const OUT = path.join(ROOT, 'dist', NAME);
+const OUT = opt('out') ? path.resolve(opt('out')) : path.join(ROOT, 'dist', NAME);
 const WIN = process.platform === 'win32';
 
 const say = (m) => console.log('==> ' + m);
@@ -149,7 +150,7 @@ async function main() {
     fs.writeFileSync(path.join(OUT, f), (f.endsWith('.ps1') ? '\ufeff' : '') + t);
   }
 
-  if (!flag('no-zip')) {
+  if (!flag('no-zip') && !opt('out')) {
     say('zip');
     const z = path.join(ROOT, 'dist', NAME + '.zip');
     rm(z);

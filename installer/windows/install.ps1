@@ -6,6 +6,7 @@
 #   .\install.ps1 -RootPassword 'MyPass#1'         MySQL root password is the one you give (static)
 #   .\install.ps1 -ExistingMySql -RootPassword 'current root password' [-DbPort 3306] [-MySqlBin 'C:\...\bin']
 #   other: -Port 3000 -DbPort 3315 -AdminPassword '...' -InstallDir ... -DataDir ... -NoFirewall -NoBrowser
+#   Setup.exe (Server Manager) runs it in place: -InstallDir = the folder of this script, -RootPasswordFile <file>, -FromSetup
 param(
   [string]$RootPassword = '',
   [string]$AdminPassword = '',
@@ -18,7 +19,9 @@ param(
   [switch]$ExistingMySql,
   [string]$MySqlBin = '',
   [switch]$NoFirewall,
-  [switch]$NoBrowser
+  [switch]$NoBrowser,
+  [string]$RootPasswordFile = '',
+  [switch]$FromSetup
 )
 $ErrorActionPreference = 'Stop'
 $Src = $PSScriptRoot
@@ -26,6 +29,26 @@ $AppService = 'ShipDevOps'
 $DbService = 'ShipDevOpsMySQL'
 $CredFile = Join-Path $DataDir 'credentials.txt'
 $Utf8 = New-Object System.Text.UTF8Encoding $false
+if ($FromSetup) {
+  New-Item -ItemType Directory -Force -Path "$DataDir\logs" | Out-Null
+  Start-Transcript -Path "$DataDir\logs\install.log" -Append | Out-Null
+}
+# the setup program writes the chosen root password to a temporary file (not the command line)
+if ($RootPasswordFile -and (Test-Path $RootPasswordFile)) {
+  $RootPassword = ([IO.File]::ReadAllText($RootPasswordFile)).Trim()
+  Remove-Item $RootPasswordFile -Force -ErrorAction SilentlyContinue
+}
+# ports of an earlier installation are kept unless new ones are given
+$PortsFile = Join-Path $InstallDir 'ports.json'
+$PortsKeep = Join-Path $DataDir 'ports.json'   # survives updates of the program folder
+$prevFile = $(if (Test-Path $PortsKeep) { $PortsKeep } elseif (Test-Path $PortsFile) { $PortsFile } else { $null })
+if ($prevFile) {
+  try {
+    $prev = Get-Content $prevFile -Raw | ConvertFrom-Json
+    if (-not $PSBoundParameters.ContainsKey('Port') -and $prev.port) { $Port = [int]$prev.port }
+    if (-not $PSBoundParameters.ContainsKey('DbPort') -and $prev.dbPort) { $DbPort = [int]$prev.dbPort }
+  } catch { }
+}
 
 function Say($m) { Write-Host "==> $m" -ForegroundColor Cyan }
 function Warn($m) { Write-Host "!!  $m" -ForegroundColor Yellow }
@@ -74,11 +97,15 @@ function Copy-Tree($from, $to, [string[]]$xf = @(), [string[]]$xd = @()) {
   & robocopy.exe @a | Out-Null
   if ($LASTEXITCODE -ge 8) { Die "Copying $from failed (robocopy $LASTEXITCODE)" }
 }
-Copy-Tree "$Src\app" "$InstallDir\app" @('.env') @('uploads')
-Copy-Tree "$Src\runtime" "$InstallDir\runtime"
-New-Item -ItemType Directory -Force -Path "$InstallDir\service" | Out-Null
-Copy-Item "$Src\service\ShipDevOps.exe" "$InstallDir\service\ShipDevOps.exe" -Force
-Copy-Item "$Src\uninstall.ps1", "$Src\Uninstall.cmd" $InstallDir -Force
+# Setup.exe has already put the files in place: then the source is the install folder and nothing is copied
+$InPlace = (Resolve-Path $Src).Path.TrimEnd('\') -eq (Resolve-Path $InstallDir).Path.TrimEnd('\')
+if (-not $InPlace) {
+  Copy-Tree "$Src\app" "$InstallDir\app" @('.env') @('uploads')
+  Copy-Tree "$Src\runtime" "$InstallDir\runtime"
+  New-Item -ItemType Directory -Force -Path "$InstallDir\service" | Out-Null
+  Copy-Item "$Src\service\ShipDevOps.exe" "$InstallDir\service\ShipDevOps.exe" -Force
+  Copy-Item "$Src\uninstall.ps1", "$Src\Uninstall.cmd" $InstallDir -Force
+}
 $Node = "$InstallDir\runtime\node.exe"
 
 # ---------------------------------------------------------------- 2. MySQL
@@ -102,7 +129,7 @@ if ($Bundled) {
   $dbs = Get-Service $DbService -ErrorAction SilentlyContinue
   if ($dbs -and $dbs.Status -ne 'Stopped') { Stop-Service $DbService -Force; Start-Sleep 2 }
   Say 'Installing MySQL'
-  Copy-Tree "$Src\mysql" "$InstallDir\mysql"
+  if (-not $InPlace) { Copy-Tree "$Src\mysql" "$InstallDir\mysql" }
   $Bin = "$InstallDir\mysql\bin"
   $MyData = "$DataDir\mysql-data"
   $MyIni = "$DataDir\my.ini"
@@ -181,7 +208,10 @@ try {
   Say "MySQL root password: $RootStatus"
 
   # ---------------------------------------------------------------- 3. database and user
-  $EnvFile = "$InstallDir\app\.env"
+  # settings live in the data folder, so updating or reinstalling the program keeps them
+  $EnvFile = "$DataDir\server.env"
+  $OldEnv = "$InstallDir\app\.env"
+  if (-not (Test-Path $EnvFile) -and (Test-Path $OldEnv)) { Copy-Item $OldEnv $EnvFile }
   $DbPw = ''
   if (Test-Path $EnvFile) {
     $m = Select-String -Path $EnvFile -Pattern '^DB_PASSWORD=(.*)$' | Select-Object -First 1
@@ -235,6 +265,9 @@ COOKIE_SECURE=0
 # only SYSTEM and administrators may read the settings and the data (passwords, database files)
 & icacls.exe $EnvFile /inheritance:r /grant:r '*S-1-5-18:F' '*S-1-5-32-544:F' | Out-Null
 & icacls.exe $DataDir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+# users may read the logs (Server Manager shows them) and list the data folder
+& icacls.exe $DataDir /grant '*S-1-5-32-545:RX' | Out-Null
+& icacls.exe "$DataDir\logs" /grant '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
 
 # ---------------------------------------------------------------- 5. service (WinSW)
 Say "Creating the service '$AppService'"
@@ -249,6 +282,7 @@ $xml = @"
   <arguments>src\server.js</arguments>
   <workingdirectory>$(& $esc "$InstallDir\app")</workingdirectory>
   <env name="NODE_ENV" value="production"/>
+  <env name="SHIP_ENV_FILE" value="$(& $esc $EnvFile)"/>
 $depend  <startmode>Automatic</startmode>
   <onfailure action="restart" delay="5 sec"/>
   <onfailure action="restart" delay="20 sec"/>
@@ -263,6 +297,14 @@ $Wrapper = "$InstallDir\service\ShipDevOps.exe"
 if (Get-Service $AppService -ErrorAction SilentlyContinue) { & $Wrapper refresh | Out-Null }
 else { & $Wrapper install | Out-Null; if ($LASTEXITCODE -ne 0) { Die 'The service could not be created.' } }
 Start-Service $AppService
+
+# the Server Manager (tray) runs as a normal user: let interactive users start and stop the two services,
+# read the logs, and find the ports
+$sddl = 'D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPDTLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)'
+foreach ($s in @($AppService) + $(if ($Bundled) { @($DbService) } else { @() })) { & sc.exe sdset $s $sddl | Out-Null }
+$info = [ordered]@{ port = $Port; dbPort = $DbPort; dataDir = $DataDir; logs = "$DataDir\logs"; services = @{ web = $AppService; mysql = $(if ($Bundled) { $DbService } else { $null }) } }
+[IO.File]::WriteAllText($PortsFile, ($info | ConvertTo-Json), $Utf8)
+[IO.File]::WriteAllText($PortsKeep, ($info | ConvertTo-Json), $Utf8)
 
 if (-not $NoFirewall) {
   Get-NetFirewallRule -DisplayName 'Ship DevOps Server' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
@@ -316,3 +358,4 @@ Write-Host ''
 Write-Host " Passwords are saved in $CredFile (administrators only)."
 Write-Host '------------------------------------------------------------'
 if (-not $NoBrowser) { Start-Process "http://localhost:$Port/license.html" }
+if ($FromSetup) { Stop-Transcript | Out-Null }
