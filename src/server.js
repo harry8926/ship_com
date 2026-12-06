@@ -8,6 +8,7 @@ const auth = require('./auth');
 const { router: api, UPLOAD_DIR } = require('./routes/api');
 const ops = require('./routes/ops');
 const license = require('./license');
+const backup = require('./backup');
 
 const app = express();
 const PUB = path.join(__dirname, '..', 'public');
@@ -19,6 +20,8 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'same-origin');
   next();
 });
+// while a backup is being restored, everything waits
+app.use(backup.guard);
 
 // public: licence page, then (with a licence or in Free mode) the login page and its assets
 app.use('/api', license.router(auth.optionalUser));
@@ -35,6 +38,7 @@ app.use('/uploads', express.static(UPLOAD_DIR, { fallthrough: false }));
 app.use('/api', api);
 app.use('/api', ops);
 app.use('/api', require('./routes/mail'));
+app.use('/api', backup.router(UPLOAD_DIR));
 app.use(express.static(PUB));
 
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
@@ -47,5 +51,8 @@ const PORT = Number(process.env.PORT || 3000);
 db.init()
   .then(auth.loadSecret)
   .then(license.start)
-  .then(() => app.listen(PORT, process.env.HOST || '0.0.0.0', () => console.log(`Ship DevOps running on http://localhost:${PORT}`)))
+  .then(() => {
+    const srv = app.listen(PORT, process.env.HOST || '0.0.0.0', () => console.log(`Ship DevOps running on http://localhost:${PORT}`));
+    srv.requestTimeout = 6 * 3600 * 1000; // large backup uploads (Node's default is 5 minutes)
+  })
   .catch((e) => { console.error('Start-up failed:', e.message); process.exit(1); });

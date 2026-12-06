@@ -21,13 +21,18 @@ async function init() {
   await c.end();
 
   pool = mysql.createPool({ ...cfg, connectionLimit: 10, dateStrings: true, decimalNumbers: true, charset: 'utf8mb4' });
+  await prepare();
+  return pool;
+}
+
+// missing tables, migrations, starting records (at start, and after a restore of an older backup)
+async function prepare() {
   const sql = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8');
   for (const stmt of sql.split(/;\s*\n/).map((s) => s.replace(/^\s*--.*$/gm, '').trim()).filter(Boolean)) {
     await pool.query(stmt);
   }
   await migrate();
   await seed();
-  return pool;
 }
 
 const q = (sql, params) => pool.query(sql, params).then(([rows]) => rows);
@@ -114,4 +119,4 @@ async function syncShipLocations(conn) {
   await run("UPDATE locations l JOIN ships s ON s.id = l.ship_id SET l.name = s.name WHERE l.kind = 'ship'");
 }
 
-module.exports = { init, q, one, tx, syncShipLocations, pool: () => pool };
+module.exports = { init, prepare, q, one, tx, syncShipLocations, pool: () => pool, config: () => ({ ...cfg }) };
