@@ -111,7 +111,7 @@ const STATES = App.STATES;
       <label class="muted" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="trk2" ${showTracks() ? 'checked' : ''}> tracks</label></div>
       ${latest.map((s) => { const t = tracks.find((x) => x.ship_id === s.ship_id); return `<div class="tx-item" data-ship="${s.ship_id}" style="cursor:pointer">
         <span class="ic">${App.icon('ship')}</span><div><b>${E(s.ship)}</b><small>${t ? `${E(t.tx.sailing_no)} · ${E(t.tx.origin || '?')} → ${E(t.tx.destination || '?')} · ${t.points.length} reports` : 'no current transaction'}</small>
-        <small>${s.state_time ? E(s.state_time.slice(0, 16)) : 'no report'}${s.port ? ' · ' + E(s.port) : ''}${s.speed_kn != null ? ' · ' + s.speed_kn + ' kn' : ''}</small></div>
+        <small>${s.state_time ? E(App.fdt(s.state_time)) : 'no report'}${s.port ? ' · ' + E(s.port) : ''}${s.speed_kn != null ? ' · ' + s.speed_kn + ' kn' : ''}</small></div>
         <div class="amt">${s.state ? `<span class="badge ${s.state}">${STATES[s.state][0]}</span>` : ''}</div></div>`; }).join('')}`;
     m.querySelector('#trk2').onchange = (e) => { m.querySelector('#trk').checked = e.target.checked; redraw(); };
   }

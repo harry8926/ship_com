@@ -11,7 +11,7 @@
   const when = (t) => {
     const d = new Date(String(t).replace(' ', 'T')), now = new Date();
     if (d.toDateString() === now.toDateString()) return d.toTimeString().slice(0, 5);
-    return d.getFullYear() === now.getFullYear() ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : String(t).slice(0, 10);
+    return App.fd(t);
   };
   const FOLDERS = [['inbox', 'Inbox', 'inbox'], ['starred', 'Starred', 'star'], ['sent', 'Sent', 'send'], ['trash', 'Trash', 'trash']];
   let box = location.hash.slice(1) || 'inbox', cur = null, list = [];
@@ -65,7 +65,7 @@
           : `<button data-a="trash" class="iconbtn danger" title="Move to trash">${I('trash')}</button>`}</div>
       <h2>${E(x.subject)}</h2>
       <div class="from"><span class="avatar">${initial(name(x.sender))}</span><div><b>${E(name(x.sender))}</b>
-        <small>To: ${rlist(to)}${cc.length ? ` · Cc: ${rlist(cc)}` : ''}</small></div><span style="margin-left:auto" class="muted">${E(String(x.created_at).slice(0, 16))}</span></div>
+        <small>To: ${rlist(to)}${cc.length ? ` · Cc: ${rlist(cc)}` : ''}</small></div><span style="margin-left:auto" class="muted">${E(App.fdt(x.created_at))}</span></div>
       <div class="body">${E(x.body || '')}</div>
       ${x.attachments.length ? `<div class="muted" style="margin-top:10px">${I('clip')} ${x.attachments.length} attachment(s)</div><div class="atts">${x.attachments.map((a) => `<a class="att" href="/api/mail/att/${a.id}" title="Download ${E(a.orig_name)}">
         ${/^image\//.test(a.mime || '') ? `<img src="/api/mail/att/${a.id}?inline=1" alt="">` : `<span class="fi">${I('file')}</span>`}<span><b>${E(a.orig_name)}</b><small>${size(a.size || 0)}</small></span></a>`).join('')}</div>` : ''}`;
@@ -131,8 +131,8 @@
   function compose(o = {}) {
     const f = document.createElement('div');
     f.className = 'compose-f';
-    const quote = o.quote ? `\n\n\n—— ${o.forward ? 'Forwarded message' : `On ${String(o.quote.created_at).slice(0, 16)}, ${name(o.quote.sender)} wrote`} ——\n`
-      + (o.forward ? `From: ${name(o.quote.sender)}\nDate: ${String(o.quote.created_at).slice(0, 16)}\nSubject: ${o.quote.subject}\n\n${o.quote.body || ''}` : String(o.quote.body || '').split('\n').map((l) => '> ' + l).join('\n')) : '';
+    const quote = o.quote ? `\n\n\n—— ${o.forward ? 'Forwarded message' : `On ${App.fdt(o.quote.created_at)}, ${name(o.quote.sender)} wrote`} ——\n`
+      + (o.forward ? `From: ${name(o.quote.sender)}\nDate: ${App.fdt(o.quote.created_at)}\nSubject: ${o.quote.subject}\n\n${o.quote.body || ''}` : String(o.quote.body || '').split('\n').map((l) => '> ' + l).join('\n')) : '';
     f.innerHTML = `<label>To</label><div class="to"></div><label>Cc</label><div class="cc"></div>
       <label>Subject</label><input class="subj" value="${E(o.subject || '')}"><textarea class="body" placeholder="Write your message…"></textarea>
       <div class="atts"></div><div class="drop" tabindex="0">${I('clip')}<b>Attach files</b> — drag &amp; drop here or click (max 10 files, 25 MB each)<input type="file" multiple hidden></div>`;

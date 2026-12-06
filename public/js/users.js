@@ -6,8 +6,8 @@
   const canEdit = App.can('users', true);
   const E = App.esc;
   const m = document.getElementById('main');
-  m.innerHTML = `<h1>Users</h1><div class="bar">${canEdit ? `<button id="add">${App.icon('plus')}Add<span class="k">Ctrl+I</span></button><button id="del" class="danger">${App.icon('trash')}Delete</button>
-    <button id="save" class="pri">${App.icon('save')}Save<span class="k">Ctrl+S</span></button>` : ''}<button id="rl" class="iconbtn" title="Reload">${App.icon('refresh')}</button></div>
+  m.innerHTML = `<h1>Users</h1><div class="bar">${canEdit ? `<button id="add" title="Add user (Ctrl+I)">${App.icon('plus')}Add</button><button id="del" class="danger" title="Delete selected user">${App.icon('trash')}Delete</button>
+    <button id="save" class="pri" title="Save (Ctrl+S)">${App.icon('save')}Save</button>` : ''}<button id="rl" class="iconbtn" title="Reload">${App.icon('refresh')}</button></div>
     <div class="grid2" style="grid-template-columns:3fr 2fr"><div id="ug"></div><div class="card" id="pv"><p class="muted">Select a user to edit privileges.</p></div></div>
     <p class="muted">Type a password only for new users or to reset a password (at least 6 characters). Admin users have every privilege.</p>`;
   const grid = new Grid(m.querySelector('#ug'), {

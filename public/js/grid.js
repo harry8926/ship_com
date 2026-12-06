@@ -134,6 +134,8 @@ class Grid {
     if (c.type === 'check') return v && Number(v) ? App.icon('check') : '';
     if (c.type === 'image') return v ? `<img class="thumb" src="/uploads/${App.esc(v)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '';
     if (c.type === 'number') return App.fmt(v, c.decimals ?? 2);
+    if (c.type === 'date') return App.esc(App.fd(v));
+    if (c.type === 'datetime') return App.esc(App.fdt(v));
     return App.esc(v ?? '');
   }
 
@@ -161,6 +163,7 @@ class Grid {
     const body = this.rows.map((r, i) => `<tr data-k="${r._k}" class="${r._st}${this.sel.has(r._k) ? ' sel' : ''} ${this.o.rowClass ? this.o.rowClass(r) || '' : ''}">
       <td class="rn">${i + 1}</td>${cols.map((c) => `<td>${this.cellHtml(c, r)}</td>`).join('')}</tr>`).join('');
     this.table.innerHTML = `${head}<tbody>${body}</tbody><tfoot></tfoot>`;
+    App.dateFields(this.table);
     this.renderFoot();
   }
 
@@ -269,7 +272,7 @@ class Grid {
         // Enter on the last cell finishes the row: editing stops, the row stays selected, the next Enter adds a row
         if (e.key === 'Enter' && !e.shiftKey && ci === ed[ed.length - 1]) { this.finishRow(row); return; }
         this.move(row, ci, e.shiftKey ? -1 : 1);
-      } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && el.tagName === 'INPUT' && !['date', 'datetime-local'].includes(el.type)) {
+      } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.altKey && el.tagName === 'INPUT' && !['date', 'datetime-local'].includes(el.type)) {
         e.preventDefault();
         this.focusCell(this.rows.indexOf(row) + (e.key === 'ArrowDown' ? 1 : -1), ci);
       } else if (e.key === 'F2' && this.o.onDblClick) { e.preventDefault(); this.o.onDblClick(row); }
@@ -308,11 +311,11 @@ class TablePanel {
     const bar = document.createElement('div');
     bar.className = 'bar';
     bar.innerHTML = `${o.title ? `<h2 style="margin:0 10px 0 0">${App.esc(o.title)}</h2>` : ''}
-      ${canEdit ? `<button data-a="add" title="Add row (Ctrl+I)">${App.icon('plus')}Add<span class="k">Ctrl+I</span></button>
-      <button data-a="del" class="danger" title="Delete selected row (Ctrl+D)">${App.icon('trash')}Delete<span class="k">Ctrl+D</span></button>
-      <button data-a="save" class="pri" title="Save (Ctrl+S)">${App.icon('save')}Save<span class="k">Ctrl+S</span></button>` : ''}
-      <button data-a="reload" title="Refresh (Ctrl+R)">${App.icon('refresh')}<span class="k">Ctrl+R</span></button>
-      ${this.o.export.map((f, i) => `<button data-a="exp" data-f="${f}" title="Export ${f}${i === 0 ? ' (Ctrl+O)' : ''}">${App.icon(f === 'xlsx' ? 'download' : 'file')}${f}${i === 0 ? '<span class="k">Ctrl+O</span>' : ''}</button>`).join('')}
+      ${canEdit ? `<button data-a="add" title="Add row (Ctrl+I)">${App.icon('plus')}Add</button>
+      <button data-a="del" class="danger" title="Delete selected row (Ctrl+D)">${App.icon('trash')}Delete</button>
+      <button data-a="save" class="pri" title="Save (Ctrl+S)">${App.icon('save')}Save</button>` : ''}
+      <button data-a="reload" class="iconbtn" title="Refresh (Ctrl+R)">${App.icon('refresh')}</button>
+      ${this.o.export.map((f, i) => `<button data-a="exp" data-f="${f}" title="Export ${f}${i === 0 ? ' (Ctrl+O)' : ''}">${App.icon(f === 'xlsx' ? 'download' : 'file')}${f}</button>`).join('')}
       <span class="sp"></span><span class="extra"></span>`;
     this.bar = bar;
     this.host.appendChild(bar);

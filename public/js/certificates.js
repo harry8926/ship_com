@@ -1,4 +1,4 @@
-// Certificates: ship technical specification, ship certificates, marine certificates (table or tiles, photos, zip by type).
+// Certificates: ship technical specification, ship certificates, marine certificates (list or grid view, photos, zip by type).
 /* global App, TablePanel, Grid */
 (async () => {
   await App.init('certificates');
@@ -75,7 +75,7 @@
       <label>Marine <select data-f="employee_id"><option value="">all</option>${lk.employees.map((e) => `<option value="${e.id}">${E(e.name)}</option>`).join('')}</select></label>` : ''}
       <label>Type <select data-f="type_id"><option value="">all</option>${types.map((c) => `<option value="${c.id}">${E(c.name)}</option>`).join('')}</select></label>
       <label>Expiring within <select data-f="expiring"><option value="">–</option><option value="30">1 month</option><option value="90">3 months</option><option value="180">6 months</option></select></label>
-      <span class="sp"></span><div class="tabs view" style="margin:0"><button data-v="table">Table</button><button data-v="tiles">Tiles</button></div>
+      <span class="sp"></span><div class="tabs view seg" role="group" aria-label="View" style="margin:0"><button data-v="table" title="List view" aria-label="List view">${App.icon('list')}</button><button data-v="tiles" title="Grid view (images)" aria-label="Grid view">${App.icon('grid')}</button></div>
       <button class="zip">${App.icon('download')} Images as zip (by type)</button>`;
     host.appendChild(fbar);
     const fv = () => Object.fromEntries([...fbar.querySelectorAll('[data-f]')].map((e) => [e.dataset.f, e.value]));
@@ -123,7 +123,7 @@
           ${chip}${im.length ? `<span class="cnt">${App.icon('image')}${im.length}</span>` : ''}
           ${im.length > 1 ? `<div class="dots">${im.slice(0, 6).map(() => '<i></i>').join('')}</div>` : ''}</div>
           <div class="cap"><div class="t">${E(r.name || typeName(r) || 'Certificate')}</div><div class="o">${E(ownerName(r))}${r.name && typeName(r) ? ' · ' + E(typeName(r)) : ''}</div>
-          <div class="row"><span class="exp ${c === 'warn' ? 'warn' : ''}">${r.expire_date ? E(r.expire_date) : '—'}</span><span class="no">${r.number ? 'No. ' + E(r.number) : ''}</span></div></div></div>`;
+          <div class="row"><span class="exp ${c === 'warn' ? 'warn' : ''}">${r.expire_date ? E(App.fd(r.expire_date)) : '—'}</span><span class="no">${r.number ? 'No. ' + E(r.number) : ''}</span></div></div></div>`;
       }).join('') || '<p class="muted">No certificates</p>';
     }
     tileHost.onclick = (e) => { const t = e.target.closest('.tile'); if (t) open(p.grid.rows.find((r) => r._k === Number(t.dataset.k))); };
@@ -164,7 +164,7 @@
       f.innerHTML = `<div><div class="main"></div><div class="thumbs"></div></div>
         <div class="meta"><dl><dt>${kind === 'ship' ? 'Ship' : 'Marine'}</dt><dd>${E(ownerName(row))}</dd><dt>Type</dt><dd>${E(typeName(row) || '–')}</dd>
         <dt>Name</dt><dd>${E(row.name || '–')}</dd><dt>Number</dt><dd>${E(row.number || '–')}</dd><dt>Issued by</dt><dd>${E(row.issuer || '–')}</dd>
-        <dt>Issue date</dt><dd>${E(row.issue_date || '–')}</dd><dt>Expire date</dt><dd class="${expCls(row) ? 'neg' : ''}">${E(row.expire_date || '–')}</dd></dl>
+        <dt>Issue date</dt><dd>${E(App.fd(row.issue_date) || '–')}</dd><dt>Expire date</dt><dd class="${expCls(row) ? 'neg' : ''}">${E(App.fd(row.expire_date) || '–')}</dd></dl>
         ${ro ? '' : `<div class="drop" tabindex="0">${App.icon('upload')}<b>Drag &amp; drop images here</b><br><span>or click to choose · several files at once · images or PDF, max 15 MB each</span>
           <input type="file" multiple accept="image/*,application/pdf" hidden><progress class="hidden" max="1" value="0"></progress></div>
           <div class="bar"><button class="cover">${App.icon('star')} Make cover</button><button class="ml" title="Move left">${App.icon('left')}</button>

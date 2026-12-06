@@ -76,6 +76,8 @@ When the site runs behind HTTPS, set `COOKIE_SECURE=1`. When it runs behind a re
 ## 5. Working with the tables
 
 - Number cells (quantity, price, cash …) show formatted values such as 1,234.50. While you edit one, it shows the plain number and accepts digits, `.` and `-`. Prices are stored with up to 4 decimal places.
+- Dates are shown and typed as **yyyy.m.d**, for example 2026.12.6; date and time as yyyy.m.d hh:mm. Typing 2026-12-06, 2026/12/6, 20261206 or 12.6 (this year) also works. Click the calendar at the right of a date field, or press Alt+↓, to pick from a calendar. Excel and Word exports use the same format.
+- Buttons show only their name; hover over a button to see its shortcut key.
 
 Every table works like a spreadsheet.
 
@@ -129,7 +131,7 @@ Every table works like a spreadsheet.
 4. **Certificates**
    - Ship technical specification. "Show order" (first column, or the Up / Down buttons, then Save) sets the order of the ships in every list, button bar, chart and map.
    - Ship certificates and marine certificates: type, name, number, issue and expire date, showing order, and **several images or PDFs per certificate**.
-   - View them as a table or as shop-style tiles. A tile shows the cover image (the first image) and the second image on hover, with an image count and an expiry chip.
+   - Switch with the two icons at the right of the filter bar: list view (table) or grid view (shop-style tiles). A tile shows the cover image (the first image) and the second image on hover, with an image count and an expiry chip.
    - Upload by drag and drop, onto a tile or into the certificate dialog, or by clicking. Several files can be uploaded at once.
    - In the dialog, browse the images, make one the cover, reorder or delete them.
    - Filter marine certificates by ship or sailing transaction.

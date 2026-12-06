@@ -55,7 +55,7 @@
         ${s.state ? `<span class="badge ${s.state}" style="font-size:13px;padding:4px 12px">${App.STATES[s.state][0]}</span>` : '<span class="badge">No report yet</span>'}
         ${App.can('ships') ? `<a href="/ships.html" style="margin-left:10px">Ship states →</a>` : ''}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px">
-        ${cell('Reported', s.state_time ? E2(s.state_time.slice(0, 16)) : '–')}${cell('Port / target', E2(s.port || '–'))}
+        ${cell('Reported', s.state_time ? E2(App.fdt(s.state_time)) : '–')}${cell('Port / target', E2(s.port || '–'))}
         ${cell('Position', s.lat != null ? `${s.lat}, ${s.lon}` : '–')}${cell('Speed / course', s.speed_kn != null || s.course != null ? `${s.speed_kn ?? '–'} kn · ${s.course ?? '–'}°` : '–')}
         ${cell('Current transaction', t ? `<a href="/transaction.html?id=${t.tx.id}">${E2(t.tx.sailing_no)}</a> <span class="badge ${t.tx.status}">${t.tx.status}</span>` : '–')}
         ${cell('Route', t ? `${E2(t.tx.origin || '?')} → ${E2(t.tx.destination || '?')}` : '–')}</div>
@@ -73,7 +73,7 @@
       const pos = s.lat != null ? `${Math.abs(s.lat).toFixed(3)}°${s.lat >= 0 ? 'N' : 'S'} ${Math.abs(s.lon).toFixed(3)}°${s.lon >= 0 ? 'E' : 'W'}` : '–';
       return `<tr data-id="${sh.id}" style="cursor:pointer" class="${sh.id === ship ? 'sel' : ''}"><td><b>${E2(sh.name)}</b>${s.port ? `<br><small class="muted">${E2(s.port)}</small>` : ''}</td>
         <td>${s.state ? `<span class="badge ${s.state}">${App.STATES[s.state][0]}</span>` : '<span class="muted">–</span>'}</td>
-        <td><span style="font-variant-numeric:tabular-nums">${pos}</span>${s.state_time ? `<br><small class="muted" title="${E2(String(s.state_time).slice(0, 16))}">${age(s.state_time)}</small>` : ''}</td></tr>`;
+        <td><span style="font-variant-numeric:tabular-nums">${pos}</span>${s.state_time ? `<br><small class="muted" title="${E2(App.fdt(s.state_time))}">${age(s.state_time)}</small>` : ''}</td></tr>`;
     }).join('')}</tbody></table>`;
     if (!window.L) { m.querySelector('#smap').parentElement.classList.add('hidden'); return; }
     const draw = () => {

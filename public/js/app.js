@@ -49,7 +49,7 @@ const App = (() => {
     user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
     lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
-    left: '<polyline points="15 18 9 12 15 6"/>', up: '<polyline points="18 15 12 9 6 15"/>', down: '<polyline points="6 9 12 15 18 9"/>', right: '<polyline points="9 18 15 12 9 6"/>',
+    left: '<polyline points="15 18 9 12 15 6"/>', up: '<polyline points="18 15 12 9 6 15"/>', list: '<line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>', grid: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>', down: '<polyline points="6 9 12 15 18 9"/>', right: '<polyline points="9 18 15 12 9 6"/>',
     trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
     star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
     file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
@@ -158,6 +158,101 @@ const App = (() => {
 
   function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function fmt(n, d = 2) { if (n === null || n === undefined || n === '') return ''; const x = Number(n); return Number.isFinite(x) ? x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : ''; }
+  // ---------------------------------------------------------------- dates are shown and typed as yyyy.m.d (2026.12.6), stored as yyyy-mm-dd
+  const pad = (n) => String(n).padStart(2, '0');
+  function fd(v) {
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(v ?? ''));
+    return m ? `${m[1]}.${Number(m[2])}.${Number(m[3])}` : (v ?? '');
+  }
+  function fdt(v) {
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})/.exec(String(v ?? ''));
+    return m ? `${m[1]}.${Number(m[2])}.${Number(m[3])} ${pad(m[4])}:${m[5]}` : fd(v);
+  }
+  // typed text → 'yyyy-mm-dd' ('' when empty, null when not a date). Accepts 2026.12.6, 2026-12-06, 2026/12/6, 20261206, 12.6 (this year)
+  function parseDate(t) {
+    t = String(t ?? '').trim();
+    if (!t) return '';
+    let m = /^(\d{4})[.\-/ ](\d{1,2})[.\-/ ](\d{1,2})\.?$/.exec(t) || /^(\d{4})(\d{2})(\d{2})$/.exec(t);
+    if (!m && (m = /^(\d{1,2})[.\-/](\d{1,2})\.?$/.exec(t))) m = [t, new Date().getFullYear(), m[1], m[2]];
+    if (!m) return null;
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    const x = new Date(Date.UTC(y, mo - 1, d));
+    if (y < 1900 || y > 2200 || x.getUTCMonth() !== mo - 1 || x.getUTCDate() !== d) return null;
+    return `${y}-${pad(mo)}-${pad(d)}`;
+  }
+  // 'yyyy.m.d HH:mm' → 'yyyy-mm-ddTHH:mm' (time optional, 00:00)
+  function parseDateTime(t) {
+    t = String(t ?? '').trim();
+    if (!t) return '';
+    const m = /^(.+?)(?:[ T]+(\d{1,2}):(\d{2}))?$/.exec(t);
+    const d = m && parseDate(m[1]);
+    if (!d) return null;
+    const h = Number(m[2] || 0), mi = Number(m[3] || 0);
+    if (h > 23 || mi > 59) return null;
+    return `${d}T${pad(h)}:${pad(mi)}`;
+  }
+
+  // Every <input type="date|datetime-local"> on a page becomes a text field in this format. Its .value still reads and
+  // writes ISO (yyyy-mm-dd / yyyy-mm-ddTHH:mm), so page code is unchanged. Click the calendar at the right, or Alt+↓, for a picker.
+  const VALUE = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  let picker = null;
+  function openPicker(el) {
+    if (!picker) {
+      picker = document.createElement('input');
+      picker.tabIndex = -1;
+      picker.setAttribute('aria-hidden', 'true');
+      picker.style.cssText = 'position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;border:0;padding:0';
+      document.body.appendChild(picker);
+      picker.addEventListener('change', () => { const t = picker._for; if (t && picker.value) { t.value = picker.value; t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true })); t.focus(); } });
+    }
+    const r = el.getBoundingClientRect();
+    picker.type = el._dtKind === 'datetime' ? 'datetime-local' : 'date';
+    picker.style.left = r.left + 'px'; picker.style.top = r.bottom + 'px';
+    picker._for = el;
+    picker.value = el.value || '';
+    try { picker.showPicker(); } catch { picker.focus(); picker.click(); }
+  }
+  function dateField(el) {
+    if (el._dtKind) return;
+    const kind = el.type === 'datetime-local' ? 'datetime' : 'date';
+    const show = kind === 'date' ? fd : fdt, parse = kind === 'date' ? parseDate : parseDateTime;
+    let iso = VALUE.get.call(el) || '';
+    el._dtKind = kind;
+    el.type = 'text';
+    el.classList.add('dtf');
+    el.autocomplete = 'off';
+    el.placeholder = el.placeholder || (kind === 'date' ? 'yyyy.m.d' : 'yyyy.m.d hh:mm');
+    if (!el.title) el.title = (kind === 'date' ? 'Date as yyyy.m.d, e.g. 2026.12.6' : 'Date and time as yyyy.m.d hh:mm') + ' · Alt+↓ or the calendar opens a picker';
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get: () => iso,
+      set: (v) => { const x = String(v ?? '').replace(' ', 'T'); iso = kind === 'date' ? x.slice(0, 10) : x.slice(0, 16); VALUE.set.call(el, iso ? show(iso) : ''); el.classList.remove('bad'); },
+    });
+    VALUE.set.call(el, iso ? show(iso) : '');
+    // while typing: take the value as soon as it is a complete date
+    el.addEventListener('input', (e) => { if (e.isTrusted) { const v = parse(VALUE.get.call(el)); if (v !== null) iso = v; el.classList.toggle('bad', v === null); } }, true);
+    const commit = () => {
+      const v = parse(VALUE.get.call(el));
+      if (v === null) { toast(kind === 'date' ? 'Enter the date as yyyy.m.d, e.g. 2026.12.6' : 'Enter as yyyy.m.d hh:mm', 'err'); VALUE.set.call(el, iso ? show(iso) : ''); }
+      else VALUE.set.call(el, v ? show(v) : '');
+      el.classList.remove('bad');
+    };
+    el.addEventListener('blur', commit);
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') commit();
+      else if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); if (!el.readOnly && !el.disabled) openPicker(el); }
+    }, true);
+    el.addEventListener('click', (e) => { if (!el.readOnly && !el.disabled && e.offsetX > el.clientWidth - 24) openPicker(el); });
+  }
+  function dateFields(root) {
+    if (root.matches && root.matches('input[type=date],input[type=datetime-local]')) dateField(root);
+    if (root.querySelectorAll) root.querySelectorAll('input[type=date],input[type=datetime-local]').forEach(dateField);
+  }
+  if (typeof MutationObserver !== 'undefined') {
+    const start = () => { dateFields(document.body); new MutationObserver((ms) => ms.forEach((mu) => mu.addedNodes.forEach((n) => n.nodeType === 1 && dateFields(n)))).observe(document.body, { childList: true, subtree: true }); };
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  }
+
   const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== '' && v !== null && v !== undefined)).toString();
 
@@ -279,13 +374,13 @@ const App = (() => {
       if (line.length > 1) {
         L.polyline(line, { color: '#ffffff', weight: 7, opacity: 0.85, interactive: false }).addTo(layer);
         L.polyline(line, { color: acc, weight: 3.5, opacity: 1, lineJoin: 'round' }).addTo(layer)
-          .bindTooltip(`<b>${esc(t.ship)}</b> · ${esc(t.tx.sailing_no)}<br>${esc(t.tx.origin || '?')} → ${esc(t.tx.destination || '?')}<br>${t.points.length} reports since ${esc(t.tx.begin_date)}`, { sticky: true });
+          .bindTooltip(`<b>${esc(t.ship)}</b> · ${esc(t.tx.sailing_no)}<br>${esc(t.tx.origin || '?')} → ${esc(t.tx.destination || '?')}<br>${t.points.length} reports since ${esc(fd(t.tx.begin_date))}`, { sticky: true });
       }
       t.points.forEach((p, i) => {
         if (i === t.points.length - 1 && line.length > 1) return;
         const first = i === 0;
         L.circleMarker([p.lat, p.lon], { radius: first ? 6 : 3.5, color: '#fff', weight: 2, fillColor: first ? '#ffffff' : acc, fillOpacity: 1, ...(first ? { color: acc, weight: 3 } : {}) })
-          .addTo(layer).bindTooltip(`${first ? `<b>Start · ${esc(t.tx.sailing_no)}</b><br>` : ''}${esc(t.ship)} · ${esc(String(p.state_time).slice(0, 16))}<br>${esc((STATES[p.state] || [''])[0])}${p.speed_kn != null ? ' · ' + p.speed_kn + ' kn' : ''}${p.port ? ' · ' + esc(p.port) : ''}`);
+          .addTo(layer).bindTooltip(`${first ? `<b>Start · ${esc(t.tx.sailing_no)}</b><br>` : ''}${esc(t.ship)} · ${esc(fdt(p.state_time))}<br>${esc((STATES[p.state] || [''])[0])}${p.speed_kn != null ? ' · ' + p.speed_kn + ' kn' : ''}${p.port ? ' · ' + esc(p.port) : ''}`);
       });
     }
     for (const s of data.states || []) {
@@ -429,5 +524,5 @@ const App = (() => {
     return map;
   }
 
-  return { api, toast, fail, init, can, lookups, opts, esc, fmt, today, qs, download, dialog, confirm: confirmBox, tabs, NAV, icon, setTheme, setupMap, applyRegion, regionBounds, drawFleet, shipIcon, STATES, themeSwitch, bindThemes, get me() { return me; } };
+  return { api, toast, fail, init, can, lookups, opts, esc, fmt, fd, fdt, parseDate, dateFields, today, qs, download, dialog, confirm: confirmBox, tabs, NAV, icon, setTheme, setupMap, applyRegion, regionBounds, drawFleet, shipIcon, STATES, themeSwitch, bindThemes, get me() { return me; } };
 })();

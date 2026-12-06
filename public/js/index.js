@@ -9,7 +9,7 @@ const STATE = { sail_to_target: ['Sailing to target', 's1'], loading: ['Loading'
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   m.innerHTML = `<div class="hello"><div><h1>${greet}, ${E(me.full_name || me.username)}</h1>
-      <p>${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · here is your fleet today</p></div><span class="sp" style="flex:1"></span>
+      <p>${App.fd(App.today())} · ${new Date().toLocaleDateString('en-GB', { weekday: 'long' })} · here is your fleet today</p></div><span class="sp" style="flex:1"></span>
       <label class="muted">Year <input id="yr" type="number" value="${year}" style="width:90px"></label>
       <label class="muted">Alarm <select id="days"><option value="30">1 month</option><option value="60">2 months</option><option value="90">3 months</option></select></label></div>
     <div class="kpis" id="kpi"></div><div id="alarm"></div><div class="dash" id="blocks"></div>`;
@@ -36,7 +36,7 @@ const STATE = { sail_to_target: ['Sailing to target', 's1'], loading: ['Loading'
     document.getElementById('alarm').innerHTML = d.expiring && d.expiring.length ? `<div class="card alarm" style="margin-bottom:16px"><div class="card-h"><span class="neg">${I('alert')}</span>
       <h2>Certificates expired or expiring within ${document.getElementById('days').selectedOptions[0].text}</h2><span class="sp"></span><a href="/certificates.html#ship">Open certificates →</a></div>
       <div class="alarm-list">${d.expiring.map((x) => `<div class="alarm-item"><span class="badge" style="background:var(--card)">${x.kind}</span>
-      <div><b>${E(x.cert || x.type_name || '')}</b><small>${E(x.owner)} · ${x.expire_date}</small></div>
+      <div><b>${E(x.cert || x.type_name || '')}</b><small>${E(x.owner)} · ${E(App.fd(x.expire_date))}</small></div>
       <span class="d ${x.days_left < 0 ? 'neg' : ''}">${x.days_left < 0 ? 'expired<br>' + -x.days_left + ' d ago' : x.days_left + ' days<br><small>left</small>'}</span></div>`).join('')}</div></div>` : '';
 
     const b = [];
@@ -45,12 +45,12 @@ const STATE = { sail_to_target: ['Sailing to target', 's1'], loading: ['Loading'
     if (d.states) b.push(`<div class="card w4"><div class="card-h"><h2>State of ships</h2><span class="sp"></span><a href="/ships.html">Map →</a></div><div id="donut"></div></div>`);
     if (d.current) b.push(`<div class="card"><div class="card-h"><h2>Current transactions</h2><span class="sp"></span><a href="/sailing.html">All →</a></div>
       ${d.current.map((t) => `<a class="tx-item" href="/transaction.html?id=${t.id}"><span class="ic">${I('ship')}</span><div><b>${E(t.ship)} · ${E(t.sailing_no)}</b>
-      <small>${E(t.origin || '?')} → ${E(t.destination || '?')} · ${t.begin_date || ''} – ${t.end_date || ''}</small></div>
+      <small>${E(t.origin || '?')} → ${E(t.destination || '?')} · ${App.fd(t.begin_date)} – ${App.fd(t.end_date)}</small></div>
       <div class="amt"><span class="${t.profit < 0 ? 'neg' : 'pos'}">${F(t.profit)}</span><br><span class="badge ${t.status}">${t.status}</span></div></a>`).join('') || '<p class="muted">No open transactions</p>'}</div>`);
     if (d.balances) b.push(`<div class="card"><div class="card-h"><h2>Balance of cash</h2><span class="sp"></span><a href="/fees.html#bal">Fees →</a></div><div id="bal"></div></div>`);
     if (d.states) b.push(`<div class="card w8"><div class="card-h"><h2>Positions and tracks of current transactions</h2><span class="sp"></span><a href="/ships.html">Open map →</a></div><div id="dmap" class="map" style="height:320px"></div></div>
       <div class="card w4"><div class="card-h"><h2>Fleet</h2></div>${d.states.map((s) => `<div class="tx-item"><span class="ic">${I('ship')}</span><div><b>${E(s.ship)}</b>
-      <small>${s.state_time ? s.state_time.slice(0, 16) : 'no report'}${s.port ? ' · ' + E(s.port) : ''}</small></div>
+      <small>${s.state_time ? E(App.fdt(s.state_time)) : 'no report'}${s.port ? ' · ' + E(s.port) : ''}</small></div>
       <div class="amt">${s.state ? `<span class="badge ${s.state}">${STATE[s.state][0]}</span>` : ''}</div></div>`).join('')}</div>`);
     b.push(`<div class="card w12"><div class="card-h"><h2>Functions</h2></div><div class="portal">${App.NAV.filter(([k]) => k !== 'dashboard' && App.can(k))
       .map(([k, u, t, , sub]) => `<a href="${u}"><span class="ic">${I(k)}</span><span>${t}<small>${sub}</small></span></a>`).join('')}</div></div>`);
@@ -70,7 +70,7 @@ const STATE = { sail_to_target: ['Sailing to target', 's1'], loading: ['Loading'
     const d = data;
     const tc = document.getElementById('txchart');
     if (tc) Charts.columns(tc, txp.map((t) => ({ label: `${t.ship} ${t.sailing_no}`, value: t.profit, href: `/transaction.html?id=${t.id}`,
-      tip: `<b>${E(t.ship)} · ${E(t.sailing_no)}</b><br>${E(t.begin_date || '')} – ${E(t.end_date || '')}<br>Income ${F(t.income + t.fee_in)}<br>Expense ${F(t.expense)}<br>Salary ${F(t.salary)}<br>Fees ${F(t.fee_out)}<br><b>Profit ${F(t.profit)}</b>` })),
+      tip: `<b>${E(t.ship)} · ${E(t.sailing_no)}</b><br>${E(App.fd(t.begin_date))} – ${E(App.fd(t.end_date))}<br>Income ${F(t.income + t.fee_in)}<br>Expense ${F(t.expense)}<br>Salary ${F(t.salary)}<br>Fees ${F(t.fee_out)}<br><b>Profit ${F(t.profit)}</b>` })),
       { label: 'Profit by sailing transaction', rotate: txp.length > 8, height: 280 });
     if (tc && !txp.length) tc.innerHTML = '<p class="muted">No sailing transactions this year</p>';
     const pc = document.getElementById('pchart');

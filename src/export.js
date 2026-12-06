@@ -2,6 +2,16 @@
 const ExcelJS = require('exceljs');
 const docx = require('docx');
 
+// dates are shown as yyyy.m.d (2026.12.6) and date-times as yyyy.m.d hh:mm
+function fd(v) {
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(v ?? ''));
+  return m ? `${m[1]}.${Number(m[2])}.${Number(m[3])}` : String(v ?? '');
+}
+function fdt(v) {
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})/.exec(String(v ?? ''));
+  return m ? `${m[1]}.${Number(m[2])}.${Number(m[3])} ${m[4].padStart(2, '0')}:${m[5]}` : fd(v);
+}
+
 // columns: [{key, h, w, t, fmt, sum}] ; value for ref columns is taken from `${key}__label`
 function cellValue(c, row) {
   if (c.value) return c.value(row);
@@ -10,6 +20,7 @@ function cellValue(c, row) {
   if (v === null || v === undefined) return '';
   if (c.t === 'bool') return v ? 'Yes' : 'No';
   if (c.t === 'num' || c.t === 'int') return Number(v);
+  if (c.t === 'datetime') return fdt(v);
   return v;
 }
 
@@ -47,7 +58,7 @@ async function sendXlsx(res, { title, info = [], columns, rows, filename }) {
       let v = cellValue(c, row);
       if (c.t === 'date' && v) v = new Date(v + 'T00:00:00Z');
       cell.value = v === '' ? null : v;
-      if (c.t === 'date') cell.numFmt = 'yyyy-mm-dd';
+      if (c.t === 'date') cell.numFmt = 'yyyy.m.d';
       else if (c.t === 'num') cell.numFmt = c.fmt || '#,##0.00';
     });
   }
@@ -77,6 +88,7 @@ function fmtText(c, row) {
     const d = c.t === 'int' ? 0 : (c.fmt && c.fmt.includes('.000') ? 3 : 2);
     return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   }
+  if (c.t === 'date') return fd(v);
   return String(v ?? '');
 }
 
@@ -123,4 +135,4 @@ async function sendDocx(res, { title, info = [], columns, rows, filename }) {
   res.end(buf);
 }
 
-module.exports = { sendXlsx, sendDocx, columnsOf, cellValue };
+module.exports = { sendXlsx, sendDocx, columnsOf, cellValue, fd, fdt };

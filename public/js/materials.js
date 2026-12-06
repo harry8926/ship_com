@@ -81,8 +81,9 @@
   const aq = () => ({ from: an.querySelector('#af').value, to: an.querySelector('#at').value, loc_id: an.querySelector('#al').value });
   const blank = (v, d) => (Number(v) ? F(v, d) : '');
   const fmtX = (k) => {
-    const [y, mo, da] = k.split('-').map(Number), m3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mo - 1];
-    return da ? `${da} ${m3}` : `${m3} ${String(y).slice(2)}`;
+    // days as yyyy.m.d, months as yyyy.m
+    const [y, mo, da] = k.split('-').map(Number);
+    return da ? `${y}.${mo}.${da}` : `${y}.${mo}`;
   };
   let last = null;
   function drawCharts() {
@@ -114,7 +115,7 @@
         <div class="card"><div class="card-h"><h2>Top 10 consumed materials</h2><span class="sp"></span><span class="muted">by ${d.topBy === 'cash' ? 'cash' : 'quantity'}</span></div><div id="topc"></div></div>
         <div class="card"><div class="card-h"><h2>Consumption cash by ship</h2><span class="sp"></span><span class="muted">per ${d.byShip.unit}</span></div><div id="shipc"></div>
           ${d.byShip.series.length ? `<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Show as table</summary><div style="overflow:auto"><table class="simple"><tr><th>${d.byShip.unit === 'day' ? 'Day' : 'Month'}</th>${d.byShip.series.map((x) => `<th class="num">${E(x.ship)}</th>`).join('')}</tr>
-          ${d.byShip.buckets.map((b, i) => `<tr><td>${E(b)}</td>${d.byShip.series.map((x) => `<td class="num">${blank(x.values[i])}</td>`).join('')}</tr>`).join('')}</table></div></details>` : ''}</div></div>
+          ${d.byShip.buckets.map((b, i) => `<tr><td>${E(fmtX(b))}</td>${d.byShip.series.map((x) => `<td class="num">${blank(x.values[i])}</td>`).join('')}</tr>`).join('')}</table></div></details>` : ''}</div></div>
       <div class="gwrap"><table class="g an"><thead>
         <tr><th rowspan="2">Material</th><th rowspan="2">Standard</th><th rowspan="2">Unit</th>
           <th colspan="2" class="grp">Previous remain</th><th colspan="2" class="grp">In</th><th colspan="2" class="grp">Out</th><th colspan="2" class="grp">Current remain</th></tr>

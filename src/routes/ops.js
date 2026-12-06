@@ -7,7 +7,7 @@ const { ZipArchive } = require('archiver');
 const db = require('../db');
 const { HttpError } = require('../crud');
 const { need, can } = require('../auth');
-const { sendXlsx } = require('../export');
+const { sendXlsx, fd } = require('../export');
 const { UPLOAD_DIR, wrap } = require('./api');
 
 const router = express.Router();
@@ -83,7 +83,7 @@ router.get('/sailing/:id/summary/export', need('sailing'), wrap(async (req, res)
   ];
   await sendXlsx(res, {
     title: `Profit and budget – ${t.ship_name} ${t.sailing_no}`,
-    info: [`Ship: ${t.ship_name}   Sailing no.: ${t.sailing_no}   ${t.begin_date || ''} – ${t.end_date || ''}`],
+    info: [`Ship: ${t.ship_name}   Sailing no.: ${t.sailing_no}   ${fd(t.begin_date)} – ${fd(t.end_date)}`],
     columns: [{ key: 'k', h: 'Item', w: 40 }, { key: 'v', h: 'Amount / planned', t: 'num', w: 18 }, { key: 'a', h: 'Actual', t: 'num', w: 16 }, { key: 'd', h: 'Variance', t: 'num', w: 16 }],
     rows,
   });
@@ -145,7 +145,7 @@ router.get('/sailing/:id/port-doc', need('sailing'), wrap(async (req, res) => {
   const crew = await db.q(`SELECT e.name, e.nationality, e.birthday, e.birthplace, e.passport_no, e.seaman_book_no, COALESCE(r.name, e.job_role) rank_name
                            FROM transaction_crew c JOIN employees e ON e.id = c.employee_id LEFT JOIN marine_roles r ON r.id = c.role_id
                            WHERE c.transaction_id = ? ORDER BY COALESCE(r.sort_order, 999), c.sort_order, e.name`, [t.id]);
-  const vals = { ...t, port: req.query.port || t.destination || '', arrival: req.query.arrival || t.end_date || '', last_port: req.query.last_port || t.origin || '' };
+  const vals = { ...t, port: req.query.port || t.destination || '', arrival: fd(req.query.arrival || t.end_date || ''), last_port: req.query.last_port || t.origin || '' };
   const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, PageOrientation, ShadingType } = docx;
   const widths = [700, 3300, 1900, 1500, 1500, 2100, 2000, 2138];
   const runs = (text, o = {}) => String(text ?? '').split('\n').map((s, i) => new TextRun({ text: s, break: i ? 1 : 0, size: o.size || 18, bold: o.bold }));
@@ -158,7 +158,7 @@ router.get('/sailing/:id/port-doc', need('sailing'), wrap(async (req, res) => {
     headRows.push(new TableRow({ children: [cell(a[0], 3000, { head: true, bold: true }), cell(vals[a[1]], 4569), cell(b[0], 3000, { head: true, bold: true }), cell(vals[b[1]], 4569)] }));
   }
   const crewRows = [new TableRow({ tableHeader: true, children: L.cols.map((c, i) => cell(c, widths[i], { head: true, bold: true, center: true, size: 16 })) })];
-  crew.forEach((c, i) => crewRows.push(new TableRow({ children: [i + 1, c.name, c.rank_name, c.nationality, c.birthday, c.birthplace, c.passport_no, c.seaman_book_no]
+  crew.forEach((c, i) => crewRows.push(new TableRow({ children: [i + 1, c.name, c.rank_name, c.nationality, fd(c.birthday), c.birthplace, c.passport_no, c.seaman_book_no]
     .map((v, j) => cell(v ?? '', widths[j], { center: j === 0 })) })));
   const doc = new Document({
     styles: { default: { document: { run: { font: 'Arial', size: 18 } } } },

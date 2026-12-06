@@ -11,7 +11,7 @@
   const num = (x) => Number(String(x ?? '').replace(/,/g, '')) || 0;
   m.innerHTML = `<div class="bar"><a href="/sailing.html?ship=${t.ship_id}&year=${t.year}">← Sailing</a>
     <h1 style="margin:0 12px">${E(t.ship_name)} · Sailing no. ${E(t.sailing_no)}</h1>
-    <span class="muted">${t.year} · ${t.status} · ${t.begin_date || '?'} – ${t.end_date || '?'} · ${E(t.origin || '')} → ${E(t.destination || '')} ${t.cargo ? '· ' + E(t.cargo) : ''}</span></div>
+    <span class="muted">${t.year} · ${t.status} · ${App.fd(t.begin_date) || '?'} – ${App.fd(t.end_date) || '?'} · ${E(t.origin || '')} → ${E(t.destination || '')} ${t.cargo ? '· ' + E(t.cargo) : ''}</span></div>
     <div class="tabs" id="tabs"><button data-tab="items">Goods &amp; cash</button><button data-tab="crew">Crew &amp; salary</button>
       <button data-tab="budget">Budget</button><button data-tab="profit">Profit</button><button data-tab="port">Enter-port document</button><button data-tab="track">Track</button></div>
     <div id="tab-items"></div><div id="tab-crew"></div><div id="tab-budget"></div><div id="tab-profit"></div><div id="tab-port"></div><div id="tab-track"></div>`;
@@ -192,7 +192,7 @@
     const last = pts[pts.length - 1];
     const drawn = App.drawFleet(tmap._lay, { tracks: tr ? [tr] : [], states: last ? [{ ship_id: t.ship_id, ship: t.ship_name, ...last }] : [] });
     if (drawn.length) tmap.fitBounds(drawn, { padding: [40, 40], maxZoom: 9 });
-    tk.querySelector('#tlist').innerHTML = pts.slice().reverse().map((p) => `<div class="tx-item"><span class="ic">${App.icon('nav')}</span><div><b>${E(String(p.state_time).slice(0, 16))}</b>
+    tk.querySelector('#tlist').innerHTML = pts.slice().reverse().map((p) => `<div class="tx-item"><span class="ic">${App.icon('nav')}</span><div><b>${E(App.fdt(p.state_time))}</b>
       <small>${E((App.STATES[p.state] || [''])[0])}${p.port ? ' · ' + E(p.port) : ''}</small><small>${p.lat}, ${p.lon}${p.speed_kn != null ? ' · ' + p.speed_kn + ' kn' : ''}</small></div></div>`).join('')
       || '<p class="muted">No positions reported during this transaction yet.</p>';
   }
