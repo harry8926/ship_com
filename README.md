@@ -52,11 +52,12 @@ It is a web application (Node.js + Express + MySQL). It is used from a web brows
 | Pay the crew | Transaction → *Crew & salary*: add marines or copy the crew of an older sailing. Salary = monthly / 30 × days + bonus − deduction. |
 | See the profit | Transaction → *Profit*. The *Transactions* tab and the dashboard show profit charts. |
 | Report a ship's position | **Ship states** → add a row (time, state, position, speed, course, port), or click the map to set the position. |
-| Watch the fleet | **Sailing → Ship state** tab, **Ship states**, or the dashboard map: last positions and the track of the current voyage. |
+| Watch the fleet | **Sailing → Ship state** tab or **Ship states**: last positions and the track of the current voyage. The dashboard lists the last state of every ship. |
 | Keep certificates up to date | **Certificates**: drag images onto a tile. The dashboard and the desktop client warn about certificates that are expired or expire within 30 days. |
 | Buy and consume materials | **Materials**: *Buy*, *Move*, *Out*, *Consume*. *Analysis* shows previous remain, in, out and current remain (quantity and cash) and charts. |
 | Record fees and tax | **Fees** and **Tax**. |
 | Send a message | **Mail** (envelope at the top). |
+| Back up the data | **Backup** (administrators): download a zip of the database and the uploaded files, or keep it on the server. Restore from the same page. |
 | Export | Every table: **Ctrl+O** (xlsx). Some pages also export docx. A transaction can produce the enter-port crew list (IMO FAL Form 5). |
 
 ### 1.3 Working with the tables
@@ -89,7 +90,7 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
 1. **Dashboard**
    - A greeting, key figures, and the certificate alarm (expired, or expiring within 30 days).
    - Profit by ship, profit by sailing transaction, a ship-state donut, current transactions, cash balances and tax.
-   - A fleet map with tracks.
+   - The fleet list: the last state and port of every ship.
 2. **Mail**
    - Internal mail between the site's users: Inbox, Starred, Sent and Trash, with search.
    - To and Cc, up to 10 attachments of 25 MB each (drag and drop), reply, reply all and forward. A ✓ shows who has read a message.
@@ -136,9 +137,15 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
     - Settlement & business modes, subject modes, ship and marine certificate types, departments, and marine roles & salary.
 12. **Users** (administrators)
     - Users, active / admin, password reset, and view/edit privileges per module.
-    - **License** page in the menu.
+    - **Backup** and **License** pages in the menu.
+13. **Backup** (administrators)
+    - **Download backup** or **Save on server**: one zip with the database (every table, as SQL) and the uploaded files (photos, certificate images, mail attachments).
+    - **Backups on the server**: download, see what is in one, restore or delete.
+    - **Restore**, from a backup on the server or from a zip you choose. It replaces the database and every uploaded file. By default a backup of the current data is saved first.
+    - A restore keeps this server's license and logins. While it runs, nobody can work in Ship DevOps (a minute or more).
+    - A backup of an older version is updated to the current tables after the restore.
 
-Every user can choose one of four themes (Light, Dark, Blue, Cobalt) at the top of each page; the choice is stored with the user. The ☰ button collapses the sidebar.
+Every user can choose one of four themes (Light, Dark, Blue, Cobalt) from the theme menu at the top of each page; the choice is stored with the user. The ☰ button collapses the sidebar.
 
 ### 1.5 Desktop client
 
@@ -242,6 +249,7 @@ On the page, `TablePanel` (`public/js/grid.js`) shows such a resource as an edit
 | Users & me | `/users`, `/me`, `/me/password`, `/prefs/:k` (theme, map view, map region) |
 | Photos | `/photo/:kind/:id` (employee photos) |
 | License | `/license`, `/license/trial` |
+| Backup (administrators) | `/backup/download`, `/backup/save`, `/backup/list`, `/backup/status`, `/backup/file/:name` (download, `/info`, `/restore`, delete), `/backup/restore` (upload a zip) |
 
 ### 2.5 Data
 
@@ -355,7 +363,7 @@ npm start               # http://localhost:3000
 
 The first start creates the tables and the starting records: 6 ships, a main store, the modes, 6 fee types, certificate types, marine roles, departments, and the user `admin` with `ADMIN_PASSWORD`.
 
-**Back up** the database (`mysqldump -P 3315 …`) together with the upload folder.
+**Back up** on the **Backup** page (administrators), or with `mysqldump -P 3315 …` together with the upload folder.
 
 ---
 
@@ -374,6 +382,7 @@ The settings are read from `.env` next to the program. A different file can be n
 | `COOKIE_SECURE` | 0 | `1` when the site is served over HTTPS |
 | `TRUST_PROXY` | 0 | `1` behind a reverse proxy (correct client IPs for login limits) |
 | `SESSION_SECRET` | generated | fixed secret for session cookies (optional) |
+| `BACKUP_DIR` | `<UPLOAD_DIR>/.backups` | where **Save on server** keeps backups |
 
 Restart the service after a change:
 
@@ -417,6 +426,7 @@ src/
   routes/api.js       generic table API, lookups, uploads, preferences, users
   routes/ops.js       sailing, crew, port document, certificate zip, materials, ship states and tracks, dashboard, notify
   routes/mail.js      internal mail
+  backup.js           backup and restore: database as SQL + uploads in one zip; pause during a restore
 db/schema.sql         tables
 public/               pages (*.html), css/app.css, geo/ (offline map), js/:
   app.js grid.js charts.js theme.js   shared framework, grid, charts, theme

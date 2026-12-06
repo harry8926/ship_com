@@ -433,7 +433,7 @@ router.get('/dashboard', wrap(async (req, res) => {
       FROM fee_types ft LEFT JOIN fees f ON f.fee_type_id = ft.id AND (ft.balance_date IS NULL OR f.fee_date >= ft.balance_date)
       GROUP BY ft.id ORDER BY ft.sort_order, ft.id`);
   }
-  if (can(u, 'ships')) { out.states = await latestStates(); out.tracks = await tracks(null); }
+  if (can(u, 'ships')) { out.states = await latestStates(); }
   if (can(u, 'certificates')) out.expiring = await expiring(Number(req.query.days) || 30);
   if (can(u, 'tax')) {
     out.tax = await db.one(`SELECT (SELECT COALESCE(SUM(planned_cash),0) FROM tax_plans WHERE plan_year = ?) planned,

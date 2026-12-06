@@ -1,5 +1,5 @@
-// Dashboard: KPI cards, certificate alarm, profit chart, ship-state donut, current sailings, cash balances, map, portal.
-/* global App, L */
+// Dashboard: KPI cards, certificate alarm, profit chart, ship-state donut, current sailings, cash balances, fleet list, portal.
+/* global App, Charts */
 const STATE = { sail_to_target: ['Sailing to target', 's1'], loading: ['Loading', 's2'], landing: ['Landing', 's3'], arrived_target: ['Arrived at target', 's4'], sail_to_origin: ['Sailing to origin', 's5'] };
 (async () => {
   const me = await App.init('dashboard');
@@ -17,7 +17,7 @@ const STATE = { sail_to_target: ['Sailing to target', 's1'], loading: ['Loading'
   const hbars = (el, d) => Charts.hbars(el, d, { labelWidth: 110 });
   const donut = (el, parts) => Charts.donut(el, parts.map((p) => ({ ...p, tip: `<b>${E(p.label)}</b><br>${p.n} ship(s)${p.ships.length ? ': ' + E(p.ships.join(', ')) : ''}` })), { label: 'Ship states', unit: 'ships' });
 
-  let map, data;
+  let data;
   async function load() {
     const d = data = await App.api('/api/dashboard?' + App.qs({ year: document.getElementById('yr').value, days: document.getElementById('days').value }));
     txp = d.profits ? await App.api('/api/sailing/profits?year=' + d.year).catch(() => []) : [];
@@ -48,22 +48,13 @@ const STATE = { sail_to_target: ['Sailing to target', 's1'], loading: ['Loading'
       <small>${E(t.origin || '?')} → ${E(t.destination || '?')} · ${App.fd(t.begin_date)} – ${App.fd(t.end_date)}</small></div>
       <div class="amt"><span class="${t.profit < 0 ? 'neg' : 'pos'}">${F(t.profit)}</span><br><span class="badge ${t.status}">${t.status}</span></div></a>`).join('') || '<p class="muted">No open transactions</p>'}</div>`);
     if (d.balances) b.push(`<div class="card"><div class="card-h"><h2>Balance of cash</h2><span class="sp"></span><a href="/fees.html#bal">Fees →</a></div><div id="bal"></div></div>`);
-    if (d.states) b.push(`<div class="card w8"><div class="card-h"><h2>Positions and tracks of current transactions</h2><span class="sp"></span><a href="/ships.html">Open map →</a></div><div id="dmap" class="map" style="height:320px"></div></div>
-      <div class="card w4"><div class="card-h"><h2>Fleet</h2></div>${d.states.map((s) => `<div class="tx-item"><span class="ic">${I('ship')}</span><div><b>${E(s.ship)}</b>
+    if (d.states) b.push(`<div class="card"><div class="card-h"><h2>Fleet</h2><span class="sp"></span><a href="/ships.html">Map →</a></div>${d.states.map((s) => `<div class="tx-item"><span class="ic">${I('ship')}</span><div><b>${E(s.ship)}</b>
       <small>${s.state_time ? E(App.fdt(s.state_time)) : 'no report'}${s.port ? ' · ' + E(s.port) : ''}</small></div>
       <div class="amt">${s.state ? `<span class="badge ${s.state}">${STATE[s.state][0]}</span>` : ''}</div></div>`).join('')}</div>`);
     b.push(`<div class="card w12"><div class="card-h"><h2>Functions</h2></div><div class="portal">${App.NAV.filter(([k]) => k !== 'dashboard' && App.can(k))
       .map(([k, u, t, , sub]) => `<a href="${u}"><span class="ic">${I(k)}</span><span>${t}<small>${sub}</small></span></a>`).join('')}</div></div>`);
     document.getElementById('blocks').innerHTML = b.join('');
     draw();
-
-    const el = document.getElementById('dmap');
-    if (el && window.L) {
-      map = await App.setupMap(el, { scrollWheelZoom: false });
-      const lay = L.layerGroup().addTo(map);
-      const drawn = App.drawFleet(lay, { states: d.states, tracks: d.tracks });
-      if (drawn.length && !(await App.api('/api/prefs/map_view').catch(() => null))) map.fitBounds(drawn, { padding: [30, 30], maxZoom: 7 });
-    }
   }
   let txp = [];
   function draw() {

@@ -53,6 +53,7 @@ const App = (() => {
     trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
     star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
     file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+    backup: '<ellipse cx="11" cy="5" rx="7" ry="3"/><path d="M4 5v6c0 1.66 3.13 3 7 3 1 0 1.95-.09 2.8-.25"/><path d="M4 11v6c0 1.66 3.13 3 7 3"/><path d="M18 5v5"/><path d="M15 17l3 3 3-3"/><path d="M18 13v7"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
   };
   const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -68,13 +69,43 @@ const App = (() => {
   function setTheme(t, save = true) {
     document.documentElement.setAttribute('data-theme', t);
     localStorage.setItem('theme', t);
-    document.querySelectorAll('.themes button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+    document.querySelectorAll('.themes button[data-t]').forEach((b) => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-selected', b.dataset.t === t); });
+    // the collapsed theme menu shows the current theme
+    const th = THEMES.find(([k]) => k === t);
+    if (th) document.querySelectorAll('.themes.dd .tcur').forEach((b) => { b.querySelector('i').style.background = th[2]; b.querySelector('span').textContent = th[1]; });
     if (save && me) api('/api/prefs/theme', { method: 'PUT', body: { theme: t } }).catch(() => {});
     window.dispatchEvent(new CustomEvent('themechange', { detail: t }));
   }
-  const themeSwitch = () => `<div class="themes" role="group" aria-label="Theme">${THEMES.map(([k, l, c]) =>
-    `<button type="button" data-t="${k}" class="${document.documentElement.getAttribute('data-theme') === k ? 'on' : ''}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>`;
-  function bindThemes(root) { root.querySelectorAll('.themes button').forEach((b) => (b.onclick = () => setTheme(b.dataset.t))); }
+  // theme menu: collapsed to the current theme; click it to open the list
+  const themeSwitch = () => {
+    const cur = document.documentElement.getAttribute('data-theme') || 'light';
+    const [, cl, cc] = THEMES.find(([k]) => k === cur) || THEMES[0];
+    return `<div class="themes dd"><button type="button" class="tcur" aria-haspopup="listbox" aria-expanded="false" title="Theme"><i style="background:${cc}"></i><span>${cl}</span>${icon('down', 'chev')}</button>
+      <div class="tlist" role="listbox" aria-label="Theme" hidden>${THEMES.map(([k, l, c]) =>
+        `<button type="button" role="option" data-t="${k}" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}"><i style="background:${c}"></i>${l}</button>`).join('')}</div></div>`;
+  };
+  function bindThemes(root) {
+    root.querySelectorAll('.themes.dd').forEach((dd) => {
+      const cur = dd.querySelector('.tcur'), list = dd.querySelector('.tlist');
+      const open = (on) => {
+        list.hidden = !on; cur.setAttribute('aria-expanded', on); dd.classList.toggle('open', on);
+        if (on) (list.querySelector('.on') || list.querySelector('button')).focus();
+      };
+      cur.onclick = () => open(list.hidden);
+      list.querySelectorAll('button[data-t]').forEach((b) => (b.onclick = () => { setTheme(b.dataset.t); open(false); cur.focus(); }));
+      dd.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !list.hidden) { e.stopPropagation(); open(false); cur.focus(); return; }
+        if (list.hidden || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+        e.preventDefault();
+        const bs = [...list.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+        bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus();
+      });
+      document.addEventListener('click', (e) => { if (!list.hidden && !dd.contains(e.target)) open(false); });
+      dd.addEventListener('focusout', (e) => { if (!list.hidden && !dd.contains(e.relatedTarget)) open(false); });
+    });
+    // a row of theme buttons (not collapsed)
+    root.querySelectorAll('.themes:not(.dd) button[data-t]').forEach((b) => (b.onclick = () => setTheme(b.dataset.t)));
+  }
   let me = null, lk = null;
 
   async function api(url, opts = {}) {
@@ -143,7 +174,8 @@ const App = (() => {
     setInterval(unread, 60000);
     App.refreshMail = unread;
     // Free mode or a licence close to its end: a banner on every page; administrators get a License link in the menu
-    if (me.is_admin) aside.querySelector('nav').insertAdjacentHTML('beforeend', `<div class="sec">License</div><a href="/license.html" title="License">${icon('key')}<span class="txt">License</span></a>`);
+    if (me.is_admin) aside.querySelector('nav').insertAdjacentHTML('beforeend', `<div class="sec">Server</div><a href="/backup.html" title="Backup and restore"${page === 'backup' ? ' class="on"' : ''}>${icon('backup')}<span class="txt">Backup</span></a>`
+      + `<a href="/license.html" title="License">${icon('key')}<span class="txt">License</span></a>`);
     api('/api/license').then((l) => {
       const near = l.mode === 'license' && l.days_left != null && l.days_left <= 30;
       if (l.mode !== 'trial' && !near) return;
