@@ -18,6 +18,8 @@
       st = `<b class="pos">Licensed</b> to ${esc(i.customer)}${i.expires ? ` · valid until ${fd(i.expires)} (${i.days_left} days)` : ' · no expiry'}${i.max_users ? ` · up to ${i.max_users} users` : ''}`;
     } else if (i.mode === 'trial') {
       st = `<b class="soon-t">Free mode</b> · ${i.days_left} day${i.days_left === 1 ? '' : 's'} left (started ${fd(i.trial_start)}). Enter a license key to keep using the server.`;
+    } else if (i.mode === 'dev') {
+      st = '<b class="soon-t">Development mode</b> · started with <code>npm run dev</code>, no license needed. Installed servers always need a license or Free mode.';
     } else st = `<b class="neg">Not activated</b> · ${esc(i.error || '')}`;
     $('status').innerHTML = st;
     // Free mode choice: only if the edition offers it and it has not been used up

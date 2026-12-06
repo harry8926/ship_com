@@ -19,6 +19,7 @@ for (const t of targets) {
   if (t.files.includes('edition.js')) {
     const ed = { ...require('./edition') };
     if (process.argv.includes('--no-free')) ed.freeMode = false;
+    delete ed.dev; // the client has no development switch
     if (process.argv.includes('--free')) ed.freeMode = true;
     fs.writeFileSync(path.join(t.dir, 'edition.js'), `// written by license/sync.js\nmodule.exports = ${JSON.stringify(ed)};\n`);
     console.log('   edition: ' + (ed.freeMode ? `Free mode offered (${ed.trialDays} days)` : 'licence key only'));

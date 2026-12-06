@@ -2,6 +2,7 @@
 //   - a licence key (from the keygen), stored in app_settings and checked at start, every hour and when entered;
 //   - Free mode: a trial of edition.trialDays days from the day it was started (only if the build offers it).
 // Otherwise every page leads to /license.html and the API answers 402.
+// Development: `npm run dev` (--dev) needs no licence, but only from the source tree (edition.dev; builds write false).
 'use strict';
 const express = require('express');
 const db = require('./db');
@@ -10,6 +11,7 @@ const PUBLIC_KEY = require('../license/public-key');
 const EDITION = require('../license/edition');
 
 const PRODUCT = 'server';
+const DEV = EDITION.dev === true && process.argv.includes('--dev');
 const DAY = 86400000;
 let state = { ok: false, mode: 'none', error: 'No license key has been entered yet', license: null, daysLeft: null };
 
@@ -30,8 +32,11 @@ async function load() {
   if (k.ok) state = { ...k, mode: 'license' };
   else state = trialState(start) || { ...k, mode: 'none' };
   state.trialStart = start;
+  // development without a key (a real key or Free mode, if present, is still shown as such)
+  if (DEV && !state.ok) state = { ok: true, mode: 'dev', error: null, license: null, daysLeft: null, trialStart: start };
   if (state.mode === 'license') console.log(`License: ${state.license.c}${state.license.e ? ', valid until ' + state.license.e : ''}`);
   else if (state.mode === 'trial') console.log(`Free mode: ${state.daysLeft} days left`);
+  else if (state.mode === 'dev') console.log('License: development mode (--dev) – no licence needed');
   else console.warn(`License: ${state.error} – open /license.html (machine id ${L.machineId()})`);
   return state;
 }

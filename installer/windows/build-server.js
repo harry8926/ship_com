@@ -88,6 +88,7 @@ async function main() {
   for (const f of ['license.js', 'public-key.js']) fs.copyFileSync(path.join(ROOT, 'license', f), path.join(app, 'license', f));
   const edition = { ...require(path.join(ROOT, 'license', 'edition.js')) };
   if (flag('no-free')) edition.freeMode = false;
+  edition.dev = false; // --dev (no licence) only works in the source tree
   fs.writeFileSync(path.join(app, 'license', 'edition.js'), `// written by build-server.js\nmodule.exports = ${JSON.stringify(edition)};\n`);
   console.log('   edition: ' + (edition.freeMode ? `Free mode offered (${edition.trialDays} days)` : 'licence key only'));
 

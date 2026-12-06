@@ -25,7 +25,7 @@ echo "==> licence (public key and edition)"
 [[ -f "$ROOT/license/public-key.js" ]] || { echo "license/public-key.js is missing – run: node installer/keygen/cli.js init"; exit 1; }
 mkdir -p "$OUT/app/license"
 cp "$ROOT/license/license.js" "$ROOT/license/public-key.js" "$OUT/app/license/"
-node -e "const e={...require('$ROOT/license/edition.js')}; if ($NOFREE) e.freeMode=false; require('fs').writeFileSync('$OUT/app/license/edition.js', '// written by make-server-package.sh\nmodule.exports = '+JSON.stringify(e)+';\n'); console.log('   edition: '+(e.freeMode?'Free mode offered':'licence key only'))"
+node -e "const e={...require('$ROOT/license/edition.js')}; if ($NOFREE) e.freeMode=false; e.dev=false; require('fs').writeFileSync('$OUT/app/license/edition.js', '// written by make-server-package.sh\nmodule.exports = '+JSON.stringify(e)+';\n'); console.log('   edition: '+(e.freeMode?'Free mode offered':'licence key only'))"
 echo "==> libraries (production only)"
 (cd "$OUT/app" && npm ci --omit=dev --no-audit --no-fund --loglevel=error) || {
   echo "   npm ci failed (offline?) – copying node_modules of this checkout instead"

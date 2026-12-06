@@ -5,7 +5,7 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "dev": "node --watch src/server.js --dev",
     "build:win": "node installer/windows/build-server.js",
     "keygen": "node installer/keygen/cli.js",
     "keygen:web": "node installer/keygen/web.js"

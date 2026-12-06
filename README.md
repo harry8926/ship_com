@@ -386,7 +386,7 @@ Restart the service after a change:
 
 ```bash
 npm install
-npm run dev                          # server with restart on file changes (node --watch)
+npm run dev                          # server with restart on file changes, no licence needed (--dev)
 node installer/keygen/cli.js init    # once: signing key + license/public-key.js
 node installer/keygen/cli.js issue --product server --customer Dev --machine any
 ```
