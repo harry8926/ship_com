@@ -85,7 +85,10 @@ Every table works like a spreadsheet.
 | 🗑 Delete | Delete the selected rows. Click a row number to select it; Ctrl+click selects more rows. |
 | **Ctrl+S** or 💾 Save | Save all changes to the database |
 | **Ctrl+O** or ⬇ xlsx | Export the table (with the current search) to Excel. Some pages also export to docx. |
-| **Tab** / **Enter** | Go to the next cell. After the last cell, a new row is added and its first cell is edited. |
+| **Enter** | Go to the next cell. On the last cell of a row, editing finishes and the row stays selected (outlined). |
+| **Enter** again | On a finished row: add a new row below it and edit its first cell. |
+| **↑ / ↓**, **F2**, **Esc** | On a finished row: select the row above or below, edit the row again, or leave the table. |
+| **Tab** | Go to the next cell. After the last cell of the last row, a new row is added and its first cell is edited. |
 | Shift+Tab, ↑, ↓ | Go to the previous cell, or the cell above or below |
 | Double-click or **F2** | Open the profile or detail dialog, for example an employee or a certificate |
 

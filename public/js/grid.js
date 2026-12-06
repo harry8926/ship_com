@@ -15,6 +15,8 @@ class Grid {
     this.wrap.className = 'gwrap' + (o.short ? ' short' : '');
     this.table = document.createElement('table');
     this.table.className = 'g';
+    this.table.tabIndex = -1;     // holds the focus after a row is finished with Enter
+    this.finished = null;         // row whose last cell was confirmed with Enter; the next Enter adds a row
     this.wrap.appendChild(this.table);
     this.host.appendChild(this.wrap);
     this.bind();
@@ -185,6 +187,12 @@ class Grid {
     if (el) { el.focus(); if (el.select && el.type === 'text') el.select(); }
   }
 
+  finishRow(row) {
+    this.finished = row;
+    this.select(row);
+    this.table.focus({ preventScroll: true });
+  }
+
   move(row, ci, dir) {
     let ri = this.rows.indexOf(row);
     const ed = this.columns.map((c, i) => (this.editable(c) ? i : -1)).filter((i) => i >= 0);
@@ -257,12 +265,34 @@ class Grid {
       if (e.key === 'Tab' || (e.key === 'Enter' && !e.ctrlKey && !e.altKey)) {
         e.preventDefault();
         if (el.tagName === 'INPUT' && el.type !== 'checkbox') change({ target: el });
+        const ed = this.columns.map((c, i) => (this.editable(c) ? i : -1)).filter((i) => i >= 0);
+        // Enter on the last cell finishes the row: editing stops, the row stays selected, the next Enter adds a row
+        if (e.key === 'Enter' && !e.shiftKey && ci === ed[ed.length - 1]) { this.finishRow(row); return; }
         this.move(row, ci, e.shiftKey ? -1 : 1);
       } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && el.tagName === 'INPUT' && !['date', 'datetime-local'].includes(el.type)) {
         e.preventDefault();
         this.focusCell(this.rows.indexOf(row) + (e.key === 'ArrowDown' ? 1 : -1), ci);
       } else if (e.key === 'F2' && this.o.onDblClick) { e.preventDefault(); this.o.onDblClick(row); }
     });
+    // keys while a finished row is selected (focus on the table, no cell in edit)
+    t.addEventListener('keydown', (e) => {
+      if (e.target !== t) return;
+      const row = this.finished && this.rows.includes(this.finished) ? this.finished : this.selected();
+      if (e.key === 'Enter' && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        if (this.o.readOnly) return;
+        this.finished = null;
+        this.addRow(true, row ? this.rows.indexOf(row) + 1 : undefined);
+      } else if (e.key === 'F2' && row) {
+        // back into editing the selected row
+        e.preventDefault(); this.finished = null; this.focusCell(this.rows.indexOf(row), this.firstEditable());
+      } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && row) {
+        e.preventDefault();
+        const r = this.rows[this.rows.indexOf(row) + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (r) { this.finished = r; this.select(r); this.table.querySelector(`tbody tr[data-k="${r._k}"]`)?.scrollIntoView({ block: 'nearest' }); }
+      } else if (e.key === 'Escape') { this.finished = null; t.blur(); }
+    });
+    t.addEventListener('focusin', (e) => { if (e.target !== t) this.finished = null; });
   }
 }
 Grid.all = new Set();
