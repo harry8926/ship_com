@@ -55,3 +55,6 @@ code { background: #f0f2f7; padding: 1px 5px; border-radius: 5px; }
   th { background: #1a1f28; color: #aab3c5; } td { border-color: #222834; } input:disabled { background: #1a1e26; }
   code { background: #232834; } .banner { background: #3a2c10; border-color: #6b5220; color: #f2d39a; }
 }
+
+/* web mode (web.js): access token page */
+#login { max-width: 420px; margin: 12vh auto; }

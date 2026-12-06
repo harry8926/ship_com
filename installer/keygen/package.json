@@ -6,13 +6,18 @@
   "main": "main.js",
   "private": true,
   "license": "UNLICENSED",
-  "author": { "name": "Ship DevOps" },
-  "engines": { "node": ">=18" },
+  "author": {
+    "name": "Ship DevOps"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node ../../license/sync.js && electron .",
     "cli": "node cli.js",
     "dist:win": "node ../../license/sync.js && electron-builder --win portable --x64",
-    "dist:linux": "node ../../license/sync.js && electron-builder --linux AppImage --x64"
+    "dist:linux": "node ../../license/sync.js && electron-builder --linux AppImage --x64",
+    "web": "node ../../license/sync.js && node web.js"
   },
   "devDependencies": {
     "electron": "^35.0.0",
@@ -21,10 +26,32 @@
   "build": {
     "appId": "com.shipdevops.keygen",
     "productName": "Ship DevOps Keygen",
-    "files": ["main.js", "preload.js", "store.js", "cli.js", "ui/**", "license/license.js", "build/icon.png"],
-    "directories": { "buildResources": "build", "output": "dist" },
-    "win": { "target": "portable", "icon": "build/icon.png" },
-    "portable": { "artifactName": "ShipDevOps-Keygen-${version}.exe" },
-    "linux": { "target": "AppImage", "icon": "build/icon.png", "category": "Utility" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "store.js",
+      "cli.js",
+      "ui/**",
+      "license/license.js",
+      "build/icon.png",
+      "web.js",
+      "web-bridge.js"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable",
+      "icon": "build/icon.png"
+    },
+    "portable": {
+      "artifactName": "ShipDevOps-Keygen-${version}.exe"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "build/icon.png",
+      "category": "Utility"
+    }
   }
 }

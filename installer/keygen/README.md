@@ -29,6 +29,39 @@ The keys are kept in `%APPDATA%\Ship DevOps Keygen`:
 - `private-key.pem` is the signing key.
 - `issued.jsonl` lists every key you issued.
 
+## Web mode (in a browser)
+
+The same screen, in a browser instead of a window. Only Node 18+ is needed (no Electron):
+
+```bat
+cd installer\keygen
+npm run web                       rem or, from the project folder: npm run keygen:web
+```
+
+It prints a link such as `http://127.0.0.1:3399/?t=<access token>` and opens it. To issue a key for a machine:
+
+1. **Issue key** tab: choose **Server** or **Client**.
+2. Enter the customer, and paste the **Machine ID** from the license page of that server or client (or tick *Any computer*).
+3. Set **Valid until** (or *No expiry*) and, for a server, **Max. active users**. Click **Issue key**.
+4. **Copy key**, or **Save .lic file** (it goes to your Downloads folder). Send it to the customer, who pastes it or opens it on the license page.
+
+Options:
+
+| Option | Meaning |
+|---|---|
+| `--port 4000` | another port (default 3399) |
+| `--dir <folder>` | another key folder (default: the same as the program, also `SHIP_KEYGEN_DIR`) |
+| `--token <secret>` | a fixed access token, at least 12 characters (also `SHIP_KEYGEN_TOKEN`); otherwise a new one at each start |
+| `--host 0.0.0.0 --tls-cert cert.pem --tls-key key.pem` | open it from other computers, over HTTPS |
+| `--no-open` | do not open the browser |
+
+Safety:
+
+- By default only this computer can open it.
+- Every page and call needs the access token. The browser keeps it in a cookie until the keygen stops.
+- **Back up key** works only on the keygen computer itself.
+- Never run it on the Ship DevOps server you sell, or on any computer the customer can reach. Whoever has the token can issue keys.
+
 ## Command line (Node 18+)
 
 The command line uses the same folder:
