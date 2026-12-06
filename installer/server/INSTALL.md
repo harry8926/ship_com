@@ -21,11 +21,11 @@ The installer does the following:
 5. Creates the `ship-devops` service, which starts at boot and restarts on failure. If `ufw` is active, it opens the port.
 6. Prints the addresses to open, and saves every password in `/root/ship-devops-credentials.txt` (readable by root only).
 
-Other options: `--db-port 3320` (another MySQL port), `--port 8080`, `--admin-password '…'`, `--no-firewall` and `--help`.
+Other options: `--db-port 3320` (another MySQL port), `--port 8080`, `--admin-password '…'` (default `admin`), `--no-firewall` and `--help`.
 
 ## Use
 
-- **Web browser:** open `http://<server-ip>:3000` and log in as `admin` with the password shown at the end of the installation.
+- **Web browser:** open `http://<server-ip>:3000` and log in as `admin` with the password `admin` (or the one given with `--admin-password`). Change it at once with 🔑 at the top right.
 - **Desktop client:** install the Ship DevOps client and enter the same address on first start.
 
 ## Manage

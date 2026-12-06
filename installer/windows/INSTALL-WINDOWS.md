@@ -26,7 +26,7 @@ The installer does the following:
 5. Opens port 3000 in Windows Firewall for domain and private networks.
 6. Opens `http://localhost:3000/license.html` in the browser.
 
-Other options: `-Port 8080`, `-DbPort 3320`, `-AdminPassword "..."`, `-InstallDir "D:\ShipDevOps"`, `-DataDir "D:\ShipDevOpsData"`, `-NoFirewall`, `-NoBrowser`.
+Other options: `-Port 8080`, `-DbPort 3320`, `-AdminPassword "..."` (default `admin`), `-InstallDir "D:\ShipDevOps"`, `-DataDir "D:\ShipDevOpsData"`, `-NoFirewall`, `-NoBrowser`.
 
 **Using a MySQL server that is already installed** instead of the bundled one:
 
@@ -43,7 +43,7 @@ The license page opens after the installation. It is also at `http://<server>:30
 - **License key:** send the **Machine ID** shown on the page to your supplier, paste the key you receive (or open the `.lic` file) and click **Activate**.
 - **Free mode:** if your edition offers it, every function works for 30 days without a key. It can be started once per server. Enter a license key at any time to continue after that.
 
-Then log in as `admin` with the password shown at the end of the installation. It is also saved in `C:\ProgramData\ShipDevOps\credentials.txt`, which only administrators can read.
+Then log in as `admin` with the password `admin` (or the one given with `-AdminPassword`), and change it at once with 🔑 at the top right. The passwords are also saved in `C:\ProgramData\ShipDevOps\credentials.txt`, which only administrators can read.
 
 ## Use
 

@@ -83,7 +83,8 @@ if (Test-Path $CredFile) {
 }
 $RootGiven = $RootPassword -ne ''
 if ($RootGiven) { Test-Password $RootPassword 'MySQL root password' }
-if ($AdminPassword) { Test-Password $AdminPassword 'Admin password' } else { $AdminPassword = New-Password }
+# first web user: admin / admin unless -AdminPassword is given (change it after the first login)
+if ($AdminPassword) { Test-Password $AdminPassword 'Admin password' } else { $AdminPassword = 'admin' }
 
 # ---------------------------------------------------------------- 1. files
 Say "Installing to $InstallDir"

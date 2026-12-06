@@ -30,7 +30,7 @@ It is a web application (Node.js + Express + MySQL). It is used from a web brows
 1. **Activate the server.** Open `http://<server>:3000`. Until the server is activated, every page leads to the **License** page. It shows the server's **Machine ID**. Either:
    - paste the **license key** you received for that ID, or open the `.lic` file; or
    - choose **Free mode**: every function for 30 days, once per server, if your edition offers it.
-2. **Log in** as `admin` with the password the installer printed. It is also in the credentials file: `/root/ship-devops-credentials.txt` on Linux, `C:\ProgramData\ShipDevOps\credentials.txt` on Windows. Change it with 🔑 at the top right.
+2. **Log in** as `admin` with the password **`admin`** (unless the installer was given another one). **Change it at once** with 🔑 at the top right. The installer also notes it in the credentials file: `/root/ship-devops-credentials.txt` on Linux, `C:\ProgramData\ShipDevOps\credentials.txt` on Windows. Change it with 🔑 at the top right.
 3. **Users** (menu → Users): create a user for each person. Give each user *view* and/or *edit* rights per module, or make them administrators. With a server license that limits users, only that many users can be active.
 4. **Settings:** check the drop-down lists:
    - settlement, business and subject modes;
@@ -361,7 +361,7 @@ cp .env.example .env    # set DB_PASSWORD and ADMIN_PASSWORD
 npm start               # http://localhost:3000
 ```
 
-The first start creates the tables and the starting records: 6 ships, a main store, the modes, 6 fee types, certificate types, marine roles, departments, and the user `admin` with `ADMIN_PASSWORD`.
+The first start creates the tables and the starting records: 6 ships, a main store, the modes, 6 fee types, certificate types, marine roles, departments, and the user `admin` with `ADMIN_PASSWORD` (`admin` if it is not set).
 
 **Back up** on the **Backup** page (administrators), or with `mysqldump -P 3315 …` together with the upload folder.
 
@@ -378,7 +378,7 @@ The settings are read from `.env` next to the program. A different file can be n
 | `DB_HOST` / `DB_PORT` | 127.0.0.1 / 3315 | MySQL |
 | `DB_USER` / `DB_PASSWORD` / `DB_NAME` | ship / – / ship_devops | database login |
 | `DB_SSL` | 0 | `1`: connect to MySQL over TLS. Needed for a MySQL on another computer; `DB_SSL_CA=<ca.pem>` checks its certificate. |
-| `ADMIN_PASSWORD` | – | password of the first `admin` (only used while the users table is empty) |
+| `ADMIN_PASSWORD` | admin | password of the first `admin` (only used while the users table is empty) |
 | `UPLOAD_DIR` | `./uploads` | photos, certificate images, mail attachments |
 | `COOKIE_SECURE` | 0 | `1` when the site is served over HTTPS |
 | `TRUST_PROXY` | 0 | `1` behind a reverse proxy (correct client IPs for login limits) |

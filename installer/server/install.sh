@@ -17,7 +17,7 @@ DB_NAME="ship_devops"
 DB_USER="ship"
 DB_PORT=3315          # port MySQL listens on (local only)
 ROOT_PW=""            # empty = generate
-ADMIN_PW=""           # empty = generate (used only when the users table is still empty)
+ADMIN_PW=""           # empty = "admin" (used only when the users table is still empty)
 CRED_FILE="/root/ship-devops-credentials.txt"
 OPEN_FIREWALL=1
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,7 +28,7 @@ Usage: sudo $0 [options]
 
   --root-password PW   use this MySQL root password (static). Without it a random password is generated.
                        If MySQL is already installed and root already has a password, give that password here.
-  --admin-password PW  password of the first web user "admin" (default: generated)
+  --admin-password PW  password of the first web user "admin" (default: admin)
   --port N             web port (default: $PORT)
   --db-name NAME       database name (default: $DB_NAME)
   --db-user NAME       database user of the application (default: $DB_USER)
@@ -83,7 +83,7 @@ checkpw() {
 }
 ROOT_PW_GIVEN=0
 if [[ -n "$ROOT_PW" ]]; then checkpw "$ROOT_PW" "MySQL root password"; ROOT_PW_GIVEN=1; fi
-if [[ -n "$ADMIN_PW" ]]; then checkpw "$ADMIN_PW" "Admin password"; else ADMIN_PW="$(genpw)"; fi
+if [[ -n "$ADMIN_PW" ]]; then checkpw "$ADMIN_PW" "Admin password"; else ADMIN_PW="admin"; fi
 
 # ---------------------------------------------------------------- 1. packages
 say "Installing packages (MySQL server, curl) …"
