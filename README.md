@@ -1,33 +1,337 @@
 # Ship DevOps
 
-A web application for managing a fleet of oil ships. It covers employees, sailing transactions (goods and cash, crew salary, budget, profit), certificates, fees, tax, materials, oil consumption, ship states on a map, a dashboard, and site users with privileges.
+A fleet management system for an owner of oil tankers. It covers:
 
-It is built with Node.js (Express) and MySQL. The browser side is plain JavaScript and needs no build step.
+- **People and ships:** employees and ship technical specifications.
+- **Sailing transactions:** goods and cash, crew salary, budget and profit.
+- **Documents:** ship and marine certificates with images.
+- **Money:** fees and tax.
+- **Supplies:** materials (stock and analysis) and oil consumption.
+- **Ship states:** positions and tracks on an offline sea map.
+- **Communication:** internal mail.
+- **Overview:** a dashboard, plus site users with privileges.
 
-## 0. Installers
+It is a web application (Node.js + Express + MySQL). It is used from a web browser, or from a desktop client with tray alerts. Installers exist for Ubuntu/Debian and Windows. The Windows installer is one Setup.exe that installs MySQL and the web server as services, with a tray control panel. Servers and clients are activated with a license key or a 30-day Free mode.
 
-- **Server (Ubuntu/Debian):** run `./installer/make-server-package.sh` to build `dist/ship-devops-server-<version>-linux-x64.tar.gz`. Copy it to the server, unpack it and run `sudo ./install.sh`. The installer:
-  - installs MySQL and sets it to listen on port **3315** (local only; `--db-port N` for another port);
-  - sets the MySQL root password: a generated one, or the one you pass with `--root-password '…'`;
-  - creates the database;
-  - installs the app as the `ship-devops` service;
-  - prints the address to open.
+**Contents**
 
-  See [installer/server/INSTALL.md](installer/server/INSTALL.md).
-- **Desktop client (Electron, Windows / Linux / macOS):** a window on the server with a tray icon that alerts on arrived mail and expired certificates; see [installer/client/README.md](installer/client/README.md).
-- **Server (Windows) as one Setup.exe, like XAMPP:** run `npm run dist:win` in `installer/server-manager`. It builds `ShipDevOps-Server-Setup-<version>.exe`, which installs MySQL (with `my.ini` and its data folder) and the web server as Windows services, plus a tray control panel to start, stop and restart them and read the logs. See [installer/server-manager/README.md](installer/server-manager/README.md).
-- **Server (Windows 10/11, Server 2016+) as a zip:** run `node installer/windows/build-server.js` (Node 18 or newer, on Windows or Linux). It builds `dist/ship-devops-server-<version>-win-x64.zip`, which bundles Node.js 18, MySQL 8.4 (port 3315) and the service wrapper. On the server, unpack it and run **Install.cmd**. See [installer/windows/INSTALL-WINDOWS.md](installer/windows/INSTALL-WINDOWS.md).
-- **License:** after installation, the server (`/license.html`) and each desktop client show their **Machine ID** and ask for a **license key**, or offer **Free mode** (a 30-day trial). Keys are made with the **keygen** program; see [installer/keygen/README.md](installer/keygen/README.md). The `--no-free` build option (server package) and `npm run dist:win:nofree` (client) remove Free mode.
-- **Web browser:** open the address the installer printed, for example `http://192.168.1.10:3000`.
+1. [Usage](#1-usage): first steps, daily work, tables and keys, every function
+2. [Architecture](#2-architecture): components, request flow, data, frontend, security, licensing
+3. [Installation](#3-installation): installers and manual setup
+4. [Configuration](#4-configuration): `.env` settings
+5. [Development](#5-development): scripts, Node 18, adding a table, project layout
 
-The steps below are for a manual installation.
+---
 
-## 1. Requirements
+## 1. Usage
+
+### 1.1 First steps after installation
+
+1. **Activate the server.** Open `http://<server>:3000`. Until the server is activated, every page leads to the **License** page. It shows the server's **Machine ID**. Either:
+   - paste the **license key** you received for that ID, or open the `.lic` file; or
+   - choose **Free mode**: every function for 30 days, once per server, if your edition offers it.
+2. **Log in** as `admin` with the password the installer printed. It is also in the credentials file: `/root/ship-devops-credentials.txt` on Linux, `C:\ProgramData\ShipDevOps\credentials.txt` on Windows. Change it with 🔑 at the top right.
+3. **Users** (menu → Users): create a user for each person. Give each user *view* and/or *edit* rights per module, or make them administrators. With a server license that limits users, only that many users can be active.
+4. **Settings:** check the drop-down lists:
+   - settlement, business and subject modes;
+   - ship and marine certificate types;
+   - departments;
+   - normal salary by marine role.
+5. **Certificates → Ship technical specification:** enter your ships. The **Show order** column (or Up / Down, then Save) sets the order of ships everywhere.
+6. **Employees:** enter the crew and office staff with their department, marine role and ship.
+7. **Desktop clients** (optional):
+   1. Install the client on each PC.
+   2. Activate it with its own key or Free mode.
+   3. Enter the server address.
+
+### 1.2 Daily work
+
+| Task | Where |
+|---|---|
+| Start a voyage | **Sailing** → choose the ship and year → add a transaction (sailing number, dates, origin, destination). Double-click it to fill in goods and cash, crew, budget. |
+| Pay the crew | Transaction → *Crew & salary*: add marines or copy the crew of an older sailing. Salary = monthly / 30 × days + bonus − deduction. |
+| See the profit | Transaction → *Profit*. The *Transactions* tab and the dashboard show profit charts. |
+| Report a ship's position | **Ship states** → add a row (time, state, position, speed, course, port), or click the map to set the position. |
+| Watch the fleet | **Sailing → Ship state** tab, **Ship states**, or the dashboard map: last positions and the track of the current voyage. |
+| Keep certificates up to date | **Certificates**: drag images onto a tile. The dashboard and the desktop client warn about certificates that are expired or expire within 30 days. |
+| Buy and consume materials | **Materials**: *Buy*, *Move*, *Out*, *Consume*. *Analysis* shows previous remain, in, out and current remain (quantity and cash) and charts. |
+| Record fees and tax | **Fees** and **Tax**. |
+| Send a message | **Mail** (envelope at the top). |
+| Export | Every table: **Ctrl+O** (xlsx). Some pages also export docx. A transaction can produce the enter-port crew list (IMO FAL Form 5). |
+
+### 1.3 Working with the tables
+
+Every table works like a spreadsheet. Changes are stored when you click **Save** (Ctrl+S). New rows are marked `*` and changed rows `✎` until then. Totals of quantity and cash are shown at the bottom.
+
+- **Numbers** show as 1,234.50. While you edit one, it shows the plain number. Prices keep up to 4 decimal places.
+- **Dates** are shown and typed as **yyyy.m.d** (2026.12.6), and date-times as yyyy.m.d hh:mm.
+  - These also work: 2026-12-06, 2026/12/6, 20261206, and 12.6 (this year).
+  - The calendar icon, or Alt+↓, opens a picker.
+  - Exports use the same format.
+- **Shortcut keys:** buttons show only their name; hover over a button to see its key.
+
+| Key or button | Action |
+|---|---|
+| **Ctrl+I** or ➕ Add | Add an empty row |
+| **Ctrl+D** or 🗑 Delete | Delete the selected rows (stored when you save). Click a row number to select it; Ctrl+click selects more. |
+| **Ctrl+R** or ⟳ | Reload the table from the database (asks first if there are unsaved changes). F5 reloads the whole page. |
+| **Ctrl+S** or 💾 Save | Save all changes |
+| **Ctrl+O** or ⬇ xlsx | Export the table (with the current search) |
+| **Enter** | Next cell. On the last cell of a row, editing finishes and the row stays selected (outlined). |
+| **Enter** again | On a finished row: add a new row below it and edit its first cell |
+| **↑ / ↓**, **F2**, **Esc** | On a finished row: select the row above or below, edit the row again, or leave the table |
+| **Tab** / Shift+Tab | Next / previous cell. After the last cell of the last row, a new row is added. |
+| ↑ / ↓ while editing | The cell above or below |
+| Double-click or **F2** | Open the detail dialog (employee profile, certificate, transaction) |
+
+### 1.4 Functions
+
+1. **Dashboard**
+   - A greeting, key figures, and the certificate alarm (expired, or expiring within 30 days).
+   - Profit by ship, profit by sailing transaction, a ship-state donut, current transactions, cash balances and tax.
+   - A fleet map with tracks.
+2. **Mail**
+   - Internal mail between the site's users: Inbox, Starred, Sent and Trash, with search.
+   - To and Cc, up to 10 attachments of 25 MB each (drag and drop), reply, reply all and forward. A ✓ shows who has read a message.
+   - Attachments are only sent to the sender and the recipients. Mail is not sent to outside addresses.
+3. **Sailing**
+   - The ship buttons (with a state dot) select the ship for both tabs.
+   - **Transactions**: the transactions of a ship and year, and the profit chart; click a column to open that transaction.
+   - **Ship state**: the selected ship's state card, and a map and list with the **current position of all ships** and the tracks of their current transactions.
+   - A transaction opens into tabs:
+     - *Goods & cash*: good, date, unit, standard, quantity, price, cash = quantity × price, in/out, settlement, business, subject.
+     - *Crew & salary*.
+     - *Budget*.
+     - *Profit*: income + fees in − expense − salary − fees out; budget compared with actual; xlsx export.
+     - *Track*: map and list of the transaction's position reports.
+     - *Enter-port document*: a docx in Chinese/English or Russian/English.
+   - The *Normal salary by marine role* tab holds the monthly salary for each role.
+4. **Ship states**
+   - States: landing, sailing to target, sailing to origin, arrived at target and loading. Each report has position, speed, course and port.
+   - **Map:** ships are drawn as ship shapes, turned to their course and coloured by state. The track of the current transaction is drawn too.
+   - **Region:** *Edit region* limits the map to a sea area. Draw a rectangle, choose a preset (Bohai, Yellow Sea, East China Sea, Sea of Japan, South China Sea, East Asia coast) or type N/S/W/E. An admin can save it for all users.
+   - **Offline base map:** land and coastline are drawn from Natural Earth coordinates (public domain), so the map needs no internet.
+   - **Layers:** a latitude/longitude grid, ports, and optional OpenStreetMap tiles. The pointer's coordinates show at the bottom left.
+5. **Oil**
+   - ROB start, received, consumed and ROB end per ship and sailing, with running hours and distance.
+6. **Materials**
+   - *Buy*, *Move*, *Out* and *Consume* between stores and ships.
+   - *Analysis* per material between two dates: previous, in, out and current, each as quantity and cash.
+   - Charts: the 10 most consumed materials, and consumption cash per ship over time.
+   - *Stock* and *Stores*.
+7. **Employees**
+   - Profile with photo, department (from Settings), job and marine role, ship, passport data and other fields.
+   - Search by any field; export to xlsx or docx.
+8. **Certificates**
+   - Ship technical specification, with the show order.
+   - Ship and marine certificates, with several images or PDFs each. Switch between **list** and **grid** view with the two icons.
+   - The grid shows shop-style tiles: the cover image, the second image on hover, an image count and an expiry chip.
+   - Upload by drag and drop.
+   - Download a zip of the images, with one folder per type in showing order.
+9. **Fees**
+   - Fee types with a basic balance, fee records (in/out per ship and transaction), and balances.
+10. **Tax**
+    - Payments and a yearly plan, with paid and remaining amounts.
+11. **Settings**
+    - Settlement & business modes, subject modes, ship and marine certificate types, departments, and marine roles & salary.
+12. **Users** (administrators)
+    - Users, active / admin, password reset, and view/edit privileges per module.
+    - **License** page in the menu.
+
+Every user can choose one of four themes (Light, Dark, Blue, Cobalt) at the top of each page; the choice is stored with the user. The ☰ button collapses the sidebar.
+
+### 1.5 Desktop client
+
+The desktop client is a window on the server, for Windows, Linux and macOS (see [installer/client/README.md](installer/client/README.md)).
+
+- **Start:** on first start it shows its Machine ID and asks for a client license key, or offers Free mode. It then asks for the server address.
+- **Tray icon:** a red dot appears for unread mail or expired certificates. Pop-ups announce **Arrived mail** and the **Expired certificate alarm**.
+- **Closing** the window keeps the client in the tray. Right-click the tray icon → Quit to end it.
+
+### 1.6 Server control panel (Windows Setup)
+
+The Windows Setup.exe adds the **Ship DevOps Server** control panel with a tray icon (see [installer/server-manager/README.md](installer/server-manager/README.md)).
+
+- **Tray icon:** green when both services run, orange when one runs, red when both are stopped.
+- **Panel:** start, stop and restart the MySQL and web server services, read their logs, and open the site and the license page.
+
+---
+
+## 2. Architecture
+
+### 2.1 Components
+
+```
+ ┌───────────────┐   ┌──────────────────────┐   ┌───────────────────────────┐
+ │ Web browser   │   │ Desktop client       │   │ Keygen (Electron / CLI)   │
+ │ (any OS)      │   │ (Electron, tray)     │   │ signs license keys with   │
+ └──────┬────────┘   │ licence: client key  │   │ the Ed25519 private key   │
+        │            └─────────┬────────────┘   └────────────┬──────────────┘
+        │  HTTP(S), cookie     │ HTTP, same pages            │ key text / .lic file
+        ▼                      ▼                             ▼
+ ┌──────────────────────────────────────────────────────────────────────────┐
+ │ Web server  (Node.js 18+, Express)              service: ShipDevOps       │
+ │  public/  static pages + JS (no build)          /api/*  JSON API          │
+ │  licence gate → auth → resource engine / special routes / mail / export   │
+ └───────────────┬──────────────────────────────────────────┬───────────────┘
+                 │ mysql2 pool (127.0.0.1:3315)             │ files
+                 ▼                                          ▼
+ ┌──────────────────────────────────┐        ┌──────────────────────────────┐
+ │ MySQL 8.4 / MariaDB              │        │ UPLOAD_DIR                   │
+ │ service: ShipDevOpsMySQL / mysql │        │  photos, certificate images, │
+ └──────────────────────────────────┘        │  .mail/ attachments          │
+                                             └──────────────────────────────┘
+ Windows only: Server control panel (Electron tray) ──sc.exe──▶ both services
+```
+
+- **Web server:** a single Node.js process serves the pages, the API and the uploaded files. It has no build step and no native modules, so the same files run on Linux and Windows.
+- **Database:** MySQL 8 (or MariaDB 10.5+) on port **3315**, local only. The schema is created and migrated at start-up.
+- **Files:** photos, certificate images and mail attachments live in `UPLOAD_DIR`, outside the database.
+- **Desktop client:** an Electron shell around the same web pages. Its main process adds the license screen, the tray icon and the alerts (it polls `GET /api/notify`).
+- **Keygen:** a separate Windows program (and a command line tool) that only the vendor has. It holds the private signing key.
+- **Server control panel:** part of the Windows Setup. It talks to the two Windows services through `sc.exe`; it does not talk to the web server.
+
+### 2.2 Request flow (`src/server.js`)
+
+1. **Security headers:** `nosniff`, `SAMEORIGIN` and `same-origin` referrer.
+2. **License API** (`/api/license`, `/api/license/trial`) and the license page: always reachable.
+3. **License gate** (`src/license.js`): without a valid key or running Free mode, pages redirect to `/license.html` and the API answers **402**.
+4. **Login** (`/api/auth/*`, `/login.html`): public.
+5. **Authentication** (`src/auth.js`): checks the signed session cookie and loads the user and their privileges. Otherwise the API answers 401 and pages redirect to the login page.
+6. **Static files:** `/vendor/leaflet`, `/uploads` and `public/`.
+7. **API routers:**
+   - `routes/api.js`: generic tables, lookups, uploads, preferences, users.
+   - `routes/ops.js`: business operations.
+   - `routes/mail.js`: internal mail.
+8. **Error handler:** JSON `{ error }`. Server errors are logged.
+
+Each API route checks the module privilege with `need(module, edit)`.
+
+### 2.3 Resource engine: most tables need no route code
+
+`src/resources.js` describes each editable table in one place:
+
+- the database table and the module (for privileges);
+- the columns, with type, header, width and references to other tables;
+- the default order, required fields and search filters;
+- extra joins and selects, export formats, and hooks such as `afterSave`.
+
+`src/crud.js` turns that into two operations: **list**, with filters, labels for referenced rows and paging, and **bulk save**, which inserts, updates and deletes in one transaction and checks each value by its type.
+
+`routes/api.js` exposes every resource the same way:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/r/:name?filters…` | list rows |
+| `PUT /api/r/:name` `{rows, deleted, parent}` | save changes from a grid |
+| `GET /api/r/:name/export?fmt=xlsx\|docx` | export the current search (`src/export.js`) |
+| `GET /api/lookups` | drop-down lists (ships, roles, modes, types, employees, …) |
+
+On the page, `TablePanel` (`public/js/grid.js`) shows such a resource as an editable spreadsheet with toolbar, keys, totals and export, so a typical page is a few column definitions.
+
+### 2.4 Special routes
+
+| Area | Endpoints |
+|---|---|
+| Sailing | `/sailing/years`, `/sailing/profits`, `/sailing/:id`, `/sailing/:id/summary[/export]`, `/sailing/:id/crew/add`, `/sailing/:id/crew/copy`, `/sailing/:id/port-doc` (docx) |
+| Ships | `/ships/latest` (last state per ship), `/ships/tracks` (points of the current transaction) |
+| Certificates | `/cert-images/:kind/:id` (list, upload, reorder, delete), `/certs/zip` |
+| Materials | `/materials/stock`, `/materials/analysis` (also xlsx) |
+| Dashboard | `/dashboard` (sections only for the modules the user may see), `/notify` (unread mail and certificate alarms for the desktop tray) |
+| Mail | `/mail`, `/mail/:id`, `/mail/counts`, `/mail/contacts`, `/mail/att/:id` |
+| Users & me | `/users`, `/me`, `/me/password`, `/prefs/:k` (theme, map view, map region) |
+| Photos | `/photo/:kind/:id` (employee photos) |
+| License | `/license`, `/license/trial` |
+
+### 2.5 Data
+
+`db/schema.sql` holds the tables. At start-up, `src/db.js` creates any missing tables, runs migrations (for example the price decimals and the department link), and seeds the starting data.
+
+| Group | Tables |
+|---|---|
+| Access | `users`, `privileges`, `app_settings` (per-user preferences; `user_id = 0`: session secret, license key, Free mode start) |
+| Master data | `ships`, `locations` (stores and ships), `employees`, `departments`, `marine_roles`, `settlement_modes`, `business_modes`, `subject_modes`, `fee_types`, `cert_types` |
+| Sailing | `transactions`, `transaction_items` (goods & cash), `transaction_crew`, `transaction_budget` |
+| Documents | `ship_certs`, `marine_certs`, `cert_images` |
+| Money | `fees`, `tax_payments`, `tax_plans` |
+| Supplies | `material_moves`, `oil_consumption` |
+| Positions | `ship_states` |
+| Mail | `mail_messages`, `mail_recipients`, `mail_attachments` |
+
+- **Money values:** quantities and cash are `DECIMAL`; prices are `DECIMAL(18,4)`.
+- **Dates:** stored as ISO (`yyyy-mm-dd`); only the screen and the exports use yyyy.m.d.
+
+### 2.6 Frontend (`public/`)
+
+- **Pages:** plain HTML with one script per page (`public/js/<page>.js`). There is no framework and no build step.
+- **`app.js`** is the shared framework:
+  - the API helper, which redirects on 401 and 402;
+  - the sidebar, top bar, themes, icons, dialogs and toasts;
+  - the date fields: every `<input type=date|datetime-local>` becomes a yyyy.m.d text field whose `.value` stays ISO;
+  - the map helpers (`setupMap`, `drawFleet`, region lock) and the offline base map built from `public/geo/*.json`.
+- **`grid.js`:** the spreadsheet grid (`Grid`) and the table panel with toolbar (`TablePanel`).
+- **`charts.js`:** SVG charts (columns, horizontal bars, donut, multi-series line) with tooltips and legends.
+- **`theme.js`:** applies the saved theme before the page paints, so it never flashes.
+- **Map:** Leaflet is served from `node_modules` at `/vendor/leaflet`.
+- **Themes:** CSS variables per theme in `public/css/app.css`.
+
+### 2.7 Security
+
+- **Passwords:** hashed with **scrypt** and a random salt (`src/auth-util.js`).
+- **Sessions:** HMAC-signed cookies, `HttpOnly` and `SameSite=Lax`, valid for 12 h. They also get `Secure` with `COOKIE_SECURE=1`. The secret is generated once and kept in `app_settings`, or set with `SESSION_SECRET`.
+- **Login:** after 10 failed attempts from one IP, logins from it are refused for 15 minutes.
+- **Privileges:** *view* and *edit* per module, checked on the server for every API call. Administrators have every privilege.
+- **Uploaded files:**
+  - get names chosen by the server;
+  - employee photos must be images, and certificate files must be images or PDFs;
+  - mail attachments get random names in a dot-folder that the static file server never serves; they are only sent to the sender and the recipients.
+- **Installers:**
+  - MySQL listens on 127.0.0.1 only.
+  - The settings and credentials files can be read by root or administrators only.
+  - Generated passwords are random.
+
+### 2.8 Licensing (`license/`, `src/license.js`, keygen)
+
+- **Key format:** `SDV1-<payload>.<signature>`. The payload holds the product (server or client), the customer, the Machine ID or `*`, the expiry, the maximum users and the issue date. It is signed with **Ed25519**.
+- **Who holds which key:** the keygen keeps the private key; the server and the client contain only `license/public-key.js`.
+- **Machine ID:** a hash of the operating system's machine identifier (Windows `MachineGuid`, Linux `/etc/machine-id`, macOS `IOPlatformUUID`), shown as `XXXX-XXXX-XXXX-XXXX-XXXX`.
+- **Free mode:** `license/edition.js` decides whether it is offered and for how many days (30). The build scripts can turn it off (`--no-free`, `dist:win:nofree`). The server stores the start date in `app_settings`; the client stores it in its config file.
+- **Checks:** the server checks at start, every hour and when a key is entered; the client checks at start and every hour. The server also enforces the user limit when users are saved.
+- **Limits:** the checks run in JavaScript. They stop normal copying, not a determined attacker with administrator rights.
+
+### 2.9 Deployment shapes
+
+| Shape | Contents | Services |
+|---|---|---|
+| Linux package (`make-server-package.sh` → `install.sh`) | app, `node_modules` and a Node runtime; MySQL from apt | systemd: `ship-devops`, `mysql` |
+| Windows zip (`build-server.js` → `Install.cmd`) | app, Node 18, MySQL 8.4, WinSW, VC++ runtime | `ShipDevOps`, `ShipDevOpsMySQL` |
+| Windows Setup.exe (`server-manager`) | the same as the zip, plus the tray control panel, as an NSIS installer | the same, and the panel starts with Windows |
+| Manual | `npm start` with your own MySQL | — |
+
+---
+
+## 3. Installation
+
+### 3.1 Installers (recommended)
+
+- **Ubuntu / Debian:**
+  1. Build the package: `./installer/make-server-package.sh`. It creates `dist/ship-devops-server-<version>-linux-x64.tar.gz`.
+  2. On the server, unpack it and run `sudo ./install.sh`. Add `--root-password '…'` for your own MySQL root password; without it one is generated.
+
+  The installer installs MySQL on port 3315 and the systemd service `ship-devops`. See [installer/server/INSTALL.md](installer/server/INSTALL.md).
+- **Windows, Setup.exe:** run `npm run dist:win` in `installer/server-manager`. See [installer/server-manager/README.md](installer/server-manager/README.md).
+- **Windows, zip:** run `node installer/windows/build-server.js`, then **Install.cmd** on the server. See [installer/windows/INSTALL-WINDOWS.md](installer/windows/INSTALL-WINDOWS.md).
+- **Desktop client:** run `npm run dist:win` (or `dist:linux`, `dist:mac`) in `installer/client`. See [installer/client/README.md](installer/client/README.md).
+- **Keygen:** run `npm run dist:win` in `installer/keygen` (portable exe), or use `node installer/keygen/cli.js`. See [installer/keygen/README.md](installer/keygen/README.md).
+
+Every installer prints the address to open, for example `http://192.168.1.10:3000`. Activate the server there.
+
+### 3.2 Manual installation
+
+Requirements:
 
 - Node.js 18 or newer. All modules load on Node.js 18.20.8 and Node.js 20; the full server has not yet been run against MySQL on Node 18.
-- MySQL 8, or MariaDB 10.5 or newer.
-
-## 2. Set up the database
+- MySQL 8, or MariaDB 10.5 or newer, listening on port 3315 (or set `DB_PORT`).
 
 ```sql
 CREATE DATABASE ship_devops CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -35,168 +339,94 @@ CREATE USER 'ship'@'localhost' IDENTIFIED BY 'a-strong-password';
 GRANT ALL PRIVILEGES ON ship_devops.* TO 'ship'@'localhost';
 ```
 
-The app connects to MySQL on port **3315** (`DB_PORT` in `.env`). Make MySQL listen there, for example in `/etc/mysql/mysql.conf.d/zz-ship-devops.cnf`:
-
-```ini
-[mysqld]
-port = 3315
-bind-address = 127.0.0.1
-```
-
-then `sudo systemctl restart mysql`. With a container: `podman run -d --name ship-mysql -p 127.0.0.1:3315:3306 -e MYSQL_ROOT_PASSWORD=… mysql:8`.
-
-The tables are created automatically on the first start (`db/schema.sql`). The first start also adds these starting records, which you can edit later:
-
-- 6 ships;
-- a main store;
-- settlement, business and subject modes;
-- 6 fee types;
-- certificate types;
-- marine roles;
-- the user `admin`.
-
-## 3. Install and start
+To make MySQL listen on 3315, add `port = 3315` and `bind-address = 127.0.0.1` under `[mysqld]` and restart MySQL. With a container:
 
 ```bash
-cd ship_devops
+podman run -d --name ship-mysql -p 127.0.0.1:3315:3306 -e MYSQL_ROOT_PASSWORD=… mysql:8
+```
+
+Then install and start the app:
+
+```bash
 npm install
 cp .env.example .env    # set DB_PASSWORD and ADMIN_PASSWORD
 npm start               # http://localhost:3000
 ```
 
-Log in as `admin` with the `ADMIN_PASSWORD` from `.env`. Change it via 🔑 at the top right.
+The first start creates the tables and the starting records: 6 ships, a main store, the modes, 6 fee types, certificate types, marine roles, departments, and the user `admin` with `ADMIN_PASSWORD`.
 
-Uploaded photos and certificate images are stored in `uploads/`, or in the folder set by `UPLOAD_DIR`. Back up this folder together with the database.
+**Back up** the database (`mysqldump -P 3315 …`) together with the upload folder.
 
-When the site runs behind HTTPS, set `COOKIE_SECURE=1`. When it runs behind a reverse proxy, also set `TRUST_PROXY=1`.
+---
 
-## 4. Themes and layout
+## 4. Configuration
 
-- Four colour themes: **Light**, **Dark**, **Blue** and **Cobalt**.
-- Switch the theme at the top of every page, or on the login page. The choice is saved for your user.
-- The menu is a sidebar. The ☰ button collapses it to icons.
+The settings are read from `.env` next to the program. A different file can be named with `SHIP_ENV_FILE`; the Windows installers use `C:\ProgramData\ShipDevOps\server.env`.
 
-## 5. Working with the tables
+| Setting | Default | Meaning |
+|---|---|---|
+| `PORT` | 3000 | web port |
+| `HOST` | 0.0.0.0 | address to listen on |
+| `DB_HOST` / `DB_PORT` | 127.0.0.1 / 3315 | MySQL |
+| `DB_USER` / `DB_PASSWORD` / `DB_NAME` | ship / – / ship_devops | database login |
+| `ADMIN_PASSWORD` | – | password of the first `admin` (only used while the users table is empty) |
+| `UPLOAD_DIR` | `./uploads` | photos, certificate images, mail attachments |
+| `COOKIE_SECURE` | 0 | `1` when the site is served over HTTPS |
+| `TRUST_PROXY` | 0 | `1` behind a reverse proxy (correct client IPs for login limits) |
+| `SESSION_SECRET` | generated | fixed secret for session cookies (optional) |
 
-- Number cells (quantity, price, cash …) show formatted values such as 1,234.50. While you edit one, it shows the plain number and accepts digits, `.` and `-`. Prices are stored with up to 4 decimal places.
-- Dates are shown and typed as **yyyy.m.d**, for example 2026.12.6; date and time as yyyy.m.d hh:mm. Typing 2026-12-06, 2026/12/6, 20261206 or 12.6 (this year) also works. Click the calendar at the right of a date field, or press Alt+↓, to pick from a calendar. Excel and Word exports use the same format.
-- Buttons show only their name; hover over a button to see its shortcut key.
+Restart the service after a change:
 
-Every table works like a spreadsheet.
+- Linux: `systemctl restart ship-devops`.
+- Windows: the control panel, or `Restart-Service ShipDevOps`.
 
-| Key or button | Action |
-|---|---|
-| **Ctrl+I** or ➕ Add | Add an empty row |
-| **Ctrl+D** or 🗑 Delete | Delete the selected rows (stored when you save). Click a row number to select it; Ctrl+click selects more rows. |
-| **Ctrl+R** or ⟳ Refresh | Reload the table from the database; asks first if there are unsaved changes. To reload the whole page use F5 (Ctrl+Shift+R in the browser). |
-| **Ctrl+S** or 💾 Save | Save all changes to the database |
-| **Ctrl+O** or ⬇ xlsx | Export the table (with the current search) to Excel. Some pages also export to docx. |
-| **Enter** | Go to the next cell. On the last cell of a row, editing finishes and the row stays selected (outlined). |
-| **Enter** again | On a finished row: add a new row below it and edit its first cell. |
-| **↑ / ↓**, **F2**, **Esc** | On a finished row: select the row above or below, edit the row again, or leave the table. |
-| **Tab** | Go to the next cell. After the last cell of the last row, a new row is added and its first cell is edited. |
-| Shift+Tab, ↑, ↓ | Go to the previous cell, or the cell above or below |
-| Double-click or **F2** | Open the profile or detail dialog, for example an employee or a certificate |
+---
 
-- New rows are marked `*` and changed rows `✎` until you save.
-- Totals of quantity and cash are shown at the bottom of each table.
+## 5. Development
 
-## 6. Functions
+```bash
+npm install
+npm run dev                          # server with restart on file changes (node --watch)
+node installer/keygen/cli.js init    # once: signing key + license/public-key.js
+node installer/keygen/cli.js issue --product server --customer Dev --machine any
+```
 
-1. **Employees**
-   - Profile fields: name, birthday, gender, department, phones, address, region, previous job, job role, marine role, ship, passport data, photo and visible.
-   - The profile dialog includes a photo upload.
-   - Search by department, name, region, address, job role, phone and other fields.
-   - Export the search result to xlsx or docx.
-2. **Sailing**
-   - The ship buttons at the top select a ship for both tabs; each has a dot in the colour of the ship's state.
-   - **Transactions** tab: select a year to see the ship's transactions, each identified by a sailing number. A column chart shows the profit of every sailing transaction of the selected ship and year; click a column to open the transaction. The dashboard shows the same chart for all ships.
-   - **Ship state** tab: a card with the selected ship's state, report time, port, position, speed and course, current transaction and route; and "Current position of all ships", a map with every ship at its last reported position (ship icon turned to its course, state colour, name label) and the track of its current transaction, beside a list of state, position and report age. Click a ship on the map or in the list to select it.
-   - Open a transaction to see these tabs:
-     - *Goods & cash*:
-       - fields: name of good, date, unit (default `t`), standard, quantity, price and cash;
-       - cash = quantity × price, calculated automatically;
-       - in/out, settlement, business and subject are drop-downs filled from Settings.
-     - *Crew & salary*:
-       - select marines, or use the crew of an older transaction;
-       - set the begin and end dates;
-       - salary = monthly salary / 30 × days + bonus − deduction.
-     - *Budget*: planned income and expense lines.
-     - *Profit*: income + fees in − expense − salary − fees out. Budget is compared with actuals for each subject. Export to xlsx.
-     - *Enter-port document*: a crew list (IMO FAL Form 5) in Chinese/English or Russian/English, as docx.
-   - The *Normal salary by marine role* tab holds the monthly salary for each role.
-3. **Settings**, in tabs:
-   - *Settlement & business modes*: both tables side by side (ID/code, name, order and note).
-   - *Subject modes*.
-   - *Ship certificate types* and *Marine certificate types*, each with its showing order.
-   - *Departments*: the drop-down used in employee profiles and the employee search. A department still used by an employee cannot be deleted.
-   - *Marine roles & salary*.
-4. **Certificates**
-   - Ship technical specification. "Show order" (first column, or the Up / Down buttons, then Save) sets the order of the ships in every list, button bar, chart and map.
-   - Ship certificates and marine certificates: type, name, number, issue and expire date, showing order, and **several images or PDFs per certificate**.
-   - Switch with the two icons at the right of the filter bar: list view (table) or grid view (shop-style tiles). A tile shows the cover image (the first image) and the second image on hover, with an image count and an expiry chip.
-   - Upload by drag and drop, onto a tile or into the certificate dialog, or by clicking. Several files can be uploaded at once.
-   - In the dialog, browse the images, make one the cover, reorder or delete them.
-   - Filter marine certificates by ship or sailing transaction.
-   - Download the images as a zip, with one folder per certificate type in showing order.
-5. **Fees**
-   - 6 fee types (Commission, Landing, Port dues, Agency, Pilotage, Other), each with a basic balance and balance date.
-   - Fee records: date, type, ship, transaction, in/out, cash and note.
-   - A balance overview.
-6. **Tax**: tax payments (date, cash) and the planned cash for each year, with paid, planned and remaining amounts.
-7. **Materials**
-   - *Buy*: into a store or a ship.
-   - *Move*: between stores or ships.
-   - *Out*: material that leaves the company.
-   - *Consume*: from a store to a ship.
-   - *Analysis*: for each material between a start and an end date, the previous remain, in, out and current remain, each with quantity and cash (empty when 0), for the whole company or for one store or ship. Movements without a cash amount are valued at the average purchase price. Charts: the 10 most consumed materials, and consumption cash per ship over time (per day for up to 2 months, otherwise per month). Export to xlsx.
-   - *Stock*: the remaining quantity in each store or ship.
-   - *Stores*: the list of stores.
-   - Every page exports to xlsx.
-8. **Oil consumption**
-   - Log for each ship and sailing: ROB start, received, consumed, ROB end (calculated), running hours and distance.
-9. **Ship states**
-   - States: landing, sailing to target, sailing to origin, arrived at target and loading, with position, speed, course and port.
-   - A map of current positions: each ship is drawn as a ship shape, turned to its course and coloured by its state.
-   - The track of each ship during its current transaction is drawn as a line with a dot for every report; the start is marked. Click a ship in the list to zoom to it.
-   - A transaction also has a *Track* tab with its own map and list of reports.
-   - Click the map to set the position of the selected row.
-   - *Save map view* stores your viewport. An admin can also save it as the default for all users.
-   - *Edit region*: draw a rectangle on the map, pick a sea (Bohai, Yellow Sea, East China Sea, Sea of Japan, South China Sea, East Asia coast) or type north/south/west/east.
-     The map then shows this region only: panning stops at its edges, you cannot zoom out past it, and the area outside is shaded.
-     An admin can save the region for all users. The dashboard map uses the same region.
-   - The map works without internet. Its base layer draws land and coastline from latitude/longitude coordinates (Natural Earth, public domain): the whole world at 1:50m and Asia / West Pacific at 1:10m from zoom 4. The data is in `public/geo/` (world.json, asia.json, ports.json).
-   - Layers button (top right): switch to "OpenStreetMap (internet)" tiles, and show or hide the latitude/longitude grid and the ports. The choice is remembered in the browser.
-   - The pointer's latitude and longitude are shown at the bottom left; a scale bar is at the bottom right.
-10. **Dashboard**
-    - Links to every function.
-    - Current transactions with profit, state of ships and a map, profit by ship for the year, cash balances and tax.
-    - An **alarm for certificates that expire within one month**. The period can be changed.
-11. **Users**
-    - Users of the site (admin, active, password reset).
-    - View and edit privileges for each module.
+**Node 18 compatibility.** The project must build and run on Node 18. Use CommonJS dependencies whose `engines.node` allows 18:
 
-## 7. Mail
+- `archiver` stays on 7, because 8 is ESM-only;
+- `electron-builder` stays on 25, because 26 needs a newer Node.
 
-- Every user has a mailbox, opened from **Mail** in the menu or the envelope button at the top. A red badge shows unread messages.
-- Folders: Inbox, Starred, Sent and Trash. Search by subject, text or sender.
-- Write to one or more users (To and Cc), attach up to 10 files (25 MB each) by drag and drop, then reply, reply all or forward.
-- The sender sees a ✓ next to each recipient who has read the message.
-- Attachments are stored in `uploads/.mail` and are only sent to the sender and recipients of the message.
-- Mail is internal to this site; it is not sent to outside e-mail addresses.
+**Adding an editable table:**
 
-## 8. Project layout
+1. Add the table to `db/schema.sql`. Add a migration in `src/db.js` if existing databases need it.
+2. Describe it in `src/resources.js`: table, module, columns, filters and order.
+3. Show it with `new TablePanel({ host, resource, module, columns })` in a page script.
+4. Add the page to `NAV` in `public/js/app.js`, and the module to `MODULES` in `src/auth.js` if it needs its own privilege.
+
+**Project layout**
 
 ```
-src/server.js         Express app
-src/db.js             MySQL pool, schema creation, starting records
-src/auth*.js          login, sessions (signed cookie), privileges
-src/resources.js      table definitions (columns, filters), used for list/save/export
-src/crud.js           generic list and bulk save
-src/export.js         xlsx and docx export
-src/routes/api.js     generic table API, lookups, uploads, preferences, users
-src/routes/ops.js     sailing summary, crew, port document, certificate zip, stock, ship states and tracks, dashboard
-src/routes/mail.js    internal mail
-db/schema.sql         database tables
-public/               pages (HTML), css, js (app.js framework, grid.js spreadsheet grid)
+src/
+  server.js           Express app: headers, licence gate, auth, static files, routers
+  db.js               MySQL pool, schema creation, migrations, starting records
+  auth.js, auth-util.js   login, sessions (signed cookie, scrypt), privileges
+  license.js          server licence and Free mode, /api/license, gate
+  resources.js        table definitions for the resource engine
+  crud.js             generic list and bulk save
+  export.js           xlsx and docx export, date format
+  routes/api.js       generic table API, lookups, uploads, preferences, users
+  routes/ops.js       sailing, crew, port document, certificate zip, materials, ship states and tracks, dashboard, notify
+  routes/mail.js      internal mail
+db/schema.sql         tables
+public/               pages (*.html), css/app.css, geo/ (offline map), js/:
+  app.js grid.js charts.js theme.js   shared framework, grid, charts, theme
+  <page>.js                           one script per page
+license/              license.js (keys, machine id), public-key.js, edition.js, sync.js
+installer/
+  server/             Linux install.sh, uninstall.sh, INSTALL.md
+  make-server-package.sh
+  windows/            build-server.js, install.ps1, uninstall.ps1, Install.cmd, INSTALL-WINDOWS.md
+  server-manager/     Windows Setup.exe + tray control panel (Electron, NSIS)
+  client/             desktop client (Electron): licence screen, tray alerts
+  keygen/             licence keygen (Electron program + cli.js)
 ```
