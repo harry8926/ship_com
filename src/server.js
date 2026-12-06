@@ -1,0 +1,45 @@
+// Ship DevOps – fleet management web application
+require('dotenv').config();
+const path = require('path');
+const express = require('express');
+const db = require('./db');
+const auth = require('./auth');
+const { router: api, UPLOAD_DIR } = require('./routes/api');
+const ops = require('./routes/ops');
+
+const app = express();
+const PUB = path.join(__dirname, '..', 'public');
+app.disable('x-powered-by');
+app.set('trust proxy', process.env.TRUST_PROXY === '1');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  next();
+});
+
+// public: login page and its assets
+app.use('/api/auth', auth.router);
+['/login.html', '/js/login.js', '/js/theme.js', '/favicon.svg'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
+app.use('/css', express.static(path.join(PUB, 'css')));
+
+// everything else needs a session
+app.use(auth.authenticate);
+app.use('/vendor/leaflet', express.static(path.join(__dirname, '..', 'node_modules', 'leaflet', 'dist')));
+app.use('/uploads', express.static(UPLOAD_DIR, { fallthrough: false }));
+app.use('/api', api);
+app.use('/api', ops);
+app.use('/api', require('./routes/mail'));
+app.use(express.static(PUB));
+
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  const status = err.status || (err.code === 'LIMIT_FILE_SIZE' ? 413 : 500);
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: status >= 500 ? 'Server error: ' + (err.sqlMessage || err.message) : err.message });
+});
+
+const PORT = Number(process.env.PORT || 3000);
+db.init()
+  .then(auth.loadSecret)
+  .then(() => app.listen(PORT, process.env.HOST || '0.0.0.0', () => console.log(`Ship DevOps running on http://localhost:${PORT}`)))
+  .catch((e) => { console.error('Start-up failed:', e.message); process.exit(1); });

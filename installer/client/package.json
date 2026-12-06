@@ -1,0 +1,36 @@
+{
+  "name": "ship-devops-client",
+  "productName": "Ship DevOps",
+  "version": "1.0.0",
+  "description": "Desktop client for the Ship DevOps fleet management server",
+  "main": "main.js",
+  "author": { "name": "Ship DevOps" },
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist:linux": "electron-builder --linux AppImage deb --x64",
+    "dist:mac": "electron-builder --mac dmg"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.shipdevops.client",
+    "productName": "Ship DevOps",
+    "files": ["main.js", "preload.js", "setup/**", "build/icon.png", "build/tray*.png"],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ship DevOps"
+    },
+    "linux": { "target": ["AppImage", "deb"], "category": "Office", "icon": "build/icon.png", "maintainer": "Ship DevOps <ship-devops@localhost>" },
+    "mac": { "target": "dmg", "icon": "build/icon.png", "category": "public.app-category.business" }
+  }
+}

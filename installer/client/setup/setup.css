@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: #1d2433; background: #f5f7fb; }
+body { display: grid; grid-template-columns: 1fr 1fr; }
+.art { color: #fff; padding: 44px; display: flex; flex-direction: column; justify-content: space-between;
+  background: radial-gradient(900px 500px at 10% 10%, rgba(255, 255, 255, .16), transparent 60%), linear-gradient(140deg, #4f6bed 0%, #7a5af8 55%, #0d1f3a 130%); }
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; }
+.mark { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, .18); }
+.mark svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.art h2 { font-size: 30px; line-height: 1.15; margin: 0 0 12px; }
+.art p { opacity: .88; max-width: 380px; }
+.form { display: grid; place-items: center; padding: 32px; }
+form { width: 100%; max-width: 360px; }
+h1 { font-size: 24px; margin: 0 0 4px; }
+.sub { color: #6b7489; margin: 0 0 24px; }
+label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+input { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid #e3e8f0; border-radius: 11px; background: #fff; }
+input:focus { outline: none; border-color: #4f6bed; box-shadow: 0 0 0 3px #eef1fe; }
+#recent { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.chip { font: inherit; font-size: 12px; border: 1px solid #e3e8f0; background: #fff; border-radius: 20px; padding: 3px 10px; cursor: pointer; color: #4a5468; }
+.chip:hover { border-color: #4f6bed; }
+#go { width: 100%; margin-top: 16px; padding: 12px; border: none; border-radius: 11px; font: inherit; font-weight: 600; font-size: 15px; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, #4f6bed, #7a5af8); }
+#go:disabled { opacity: .6; cursor: default; }
+.err { color: #d33a3a; margin-top: 14px; min-height: 20px; font-size: 13px; }
+@media (max-width: 760px) { body { grid-template-columns: 1fr; } .art { display: none; } }
+@media (prefers-color-scheme: dark) {
+  html, body { background: #0f1218; color: #e7e9ee; }
+  input, .chip { background: #141820; border-color: #2a303c; color: #e7e9ee; }
+  .sub { color: #8f97a8; }
+}

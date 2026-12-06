@@ -1,0 +1,6 @@
+node_modules/
+.env
+uploads/
+dist/
+installer/client/node_modules/
+installer/client/dist/

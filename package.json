@@ -1,0 +1,22 @@
+{
+  "name": "ship-devops",
+  "version": "1.0.0",
+  "description": "Fleet management for 6 oil tankers: employees, sailing transactions, settings",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "archiver": "^8.0.0",
+    "docx": "^9.16.2",
+    "dotenv": "^18.0.10",
+    "exceljs": "^4.4.0",
+    "express": "^4.22.3",
+    "leaflet": "^1.9.4",
+    "multer": "^1.4.4",
+    "mysql2": "^3.26.1"
+  }
+}

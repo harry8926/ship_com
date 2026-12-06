@@ -1,0 +1,212 @@
+// Declarative table resources. One definition drives list/search, bulk save, xlsx and docx export.
+// Column types: str, int, num, date, datetime, bool, enum.  ref = lookup table for labels in exports.
+const R = {};
+const ref = (table, label = 'name') => ({ table, label });
+
+R.employees = {
+  table: 'employees', module: 'employees', title: 'Employees', order: 't.name',
+  required: ['name'],
+  cols: {
+    name: { t: 'str', h: 'Name', w: 20 },
+    birthday: { t: 'date', h: 'Birthday', w: 12 },
+    gender: { t: 'enum', values: ['M', 'F'], h: 'Gender', w: 7 },
+    department_id: { t: 'int', ref: ref('departments'), h: 'Department', w: 16 },
+    home_phone: { t: 'str', h: 'Home phone', w: 15 },
+    mobile: { t: 'str', h: 'Smart phone', w: 15 },
+    address: { t: 'str', h: 'Address', w: 30 },
+    region: { t: 'str', h: 'Region', w: 14 },
+    prev_job: { t: 'str', h: 'Previous job', w: 20 },
+    job_role: { t: 'str', h: 'Job role', w: 16 },
+    role_id: { t: 'int', ref: ref('marine_roles'), h: 'Marine role', w: 16 },
+    ship_id: { t: 'int', ref: ref('ships'), h: 'Ship', w: 12 },
+    nationality: { t: 'str', h: 'Nationality', w: 12 },
+    birthplace: { t: 'str', h: 'Place of birth', w: 14 },
+    passport_no: { t: 'str', h: 'Passport no.', w: 14 },
+    seaman_book_no: { t: 'str', h: "Seaman's book no.", w: 16 },
+    visible: { t: 'bool', h: 'Visible', w: 8 },
+    note: { t: 'str', h: 'Note', w: 20 },
+    photo: { t: 'str', h: 'Photo', readonly: true, export: false },
+  },
+  filters: {
+    name: { op: 'like', cols: ['t.name'] }, department_id: { op: 'eq', cols: ['t.department_id'] },
+    region: { op: 'like', cols: ['t.region'] }, address: { op: 'like', cols: ['t.address'] },
+    job_role: { op: 'like', cols: ['t.job_role'] }, prev_job: { op: 'like', cols: ['t.prev_job'] },
+    phone: { op: 'like', cols: ['t.home_phone', 't.mobile'] }, gender: { op: 'eq', cols: ['t.gender'] },
+    ship_id: { op: 'eq', cols: ['t.ship_id'] }, role_id: { op: 'eq', cols: ['t.role_id'] },
+    visible: { op: 'eq', cols: ['t.visible'] },
+    q: { op: 'like', cols: ['t.name', '(SELECT dd.name FROM departments dd WHERE dd.id = t.department_id)', 't.region', 't.address', 't.job_role', 't.mobile', 't.home_phone'] },
+  },
+};
+
+R.ships = {
+  table: 'ships', module: 'certificates', title: 'Ships – technical specification', order: 't.sort_order, t.id',
+  required: ['name'], afterSave: 'syncShipLocations',
+  cols: {
+    name: { t: 'str', h: 'Ship name', w: 16 }, imo: { t: 'str', h: 'IMO', w: 10 }, call_sign: { t: 'str', h: 'Call sign', w: 10 },
+    mmsi: { t: 'str', h: 'MMSI', w: 11 }, flag: { t: 'str', h: 'Flag', w: 10 }, port_of_registry: { t: 'str', h: 'Port of registry', w: 14 },
+    ship_type: { t: 'str', h: 'Type', w: 14 }, class_society: { t: 'str', h: 'Class', w: 12 }, build_year: { t: 'int', h: 'Built', w: 7 },
+    builder: { t: 'str', h: 'Builder', w: 14 }, gross_tonnage: { t: 'num', h: 'GT', w: 9 }, net_tonnage: { t: 'num', h: 'NT', w: 9 },
+    dwt: { t: 'num', h: 'DWT', w: 9 }, loa: { t: 'num', h: 'LOA (m)', w: 8 }, breadth: { t: 'num', h: 'Breadth (m)', w: 8 },
+    depth: { t: 'num', h: 'Depth (m)', w: 8 }, draft: { t: 'num', h: 'Draft (m)', w: 8 }, cargo_capacity_m3: { t: 'num', h: 'Cargo cap. (m³)', w: 11 },
+    main_engine: { t: 'str', h: 'Main engine', w: 14 }, engine_power_kw: { t: 'num', h: 'Power (kW)', w: 9 }, speed_kn: { t: 'num', h: 'Speed (kn)', w: 8 },
+    owner: { t: 'str', h: 'Owner', w: 14 }, manager: { t: 'str', h: 'Manager', w: 14 }, sort_order: { t: 'int', h: 'Order', w: 6 },
+    note: { t: 'str', h: 'Note', w: 20 },
+  },
+};
+
+const modeCols = { code: { t: 'str', h: 'ID / code', w: 12 }, name: { t: 'str', h: 'Name', w: 24 }, sort_order: { t: 'int', h: 'Order', w: 7 }, note: { t: 'str', h: 'Note', w: 30 } };
+R.settlement_modes = { table: 'settlement_modes', module: 'settings', title: 'Settlement modes', order: 't.sort_order, t.id', required: ['name'], cols: modeCols };
+R.business_modes = { table: 'business_modes', module: 'settings', title: 'Business modes', order: 't.sort_order, t.id', required: ['name'], cols: modeCols };
+R.subject_modes = { table: 'subject_modes', module: 'settings', title: 'Subject modes', order: 't.sort_order, t.id', required: ['name'], cols: modeCols };
+R.departments = { table: 'departments', module: 'settings', title: 'Departments', order: 't.sort_order, t.name', required: ['name'], cols: modeCols };
+R.fee_types = {
+  table: 'fee_types', module: 'fees', title: 'Fee types and basic balance', order: 't.sort_order, t.id', required: ['name'],
+  cols: { code: { t: 'str', h: 'Code', w: 10 }, name: { t: 'str', h: 'Fee type', w: 20 }, opening_balance: { t: 'num', h: 'Basic balance', w: 14, sum: true },
+    balance_date: { t: 'date', h: 'Balance date', w: 12 }, sort_order: { t: 'int', h: 'Order', w: 6 }, note: { t: 'str', h: 'Note', w: 24 } },
+};
+R.cert_types = {
+  table: 'cert_types', module: 'settings', title: 'Certificate types', order: "t.kind, t.sort_order, t.id", required: ['name', 'kind'],
+  cols: { kind: { t: 'enum', values: ['ship', 'marine'], h: 'For', w: 8 }, name: { t: 'str', h: 'Certificate type', w: 32 },
+    sort_order: { t: 'int', h: 'Showing order', w: 8 }, note: { t: 'str', h: 'Note', w: 24 } },
+  filters: { kind: { op: 'eq', cols: ['t.kind'] } },
+};
+R.marine_roles = {
+  table: 'marine_roles', module: 'sailing', title: 'Normal salary by marine role', order: 't.sort_order, t.id', required: ['name'],
+  cols: { name: { t: 'str', h: 'Marine role', w: 20 }, monthly_salary: { t: 'num', h: 'Monthly salary', w: 14 }, sort_order: { t: 'int', h: 'Order', w: 6 }, note: { t: 'str', h: 'Note', w: 24 } },
+};
+R.locations = {
+  table: 'locations', module: 'materials', title: 'Stores', order: "t.kind DESC, t.name", required: ['name'], where: "t.kind = 'store'",
+  fixed: { kind: 'store' },
+  cols: { name: { t: 'str', h: 'Store', w: 20 }, note: { t: 'str', h: 'Note', w: 30 } },
+};
+
+// ---------------------------------------------------------------- sailing
+R.transactions = {
+  table: 'transactions', module: 'sailing', title: 'Sailing transactions', order: 't.begin_date, t.sailing_no', required: ['ship_id', 'year', 'sailing_no'],
+  cols: {
+    ship_id: { t: 'int', ref: ref('ships'), h: 'Ship', w: 12 }, year: { t: 'int', h: 'Year', w: 7 },
+    sailing_no: { t: 'str', h: 'Sailing no.', w: 14 }, status: { t: 'enum', values: ['planned', 'sailing', 'finished'], h: 'Status', w: 10 },
+    begin_date: { t: 'date', h: 'Begin', w: 12 }, end_date: { t: 'date', h: 'End', w: 12 },
+    origin: { t: 'str', h: 'From', w: 14 }, destination: { t: 'str', h: 'To', w: 14 }, cargo: { t: 'str', h: 'Cargo', w: 14 }, note: { t: 'str', h: 'Note', w: 20 },
+  },
+  filters: { ship_id: { op: 'eq', cols: ['t.ship_id'] }, year: { op: 'eq', cols: ['t.year'] }, status: { op: 'eq', cols: ['t.status'] } },
+};
+R.transaction_items = {
+  table: 'transaction_items', module: 'sailing', title: 'Transaction – goods and cash', parent: 'transaction_id', order: 't.seq, t.id',
+  cols: {
+    seq: { t: 'int', h: 'No.', w: 5 }, good_name: { t: 'str', h: 'Name of good', w: 18 }, item_date: { t: 'date', h: 'Date', w: 11 },
+    unit: { t: 'str', h: 'Unit', w: 7 }, standard: { t: 'str', h: 'Standard', w: 12 },
+    quantity: { t: 'num', h: 'Quantity', w: 11, sum: true, fmt: '#,##0.000' }, price: { t: 'num', h: 'Price', w: 11, fmt: '#,##0.00##' },
+    cash: { t: 'num', h: 'Cash', w: 14, sum: true, fmt: '#,##0.00' }, direction: { t: 'enum', values: ['in', 'out'], h: 'In/Out', w: 7 },
+    settlement_id: { t: 'int', ref: ref('settlement_modes'), h: 'Settlement', w: 13 }, business_id: { t: 'int', ref: ref('business_modes'), h: 'Business', w: 13 },
+    subject_id: { t: 'int', ref: ref('subject_modes'), h: 'Subject', w: 13 }, note: { t: 'str', h: 'Note', w: 16 },
+  },
+};
+R.transaction_crew = {
+  table: 'transaction_crew', module: 'sailing', title: 'Crew and salary of the sailing', parent: 'transaction_id', order: 't.sort_order, t.id', required: ['employee_id'],
+  cols: {
+    employee_id: { t: 'int', ref: ref('employees'), h: 'Marine', w: 18 }, role_id: { t: 'int', ref: ref('marine_roles'), h: 'Role', w: 15 },
+    begin_date: { t: 'date', h: 'Begin', w: 11 }, end_date: { t: 'date', h: 'End', w: 11 }, days: { t: 'int', h: 'Days', w: 6, sum: true },
+    monthly_salary: { t: 'num', h: 'Monthly salary', w: 12, fmt: '#,##0.00' }, bonus: { t: 'num', h: 'Bonus', w: 10, sum: true, fmt: '#,##0.00' },
+    deduction: { t: 'num', h: 'Deduction', w: 10, sum: true, fmt: '#,##0.00' }, amount: { t: 'num', h: 'Salary amount', w: 13, sum: true, fmt: '#,##0.00' },
+    sort_order: { t: 'int', h: 'Order', w: 6 }, note: { t: 'str', h: 'Note', w: 14 },
+  },
+};
+R.transaction_budget = {
+  table: 'transaction_budget', module: 'sailing', title: 'Budget of the transaction', parent: 'transaction_id', order: 't.direction, t.id',
+  cols: {
+    direction: { t: 'enum', values: ['in', 'out'], h: 'Income/Expense', w: 10 }, subject_id: { t: 'int', ref: ref('subject_modes'), h: 'Subject', w: 15 },
+    item: { t: 'str', h: 'Budget item', w: 22 }, planned_amount: { t: 'num', h: 'Planned amount', w: 14, sum: true, fmt: '#,##0.00' }, note: { t: 'str', h: 'Note', w: 20 },
+  },
+};
+
+// ---------------------------------------------------------------- certificates
+const certCols = (owner) => ({
+  ...owner,
+  type_id: { t: 'int', ref: ref('cert_types'), h: 'Certificate type', w: 24 }, name: { t: 'str', h: 'Certificate name', w: 22 },
+  number: { t: 'str', h: 'Number', w: 14 }, issuer: { t: 'str', h: 'Issued by', w: 16 },
+  issue_date: { t: 'date', h: 'Issue date', w: 11 }, expire_date: { t: 'date', h: 'Expire date', w: 11 },
+  sort_order: { t: 'int', h: 'Showing order', w: 8 }, note: { t: 'str', h: 'Note', w: 16 }, photo: { t: 'str', h: 'Photo', readonly: true, export: false },
+});
+R.ship_certs = {
+  table: 'ship_certs', module: 'certificates', title: 'Ship certificates', required: ['ship_id'],
+  order: 't.ship_id, COALESCE(ct.sort_order, 999), t.sort_order, t.id', joinOrder: 'LEFT JOIN cert_types ct ON ct.id = t.type_id',
+  extraSelect: ["(SELECT GROUP_CONCAT(i.file ORDER BY i.sort_order, i.id SEPARATOR '|') FROM cert_images i WHERE i.ship_cert_id = t.id) AS images"],
+  cols: certCols({ ship_id: { t: 'int', ref: ref('ships'), h: 'Ship', w: 12 } }),
+  filters: { ship_id: { op: 'eq', cols: ['t.ship_id'] }, type_id: { op: 'eq', cols: ['t.type_id'] }, expiring: { op: 'expiring', cols: ['t.expire_date'] } },
+};
+R.marine_certs = {
+  table: 'marine_certs', module: 'certificates', title: 'Marine certificates', required: ['employee_id'],
+  order: 'e.name, COALESCE(ct.sort_order, 999), t.sort_order, t.id',
+  joinOrder: 'LEFT JOIN cert_types ct ON ct.id = t.type_id LEFT JOIN employees e ON e.id = t.employee_id',
+  extraSelect: ["(SELECT GROUP_CONCAT(i.file ORDER BY i.sort_order, i.id SEPARATOR '|') FROM cert_images i WHERE i.marine_cert_id = t.id) AS images"],
+  cols: certCols({ employee_id: { t: 'int', ref: ref('employees'), h: 'Marine', w: 18 } }),
+  filters: {
+    employee_id: { op: 'eq', cols: ['t.employee_id'] }, type_id: { op: 'eq', cols: ['t.type_id'] },
+    ship_id: { op: 'sql', sql: 't.employee_id IN (SELECT id FROM employees WHERE ship_id = ?)' },
+    transaction_id: { op: 'sql', sql: 't.employee_id IN (SELECT employee_id FROM transaction_crew WHERE transaction_id = ?)' },
+    expiring: { op: 'expiring', cols: ['t.expire_date'] },
+  },
+};
+
+// ---------------------------------------------------------------- fees, tax
+R.fees = {
+  table: 'fees', module: 'fees', title: 'Fees', order: 't.fee_date, t.id', required: ['fee_type_id'],
+  cols: {
+    fee_date: { t: 'date', h: 'Date', w: 11 }, fee_type_id: { t: 'int', ref: ref('fee_types'), h: 'Fee type', w: 14 },
+    ship_id: { t: 'int', ref: ref('ships'), h: 'Ship', w: 12 }, transaction_id: { t: 'int', ref: ref('transactions', 'sailing_no'), h: 'Sailing no.', w: 12 },
+    direction: { t: 'enum', values: ['in', 'out'], h: 'In/Out', w: 7 }, cash: { t: 'num', h: 'Cash', w: 14, sum: true, fmt: '#,##0.00' }, note: { t: 'str', h: 'Note', w: 26 },
+  },
+  filters: { fee_type_id: { op: 'eq', cols: ['t.fee_type_id'] }, ship_id: { op: 'eq', cols: ['t.ship_id'] }, transaction_id: { op: 'eq', cols: ['t.transaction_id'] },
+    from: { op: 'gte', cols: ['t.fee_date'] }, to: { op: 'lte', cols: ['t.fee_date'] }, note: { op: 'like', cols: ['t.note'] } },
+};
+R.tax_payments = {
+  table: 'tax_payments', module: 'tax', title: 'Tax payments', order: 't.pay_date, t.id',
+  cols: { pay_date: { t: 'date', h: 'Date', w: 11 }, tax_kind: { t: 'str', h: 'Tax', w: 18 }, cash: { t: 'num', h: 'Cash', w: 14, sum: true, fmt: '#,##0.00' }, note: { t: 'str', h: 'Note', w: 30 } },
+  filters: { year: { op: 'year', cols: ['t.pay_date'] }, tax_kind: { op: 'like', cols: ['t.tax_kind'] } },
+};
+R.tax_plans = {
+  table: 'tax_plans', module: 'tax', title: 'Tax plan by year', order: 't.plan_year, t.id', required: ['plan_year'],
+  cols: { plan_year: { t: 'int', h: 'Year', w: 7 }, tax_kind: { t: 'str', h: 'Tax', w: 18 }, planned_cash: { t: 'num', h: 'Planned cash', w: 14, sum: true, fmt: '#,##0.00' }, note: { t: 'str', h: 'Note', w: 30 } },
+  filters: { year: { op: 'eq', cols: ['t.plan_year'] } },
+};
+
+// ---------------------------------------------------------------- materials, oil, ship states
+R.material_moves = {
+  table: 'material_moves', module: 'materials', title: 'Materials', parent: 'kind', parentType: 'str', order: 't.move_date, t.id',
+  cols: {
+    move_date: { t: 'date', h: 'Date', w: 11 }, material: { t: 'str', h: 'Material', w: 20 }, standard: { t: 'str', h: 'Standard', w: 12 },
+    unit: { t: 'str', h: 'Unit', w: 7 }, quantity: { t: 'num', h: 'Quantity', w: 11, sum: true, fmt: '#,##0.000' },
+    price: { t: 'num', h: 'Price', w: 11, fmt: '#,##0.00##' }, cash: { t: 'num', h: 'Cash', w: 13, sum: true, fmt: '#,##0.00' },
+    seller: { t: 'str', h: 'Seller / buyer', w: 16 },
+    from_loc_id: { t: 'int', ref: ref('locations'), h: 'From', w: 14 }, to_loc_id: { t: 'int', ref: ref('locations'), h: 'To', w: 14 },
+    note: { t: 'str', h: 'Note', w: 18 },
+  },
+  filters: { from: { op: 'gte', cols: ['t.move_date'] }, to: { op: 'lte', cols: ['t.move_date'] }, material: { op: 'like', cols: ['t.material'] },
+    loc_id: { op: 'sql', sql: '(t.from_loc_id = ? OR t.to_loc_id = ?)', n: 2 } },
+};
+R.oil_consumption = {
+  table: 'oil_consumption', module: 'oil', title: 'Oil consumption', order: 't.log_date, t.id', required: ['ship_id'],
+  cols: {
+    ship_id: { t: 'int', ref: ref('ships'), h: 'Ship', w: 12 }, transaction_id: { t: 'int', ref: ref('transactions', 'sailing_no'), h: 'Sailing no.', w: 12 },
+    log_date: { t: 'date', h: 'Date', w: 11 }, oil_type: { t: 'str', h: 'Oil type', w: 12 },
+    rob_start: { t: 'num', h: 'ROB start (t)', w: 11, fmt: '#,##0.000' }, received: { t: 'num', h: 'Received (t)', w: 11, sum: true, fmt: '#,##0.000' },
+    consumed: { t: 'num', h: 'Consumed (t)', w: 11, sum: true, fmt: '#,##0.000' }, rob_end: { t: 'num', h: 'ROB end (t)', w: 11, fmt: '#,##0.000' },
+    running_hours: { t: 'num', h: 'Running hours', w: 10, sum: true }, distance_nm: { t: 'num', h: 'Distance (nm)', w: 10, sum: true }, note: { t: 'str', h: 'Note', w: 18 },
+  },
+  filters: { ship_id: { op: 'eq', cols: ['t.ship_id'] }, transaction_id: { op: 'eq', cols: ['t.transaction_id'] }, oil_type: { op: 'like', cols: ['t.oil_type'] },
+    from: { op: 'gte', cols: ['t.log_date'] }, to: { op: 'lte', cols: ['t.log_date'] } },
+};
+R.ship_states = {
+  table: 'ship_states', module: 'ships', title: 'Ship states', order: 't.state_time DESC, t.id DESC', required: ['ship_id', 'state_time', 'state'],
+  cols: {
+    ship_id: { t: 'int', ref: ref('ships'), h: 'Ship', w: 12 }, state_time: { t: 'datetime', h: 'Time', w: 17 },
+    state: { t: 'enum', values: ['landing', 'sail_to_target', 'sail_to_origin', 'arrived_target', 'loading'], h: 'State', w: 15 },
+    lat: { t: 'num', h: 'Latitude', w: 10 }, lon: { t: 'num', h: 'Longitude', w: 10 }, speed_kn: { t: 'num', h: 'Speed (kn)', w: 8 },
+    course: { t: 'num', h: 'Course', w: 7 }, port: { t: 'str', h: 'Port / target', w: 16 }, note: { t: 'str', h: 'Note', w: 20 },
+  },
+  filters: { ship_id: { op: 'eq', cols: ['t.ship_id'] }, from: { op: 'gte', cols: ['DATE(t.state_time)'] }, to: { op: 'lte', cols: ['DATE(t.state_time)'] } },
+};
+
+for (const [name, r] of Object.entries(R)) r.name = name;
+module.exports = R;

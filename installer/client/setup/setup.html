@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<title>Connect – Ship DevOps</title>
+<link rel="stylesheet" href="setup.css">
+</head>
+<body>
+<section class="art">
+  <div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M2.5 14.5h19l-2.4 4.1a1.6 1.6 0 0 1-1.4.8H6.3a1.6 1.6 0 0 1-1.4-.8z"/><path d="M14.5 14.5V9.5h4v5"/><path d="M15.6 9.5V7.2h1.8v2.3"/><path d="M4.5 14.5v-1.6h8v1.6"/><path d="M2 22c1.3 0 1.9-.8 3.3-.8S7.2 22 8.6 22s1.9-.8 3.3-.8 1.9.8 3.3.8 1.9-.8 3.3-.8 1.9.8 3.5.8"/></svg></span>Ship DevOps</div>
+  <div><h2>Connect to your fleet server</h2><p>Enter the address of the Ship DevOps server. You find it at the end of the server installation, for example <b>http://192.168.1.10:3000</b>.</p></div>
+</section>
+<section class="form">
+  <form id="f">
+    <h1>Server address</h1>
+    <p class="sub">The same address works in any web browser.</p>
+    <label for="a">Address</label>
+    <input id="a" placeholder="http://192.168.1.10:3000" autocomplete="off" spellcheck="false" required autofocus>
+    <div id="recent"></div>
+    <button id="go" type="submit">Connect</button>
+    <div id="err" class="err" role="alert"></div>
+  </form>
+</section>
+<script src="setup.js"></script>
+</body>
+</html>

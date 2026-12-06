@@ -1,0 +1,161 @@
+// Sailing: select a ship and year, edit its transactions (identified by sailing number); normal salary by marine role.
+/* global App, TablePanel, Grid, Charts, L */
+(async () => {
+  await App.init('sailing');
+  const lk = await App.lookups();
+  const m = document.getElementById('main');
+  const qp = new URLSearchParams(location.search);
+  let ship = Number(qp.get('ship') || localStorage.getItem('sailing.ship') || lk.ships[0]?.id);
+  let year = Number(qp.get('year') || localStorage.getItem('sailing.year') || new Date().getFullYear());
+  m.innerHTML = `<h1>Sailing</h1><div class="tabs" id="tabs"><button data-tab="tx">Transactions</button><button data-tab="state">Ship state</button><button data-tab="sal">Normal salary by marine role</button></div>
+    <div class="bar card" id="shipbar"><b>Ship:</b><span id="ships"></span><span class="sp"></span>
+      <span id="yearbox"><label>Year <select id="year"></select></label> <button id="newYear">${App.icon('plus')}Year</button></span></div>
+    <div id="tab-state" class="hidden">
+      <div class="card" id="sstate" style="margin-bottom:14px"></div>
+      <div class="card" style="margin-bottom:14px"><div class="card-h"><h2>Current position of all ships</h2><span class="sp"></span>
+        <label class="muted"><input type="checkbox" id="ftracks" checked> Tracks of current transactions</label><button id="ffit" class="iconbtn" title="Show all ships">${App.icon('map')}</button></div>
+        <div class="dash"><div class="w8" style="border-radius:10px;overflow:hidden"><div id="smap" style="height:380px"></div></div><div class="w4" id="flist" style="max-height:380px;overflow:auto"></div></div></div></div>
+    <div id="tab-tx">
+      <div id="tbl"></div>
+      <p class="muted">Double-click a transaction (or use “Open”) to edit its goods, cash, crew, salary, budget and profit.</p>
+      <div class="card" style="margin-top:14px"><div class="card-h"><h2 id="pctitle">Profit by sailing transaction</h2><span class="sp"></span><span class="muted">income − expense − salary − fees · click a column to open it</span></div>
+        <div id="pchart"></div><div id="psum" class="muted" style="margin-top:6px"></div></div></div>
+    <div id="tab-sal" class="hidden"><div id="sal"></div><p class="muted">The monthly salary is used when a marine is added to a sailing (daily salary = monthly / 30).</p></div>`;
+
+  const shipsEl = m.querySelector('#ships');
+  shipsEl.innerHTML = lk.ships.map((s) => `<button data-id="${s.id}">${App.icon('ship')}${App.esc(s.name)}</button>`).join(' ');
+  const yearEl = m.querySelector('#year');
+  async function years() {
+    const ys = new Set(await App.api('/api/sailing/years?ship_id=' + ship));
+    ys.add(new Date().getFullYear()); ys.add(year);
+    yearEl.innerHTML = [...ys].sort((a, b) => b - a).map((y) => `<option${y === year ? ' selected' : ''}>${y}</option>`).join('');
+  }
+  const mark = () => shipsEl.querySelectorAll('button').forEach((b) => b.classList.toggle('pri', Number(b.dataset.id) === ship));
+
+  // state of the ships: a coloured dot on every ship button, and a card with the selected ship's state, position and current track
+  let latest = [], tracks = [], smap = null, slay = null;
+  const sv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  async function loadStates() {
+    try { [latest, tracks] = await Promise.all([App.api('/api/ships/latest'), App.api('/api/ships/tracks')]); } catch { latest = []; tracks = []; }
+    shipsEl.querySelectorAll('button').forEach((b) => {
+      const st = latest.find((x) => x.ship_id === Number(b.dataset.id));
+      b.querySelector('.sdot')?.remove();
+      if (st && st.state) b.insertAdjacentHTML('beforeend', `<i class="sdot" title="${App.esc(App.STATES[st.state][0])}" style="width:8px;height:8px;border-radius:50%;display:inline-block;margin-left:2px;border:1.5px solid #fff;background:${sv('--' + App.STATES[st.state][1])}"></i>`);
+    });
+    showState();
+  }
+  function showState() {
+    const s = latest.find((x) => x.ship_id === ship) || {};
+    const t = tracks.find((x) => x.ship_id === ship);
+    const E2 = App.esc;
+    const cell = (l, v) => `<div><div class="muted">${l}</div><div style="font-weight:600;margin-top:2px">${v}</div></div>`;
+    const name = (lk.ships.find((x) => x.id === ship) || {}).name || '';
+    m.querySelector('#sstate').innerHTML = `<div class="card-h"><span class="ic" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc)">${App.icon('ship')}</span>
+        <div><h2>${E2(name)}</h2><span class="muted">State of the ship</span></div><span class="sp"></span>
+        ${s.state ? `<span class="badge ${s.state}" style="font-size:13px;padding:4px 12px">${App.STATES[s.state][0]}</span>` : '<span class="badge">No report yet</span>'}
+        ${App.can('ships') ? `<a href="/ships.html" style="margin-left:10px">Ship states →</a>` : ''}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px">
+        ${cell('Reported', s.state_time ? E2(s.state_time.slice(0, 16)) : '–')}${cell('Port / target', E2(s.port || '–'))}
+        ${cell('Position', s.lat != null ? `${s.lat}, ${s.lon}` : '–')}${cell('Speed / course', s.speed_kn != null || s.course != null ? `${s.speed_kn ?? '–'} kn · ${s.course ?? '–'}°` : '–')}
+        ${cell('Current transaction', t ? `<a href="/transaction.html?id=${t.tx.id}">${E2(t.tx.sailing_no)}</a> <span class="badge ${t.tx.status}">${t.tx.status}</span>` : '–')}
+        ${cell('Route', t ? `${E2(t.tx.origin || '?')} → ${E2(t.tx.destination || '?')}` : '–')}</div>
+      ${s.note ? `<p class="muted" style="margin:10px 0 0">${E2(s.note)}</p>` : ''}`;
+    showFleet(false);
+  }
+
+  // all ships on one map: last reported position (and the track of the current transaction); click a ship to select it
+  let fitted = false, mapP = null;
+  function showFleet(fit) {
+    const E2 = App.esc;
+    const age = (t) => { if (!t) return ''; const h = (Date.now() - new Date(String(t).replace(' ', 'T')).getTime()) / 3600000; return h < 1 ? 'just now' : h < 48 ? Math.round(h) + ' h ago' : Math.round(h / 24) + ' days ago'; };
+    m.querySelector('#flist').innerHTML = `<table class="g" style="width:100%"><thead><tr><th>Ship</th><th>State</th><th>Position</th></tr></thead><tbody>${lk.ships.map((sh) => {
+      const s = latest.find((x) => x.ship_id === sh.id) || {};
+      const pos = s.lat != null ? `${Math.abs(s.lat).toFixed(3)}°${s.lat >= 0 ? 'N' : 'S'} ${Math.abs(s.lon).toFixed(3)}°${s.lon >= 0 ? 'E' : 'W'}` : '–';
+      return `<tr data-id="${sh.id}" style="cursor:pointer" class="${sh.id === ship ? 'sel' : ''}"><td><b>${E2(sh.name)}</b>${s.port ? `<br><small class="muted">${E2(s.port)}</small>` : ''}</td>
+        <td>${s.state ? `<span class="badge ${s.state}">${App.STATES[s.state][0]}</span>` : '<span class="muted">–</span>'}</td>
+        <td><span style="font-variant-numeric:tabular-nums">${pos}</span>${s.state_time ? `<br><small class="muted" title="${E2(String(s.state_time).slice(0, 16))}">${age(s.state_time)}</small>` : ''}</td></tr>`;
+    }).join('')}</tbody></table>`;
+    if (!window.L) { m.querySelector('#smap').parentElement.classList.add('hidden'); return; }
+    const draw = () => {
+      if (m.querySelector('#tab-state').classList.contains('hidden')) return;
+      const pts = App.drawFleet(slay, { states: latest, tracks }, { showTracks: m.querySelector('#ftracks').checked, selected: ship, onClick: (s) => selectShip(s.ship_id) });
+      smap.invalidateSize();
+      if ((fit || !fitted) && pts.length) { smap.fitBounds(pts, { padding: [30, 30], maxZoom: 7 }); fitted = true; }
+    };
+    if (!mapP) mapP = App.setupMap(m.querySelector('#smap'), { scrollWheelZoom: true }).then((mp) => { smap = mp; slay = L.layerGroup().addTo(mp); });
+    mapP.then(draw).catch(() => {});
+  }
+  function panToShip() {
+    const s = latest.find((x) => x.ship_id === ship);
+    if (smap && s && s.lat != null) smap.panTo([s.lat, s.lon]);
+  }
+  m.querySelector('#flist').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) { selectShip(Number(tr.dataset.id)); panToShip(); } });
+  m.querySelector('#ftracks').addEventListener('change', () => showFleet(false));
+  m.querySelector('#ffit').addEventListener('click', () => showFleet(true));
+
+  const open = (r) => { if (r.id) location.href = `/transaction.html?id=${r.id}`; else App.toast('Save the transaction first'); };
+  const openBtn = Object.assign(document.createElement('button'), { innerHTML: `${App.icon('folder')}Open`, onclick: () => { const r = p.grid.selected(); if (r) open(r); else App.toast('Select a transaction'); } });
+  const p = new TablePanel({
+    host: '#tbl', resource: 'transactions', module: 'sailing', extra: openBtn,
+    params: () => ({ ship_id: ship, year }),
+    exportTitle: () => `Sailing transactions – ${lk.ships.find((s) => s.id === ship)?.name || ''} ${year}`,
+    newRow: () => ({ ship_id: ship, year, status: 'planned', sailing_no: `${year}-${String(p.grid.rows.length + 1).padStart(2, '0')}` }),
+    onDblClick: open,
+    onLoad: () => profits().catch(() => {}),
+    afterSave: () => profits().catch(() => {}),
+    columns: [
+      { key: 'sailing_no', title: 'Sailing no.', width: 110 }, { key: 'year', title: 'Year', type: 'int', width: 60 },
+      { key: 'status', title: 'Status', type: 'select', options: ['planned', 'sailing', 'finished'].map((v) => ({ v, l: v })) },
+      { key: 'begin_date', title: 'Begin', type: 'date' }, { key: 'end_date', title: 'End', type: 'date' },
+      { key: 'origin', title: 'From', width: 120 }, { key: 'destination', title: 'To', width: 120 }, { key: 'cargo', title: 'Cargo', width: 120 },
+      { key: 'note', title: 'Note', width: 180 },
+      { key: '_open', title: '', type: 'readonly', render: (r) => (r.id ? `<a href="/transaction.html?id=${r.id}">open →</a>` : '') },
+    ],
+  });
+  // profit of each sailing transaction of the selected ship and year
+  let prof = [];
+  async function profits() {
+    prof = await App.api('/api/sailing/profits?' + App.qs({ year, ship_id: ship }));
+    drawProfit();
+  }
+  function drawProfit() {
+    const el = m.querySelector('#pchart');
+    if (!el || m.querySelector('#tab-tx').classList.contains('hidden')) return;
+    const F = App.fmt, E2 = App.esc;
+    m.querySelector('#pctitle').textContent = `Profit by sailing transaction · ${(lk.ships.find((x) => x.id === ship) || {}).name || ''} ${year}`;
+    if (!prof.length) { el.innerHTML = '<p class="muted">No transactions in this year</p>'; m.querySelector('#psum').textContent = ''; return; }
+    Charts.columns(el, prof.map((t) => ({ label: t.sailing_no, value: t.profit, href: `/transaction.html?id=${t.id}`,
+      tip: `<b>${E2(t.sailing_no)}</b> · ${E2(t.status)}<br>${E2(t.begin_date || '')} – ${E2(t.end_date || '')}<br>${E2(t.origin || '?')} → ${E2(t.destination || '?')}<br>Income ${F(t.income + t.fee_in)}<br>Expense ${F(t.expense)}<br>Salary ${F(t.salary)}<br>Fees ${F(t.fee_out)}<br><b>Profit ${F(t.profit)}</b>` })),
+      { label: 'Profit by sailing transaction', rotate: prof.length > 10, height: 260 });
+    const tp = prof.reduce((a, t) => a + t.profit, 0);
+    m.querySelector('#psum').innerHTML = `${prof.length} transactions · total profit <b class="${tp < 0 ? 'neg' : 'pos'}">${F(tp)}</b>`;
+  }
+  Charts.onResize(drawProfit);
+
+  const reload = async () => { localStorage.setItem('sailing.ship', ship); localStorage.setItem('sailing.year', year); mark(); showState(); await years(); await p.load(); };
+  loadStates();
+  setInterval(() => { if (!document.hidden) loadStates(); }, 120000);
+  async function selectShip(id) {
+    if (id === ship) return;
+    if (p.grid.isDirty() && !(await App.confirm('Discard unsaved changes?'))) return;
+    ship = id; reload(); panToShip();
+  }
+  shipsEl.onclick = (e) => { const b = e.target.closest('button'); if (b) selectShip(Number(b.dataset.id)); };
+  yearEl.onchange = async () => { if (p.grid.isDirty() && !(await App.confirm('Discard unsaved changes?'))) { yearEl.value = year; return; } year = Number(yearEl.value); reload(); };
+  m.querySelector('#newYear').onclick = () => { year = Math.max(...[...yearEl.options].map((o) => Number(o.value))) + 1; reload(); };
+
+  const sal = new TablePanel({
+    host: '#sal', resource: 'marine_roles', module: 'sailing', title: 'Normal salary table',
+    columns: [{ key: 'name', title: 'Marine role', width: 180 }, { key: 'monthly_salary', title: 'Monthly salary', type: 'number', width: 130 },
+      { key: 'sort_order', title: 'Order', type: 'int', width: 60 }, { key: 'note', title: 'Note', width: 220 }],
+  });
+  App.tabs(m.querySelector('#tabs'), (t) => {
+    Grid.active = t === 'sal' ? sal : p;
+    m.querySelector('#shipbar').classList.toggle('hidden', t === 'sal');
+    m.querySelector('#yearbox').classList.toggle('hidden', t !== 'tx');
+    if (t === 'sal' && !sal.loaded) { sal.loaded = true; sal.load(); }
+    if (t === 'tx') drawProfit();
+    if (t === 'state') showFleet(false);
+  });
+  reload();
+})().catch((e) => e.message !== 'no privilege' && App.fail(e));
