@@ -13,6 +13,7 @@ function clean(col, v, key) {
   if (v === '' || v === null) return col.t === 'bool' ? 0 : null;
   switch (col.t) {
     case 'str': return String(v).trim().slice(0, col.max || 500) || null;
+    case 'text': return String(v).slice(0, col.max || 65535) || null;
     case 'int': { const n = parseInt(v, 10); if (Number.isNaN(n)) throw new HttpError(400, `${col.h || key}: "${v}" is not a whole number`); return n; }
     case 'num': { const n = Number(String(v).replace(/,/g, '')); if (!Number.isFinite(n)) throw new HttpError(400, `${col.h || key}: "${v}" is not a number`); return n; }
     case 'date': { const s = String(v).slice(0, 10); if (!DATE_RE.test(s)) throw new HttpError(400, `${col.h || key}: "${v}" is not a date (YYYY-MM-DD)`); return s; }
@@ -72,6 +73,8 @@ async function save(res, body = {}) {
   }
   const ids = [];
   await db.tx(async (conn) => {
+    // a resource can check or change the rows first, inside the same transaction
+    if (typeof res.beforeSave === 'function') await res.beforeSave(conn, { rows, deleted });
     for (const id of deleted) {
       const [r] = await conn.query(`DELETE FROM ${res.table} WHERE id = ?${res.parent ? ` AND ${res.parent} = ?` : ''}`, res.parent ? [id, parentVal] : [id]);
       if (!r.affectedRows) throw new HttpError(404, `row ${id} not found`);

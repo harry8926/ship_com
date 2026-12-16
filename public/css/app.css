@@ -481,3 +481,22 @@ a.btn.disabled { pointer-events: none; opacity: .5; }
 .ev-form .full { grid-column: 2 / 4; }
 .ev-form textarea { min-height: 70px; resize: vertical; }
 @media (max-width: 760px) { .cal .day { min-height: 70px; } .cal .ev { font-size: 10px; padding: 0 3px; } }
+
+/* ---------------------------------------------------------------- suggestions under a grid cell (goods) */
+.gsug { position: fixed; z-index: 1000; max-width: 440px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; font-size: 13px; }
+.gsug .it { padding: 7px 12px; cursor: pointer; border-bottom: 1px solid var(--line); }
+.gsug .it:hover, .gsug .it.on { background: var(--acc-soft); }
+.gsug .nm { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.gsug .cat { font-size: 11px; padding: 1px 8px; border-radius: 10px; background: var(--card2); color: var(--muted); white-space: nowrap; }
+.gsug .dt { display: grid; grid-template-columns: 1fr 60px 100px; gap: 8px; color: var(--muted); margin-top: 2px; }
+.gsug .dt .pr { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.gsug .hint { padding: 5px 12px; font-size: 11px; color: var(--muted); background: var(--card2); }
+
+/* ship specification dialog (Certificates → Ship technical specification) */
+.spec-form h3 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--acc); }
+.spec-form h3:first-child { margin-top: 0; }
+.spec-form .form { grid-template-columns: 210px minmax(0, 1fr) 210px minmax(0, 1fr); }
+.spec-form label small { font-weight: 400; }
+.spec-in { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.spec-in input { flex: 1; min-width: 0; }
+@media (max-width: 800px) { .spec-form .form { grid-template-columns: 150px minmax(0, 1fr); } }

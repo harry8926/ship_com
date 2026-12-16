@@ -82,7 +82,7 @@ async function main() {
 
   say('application');
   const app = path.join(OUT, 'app');
-  for (const d of ['src', 'db', 'public']) copyDir(path.join(ROOT, d), path.join(app, d));
+  for (const d of ['src', 'db', 'public', 'docs']) copyDir(path.join(ROOT, d), path.join(app, d));
   for (const f of ['package.json', 'package-lock.json', 'README.md', '.env.example']) fs.copyFileSync(path.join(ROOT, f), path.join(app, f));
   fs.mkdirSync(path.join(app, 'license'));
   for (const f of ['license.js', 'public-key.js']) fs.copyFileSync(path.join(ROOT, 'license', f), path.join(app, 'license', f));

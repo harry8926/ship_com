@@ -30,7 +30,7 @@ router.get('/me', (req, res) => res.json({ user: req.user, modules: MODULES }));
 
 // small master lists used by drop-downs on every page
 router.get('/lookups', wrap(async (req, res) => {
-  const [ships, roles, settlement, business, subject, feeTypes, certTypes, locations, employees, transactions, departments] = await Promise.all([
+  const [ships, roles, settlement, business, subject, feeTypes, certTypes, locations, employees, transactions, departments, specItems] = await Promise.all([
     db.q('SELECT id, name, imo FROM ships ORDER BY sort_order, id'),
     db.q('SELECT id, name, monthly_salary FROM marine_roles ORDER BY sort_order, id'),
     db.q('SELECT id, code, name FROM settlement_modes ORDER BY sort_order, id'),
@@ -42,8 +42,9 @@ router.get('/lookups', wrap(async (req, res) => {
     db.q('SELECT id, name, role_id, ship_id, visible, department_id FROM employees ORDER BY name'),
     db.q('SELECT id, ship_id, year, sailing_no, status, begin_date, end_date FROM transactions ORDER BY year DESC, begin_date DESC, id DESC'),
     db.q('SELECT id, code, name FROM departments ORDER BY sort_order, name'),
+    db.q('SELECT id, abbrev, name, unit, kind, grp FROM spec_items ORDER BY sort_order, id'),
   ]);
-  res.json({ ships, roles, settlement, business, subject, feeTypes, certTypes, locations, employees, transactions, departments });
+  res.json({ ships, roles, settlement, business, subject, feeTypes, certTypes, locations, employees, transactions, departments, specItems });
 }));
 
 // ---------------------------------------------------------------- generic tables
@@ -60,14 +61,17 @@ router.put('/r/:name', needRes(true), express.json({ limit: '10mb' }), wrap(asyn
   }
   const out = await crud.save(r, req.body);
   photos.forEach((p) => fs.rm(path.join(UPLOAD_DIR, p), () => {}));
+  // new goods typed on the Materials / Sailing pages go into the goods catalogue
+  if (db.GOODS_SOURCES[r.table]) await db.syncGoods(r.table, out.ids).catch((e) => console.error('goods sync:', e.message));
   res.json(out);
 }));
 
 router.get('/r/:name/export', needRes(false), wrap(async (req, res) => {
   const r = resource(req);
-  const rows = await crud.list(r, req.query);
+  let rows = await crud.list(r, req.query);
   const only = req.query.cols ? String(req.query.cols).split(',') : null;
-  const columns = columnsOf(r, only);
+  let columns = columnsOf(r, only);
+  if (r.exportExtra) ({ columns, rows } = await r.exportExtra(columns, rows, db));
   const info = [];
   if (r.parent === 'transaction_id') {
     const t = await db.one('SELECT t.*, s.name ship FROM transactions t JOIN ships s ON s.id = t.ship_id WHERE t.id = ?', [req.query.transaction_id]);
@@ -78,6 +82,38 @@ router.get('/r/:name/export', needRes(false), wrap(async (req, res) => {
   const title = req.query.title || r.title;
   const send = req.query.fmt === 'docx' ? sendDocx : sendXlsx;
   await send(res, { title, info, columns, rows, filename: title });
+}));
+
+// ---------------------------------------------------------------- goods suggestions
+// the goods most like the typed text (name, standard or price), for the name cells of Materials and Sailing.
+// Every word must match the name, the standard or the beginning of the price.
+const canGoods = (req, res, next) =>
+  ['goods', 'materials', 'sailing'].some((m) => can(req.user, m)) ? next() : res.status(403).json({ error: 'No privilege' });
+
+router.get('/goods/search', canGoods, wrap(async (req, res) => {
+  const text = String(req.query.q || '').trim().slice(0, 100);
+  const limit = Math.min(Math.max(Number(req.query.limit) || 5, 1), 20);
+  const words = text.split(/\s+/).filter(Boolean).slice(0, 5);
+  if (!words.length) return res.json([]);
+
+  const where = [];
+  const params = [];
+  for (const w of words) {
+    const price = w.replace(/,/g, '');
+    where.push("(g.name LIKE ? OR g.standard LIKE ? OR CAST(g.price AS CHAR) LIKE ?)");
+    params.push(`%${w}%`, `%${w}%`, `${price}%`);
+  }
+  // best first: same name, name starting with the text, name containing it, then standard
+  const rank = `(g.name = ?) * 100 + (g.name LIKE ?) * 50 + (g.name LIKE ?) * 20 + (g.standard LIKE ?) * 10`;
+  const rows = await db.q(
+    `SELECT g.id, g.name, g.standard, g.unit, g.price, c.name category
+     FROM goods g LEFT JOIN goods_categories c ON c.id = g.category_id
+     WHERE ${where.join(' AND ')}
+     ORDER BY ${rank} DESC, g.name, g.standard
+     LIMIT ${limit}`,
+    [...params, text, `${text}%`, `%${text}%`, `%${text}%`],
+  );
+  res.json(rows);
 }));
 
 // ---------------------------------------------------------------- photos (employees, users, certificates)

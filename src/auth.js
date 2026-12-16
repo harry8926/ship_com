@@ -7,7 +7,7 @@ const { verifyPassword, sign, unsign } = require('./auth-util');
 const MODULES = [
   ['dashboard', 'Dashboard'], ['employees', 'Employees'], ['sailing', 'Sailing'], ['certificates', 'Certificates'],
   ['fees', 'Fees'], ['tax', 'Tax'], ['materials', 'Materials'], ['oil', 'Oil consumption'], ['ships', 'Ship states'],
-  ['calendar', 'Calendar'],
+  ['calendar', 'Calendar'], ['goods', 'Goods & categories'],
   ['settings', 'Settings'], ['users', 'Users'],
 ];
 const COOKIE = 'sid';

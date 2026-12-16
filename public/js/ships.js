@@ -1,4 +1,4 @@
-// Ship states: map of current positions (viewport is saved), state log.
+// Ship states: map of current positions (viewport and ship icon style are saved), state log.
 /* global App, TablePanel, L */
 const STATES = App.STATES;
 (async () => {
@@ -12,6 +12,7 @@ const STATES = App.STATES;
   ];
   m.innerHTML = `<div class="bar"><h1 style="margin:0">Ship states</h1><span class="sp"></span>
     <button id="sv">${App.icon('save')}Save map view</button>${App.me.is_admin ? '<button id="svg">Save view for all users</button>' : ''}
+    <label class="muted" style="display:inline-flex;gap:6px;align-items:center">Ship icon <span id="mkSel"></span></label>
     <label class="muted" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="trk" checked> Show tracks of current transactions</label>
     <button id="fit">${App.icon('nav')}Fit all ships</button><button id="reg" class="pri">${App.icon('map')}Edit region</button></div>
     <div class="card bar hidden" id="regbar">
@@ -122,6 +123,8 @@ const STATES = App.STATES;
     const pts = [...(t && showTracks() ? t.points.map((p) => [p.lat, p.lon]) : []), ...(s && s.lat != null ? [[s.lat, s.lon]] : [])];
     if (pts.length) map.fitBounds(pts, { padding: [50, 50], maxZoom: 9 }); else App.toast('No position reported for this ship');
   });
+  // marker style: ship shape, map pin or direction arrow (kept per browser, used by every map)
+  m.querySelector('#mkSel').appendChild(App.markerSelect(() => redraw()));
   m.querySelector('#trk').onchange = () => { redraw(); const c = m.querySelector('#trk2'); if (c) c.checked = showTracks(); };
   window.addEventListener('themechange', redraw);
   m.querySelector('#fit').onclick = () => { if (drawn.length) map.fitBounds(drawn, { padding: [40, 40], maxZoom: 9 }); };

@@ -92,11 +92,34 @@ async function migrate() {
   if (!userPhoto.n) {
     await q('ALTER TABLE users ADD COLUMN photo VARCHAR(255) NULL AFTER note');
   }
+
+  // ship technical specification as JSON text (specs) instead of one column per item.
+  // The values of the old columns are copied once; the old columns stay, unused.
+  const shipCols = (await q(`SELECT COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ships'`)).map((x) => x.c);
+  if (!shipCols.includes('specs')) {
+    await q('ALTER TABLE ships ADD COLUMN specs TEXT NULL AFTER port_of_registry');
+    const { SEED } = require('./specs'); // required here: specs.js needs crud.js, which needs this module
+    const legacy = SEED.filter(([, , , , , col]) => col && shipCols.includes(col));
+    if (legacy.length) {
+      for (const ship of await q('SELECT * FROM ships')) {
+        const o = {};
+        for (const [abbrev, , , kind, , col] of legacy) {
+          const v = ship[col];
+          if (v === null || v === undefined || String(v).trim() === '') continue;
+          o[abbrev] = kind === 'number' ? Number(v) : String(v).trim();
+        }
+        if (Object.keys(o).length) await q('UPDATE ships SET specs = ? WHERE id = ?', [JSON.stringify(o), ship.id]);
+      }
+    }
+  }
 }
 
 async function seed() {
   await seedTable('departments', ['name', 'sort_order'], [['Management', 1], ['Office', 2], ['Accounting', 3], ['Deck', 4], ['Engine', 5], ['Catering', 6]]);
   await seedTable('ships', ['name', 'sort_order'], [1, 2, 3, 4, 5, 6].map((i) => [`Ship ${i}`, i]));
+  const { SEED: SPEC_SEED } = require('./specs');
+  await seedTable('spec_items', ['abbrev', 'name', 'unit', 'kind', 'grp', 'sort_order'],
+    SPEC_SEED.map(([abbrev, name, unit, kind, grp], i) => [abbrev, name, unit || null, kind, grp, (i + 1) * 10]));
   await syncShipLocations();
   if (!(await one("SELECT id FROM locations WHERE kind='store' LIMIT 1"))) await q("INSERT INTO locations (name,kind) VALUES ('Main store','store')");
 
@@ -123,12 +146,46 @@ async function seed() {
              WHERE c.photo IS NOT NULL AND NOT EXISTS (SELECT 1 FROM cert_images i WHERE i.${k} = c.id)`);
   }
 
+  await seedTable('goods_categories', ['name', 'sort_order'], [
+    ['Fuel & lubricants', 1], ['Spare parts', 2], ['Deck stores', 3], ['Engine stores', 4],
+    ['Provisions', 5], ['Safety equipment', 6], ['Chemicals', 7], ['Cargo', 8], ['Other', 9]]);
+  // once: the goods typed so far become the catalogue
+  if (!(await one("SELECT v FROM app_settings WHERE user_id = 0 AND k = 'goods_imported'"))) {
+    for (const t of Object.keys(GOODS_SOURCES)) await syncGoods(t);
+    await q("INSERT INTO app_settings (user_id, k, v) VALUES (0, 'goods_imported', '1')");
+  }
+
   const { n } = await one('SELECT COUNT(*) n FROM users');
   if (n === 0) {
     const pw = process.env.ADMIN_PASSWORD || 'admin';
     await q('INSERT INTO users (username, full_name, pass_hash, is_admin) VALUES (?,?,?,1)', ['admin', 'Owner', hashPassword(pw)]);
     console.log(`Created user "admin" with password "${pw}" – change it on the Users page.`);
   }
+}
+
+// goods typed on the Materials / Sailing pages that are not in the catalogue yet are added to it (uncategorised).
+// ids: only these rows of the source table (all rows when omitted). The latest row of a good gives its price.
+const GOODS_SOURCES = { material_moves: 'material', transaction_items: 'good_name' };
+
+async function syncGoods(table, ids) {
+  const col = GOODS_SOURCES[table];
+  if (!col || (ids && !ids.length)) return;
+  const only = ids ? 'AND id IN (?)' : '';
+  await q(
+    `INSERT INTO goods (name, standard, unit, price)
+     SELECT TRIM(s.${col}), s.standard, s.unit, s.price
+     FROM ${table} s
+     JOIN (
+       SELECT MAX(id) id FROM ${table}
+       WHERE ${col} IS NOT NULL AND TRIM(${col}) <> '' ${only}
+       GROUP BY TRIM(${col}), standard, unit
+     ) latest ON latest.id = s.id
+     WHERE NOT EXISTS (
+       SELECT 1 FROM goods g
+       WHERE g.name = TRIM(s.${col}) AND g.standard <=> s.standard AND g.unit <=> s.unit
+     )`,
+    ids ? [ids] : [],
+  );
 }
 
 // every ship is also a material location
@@ -138,4 +195,4 @@ async function syncShipLocations(conn) {
   await run("UPDATE locations l JOIN ships s ON s.id = l.ship_id SET l.name = s.name WHERE l.kind = 'ship'");
 }
 
-module.exports = { init, prepare, q, one, tx, syncShipLocations, pool: () => pool, config: () => ({ ...cfg }) };
+module.exports = { init, prepare, q, one, tx, syncShipLocations, syncGoods, GOODS_SOURCES, pool: () => pool, config: () => ({ ...cfg }) };

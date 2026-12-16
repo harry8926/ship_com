@@ -35,9 +35,10 @@ It is a web application (Node.js + Express + MySQL). It is used from a web brows
 4. **Settings:** check the drop-down lists:
    - settlement, business and subject modes;
    - ship and marine certificate types;
+   - ship specification items (GT, LOA, main engine …; add your own);
    - departments;
    - normal salary by marine role.
-5. **Certificates → Ship technical specification:** enter your ships. The **Show order** column (or Up / Down, then Save) sets the order of ships everywhere.
+5. **Certificates → Ship technical specification:** enter your ships, in the table or with **Edit ship…** (double-click a row). The **Show order** column (or Up / Down, then Save) sets the order of ships everywhere.
 6. **Employees:** enter the crew and office staff with their department, marine role and ship.
 7. **Desktop clients** (optional):
    1. Install the client on each PC.
@@ -58,7 +59,7 @@ It is a web application (Node.js + Express + MySQL). It is used from a web brows
 | Record fees and tax | **Fees** and **Tax**. |
 | Send a message | **Mail** (envelope at the top). |
 | Back up the data | **Backup** (administrators): download a zip of the database and the uploaded files, or keep it on the server. Restore from the same page. |
-| Export | Every table: **Ctrl+O** (xlsx). Some pages also export docx. A transaction can produce the enter-port crew list (IMO FAL Form 5). |
+| Export | Every table: **Ctrl+O** (xlsx). Some pages also export docx. A transaction makes the port-entry documents for China or Russia (docx or xlsx). |
 
 ### 1.3 Working with the tables
 
@@ -93,7 +94,7 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
    - The fleet list: the last state and port of every ship.
 2. **Mail**
    - Internal mail between the site's users: Inbox, Starred, Sent and Trash, with search.
-   - To and Cc, up to 10 attachments of 25 MB each (drag and drop), reply, reply all and forward. A ✓ shows who has read a message.
+   - **To** (main recipients) and **Cc** (copy, for information): type part of a full name or user name and pick the user from the list (↓ ↑ Enter, or click; ↓ in an empty field lists everybody). Up to 10 attachments of 25 MB each (drag and drop), reply, reply all and forward. A ✓ shows who has read a message.
    - Attachments are only sent to the sender and the recipients. Mail is not sent to outside addresses.
    - **Calendar**: the schedule (meetings, maintenance, inspections, crew changes, holidays) in a month view or a list. Click a day to add an event, click an event to edit or delete it. Events can belong to a ship; the ship drop-down filters them. Sailing transactions of the month are shown dashed (click to open). Needs the *Calendar* privilege.
 3. **Sailing**
@@ -106,11 +107,19 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
      - *Budget*.
      - *Profit*: income + fees in − expense − salary − fees out; budget compared with actual; xlsx export.
      - *Track*: map and list of the transaction's position reports.
-     - *Enter-port document*: a docx in Chinese/English or Russian/English.
+     - *Port-entry documents*: the forms a ship needs to enter a port in **China** or **Russia**, filled from the transaction.
+       - China (Chinese + English): MSA entry application (国际航行船舶进口岸申请书), General Declaration (FAL 1), Cargo Declaration (FAL 2), Ship's Stores Declaration (FAL 3), Crew's Effects Declaration (FAL 4), Crew List (FAL 5).
+       - Russia (Russian + English): IMO FAL forms 1–5 (Генеральная декларация, Декларация о грузе, о судовых запасах, о личных вещах экипажа, Судовая роль).
+       - Data: ship particulars (Certificates → Ship technical specification), crew and their passport / seaman's book data (Crew & salary, Employees), cargo (Goods & cash rows with direction *in*), ship's stores (material stock on board). Port, ETA/ETD, berth, agent, master and the other fields are typed on the tab; they are remembered per transaction.
+       - Tick the documents and choose **Word** (one .docx per form; several come as a .zip) or **Excel** (one .xlsx, a sheet per form).
+       - *Add blank reference forms* adds the official examples from `docs/port-entry-examples` (Jiangsu/Shandong MSA forms, the Russian FAL forms, Maritime Declaration of Health, waste notification, dangerous goods manifest) to the zip.
+       - *Check before sending* lists missing data, e.g. crew without a passport number or gender.
    - The *Normal salary by marine role* tab holds the monthly salary for each role.
 4. **Ship states**
    - States: landing, sailing to target, sailing to origin, arrived at target and loading. Each report has position, speed, course and port.
-   - **Map:** ships are drawn as ship shapes, turned to their course and coloured by state. The track of the current transaction is drawn too.
+   - **Map:** ships are coloured by state, and the track of the current transaction is drawn too.
+     - **Ship icon** (toolbar): *Ship shape* (turned to the course), *Map pin* (the point of the pin is the position) or *Direction arrow* (turned to the course; a dot when there is no course).
+     - The choice is kept in the browser and used by every map (Ship states, Sailing, transaction Track). The label shows the course in degrees.
    - **Region:** *Edit region* limits the map to a sea area. Draw a rectangle, choose a preset (Bohai, Yellow Sea, East China Sea, Sea of Japan, South China Sea, East Asia coast) or type N/S/W/E. An admin can save it for all users.
    - **Offline base map:** land and coastline are drawn from Natural Earth coordinates (public domain), so the map needs no internet.
    - **Layers:** a latitude/longitude grid, ports, and optional OpenStreetMap tiles. The pointer's coordinates show at the bottom left.
@@ -121,11 +130,18 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
    - *Analysis* per material between two dates: previous, in, out and current, each as quantity and cash.
    - Charts: the 10 most consumed materials, and consumption cash per ship over time.
    - *Stock* and *Stores*.
+   - Typing a material name (and the *Name of good* of a sailing transaction) shows the 5 most similar goods of the catalogue, found by name, standard or price, with their standard, unit and price. ↓ ↑ and Enter, or a click, fills name, standard, unit and price; cash is recalculated.
+   - **Goods & categories** (own menu entry and privilege): the goods catalogue and its categories. Goods typed on the Materials and Sailing pages are added automatically, uncategorised. Classify them in the Category column or with *Move to* for selected rows.
 7. **Employees**
    - Profile with photo, department (from Settings), job and marine role, ship, passport data and other fields.
    - Search by any field; export to xlsx or docx.
 8. **Certificates**
    - Ship technical specification, with the show order.
+     - The table has the identity columns (name, IMO, call sign, MMSI, flag, port of registry) and one column per **specification item**. Edit the cells and Save.
+     - **Edit ship…** (or double-click a row) opens the whole specification of one ship in a dialog, grouped as in Settings, with units.
+     - The items come from **Settings → Specification items**; a new item appears as a new column at once.
+     - The values of a ship are stored as JSON text in `ships.specs`, keyed by the item abbreviation, e.g. `{"GT":29500,"LOA":183.2,"ME":"MAN B&W"}`. Numbers are stored as numbers, empty values are left out.
+     - The xlsx/docx export has one column per item.
    - Ship and marine certificates, with several images or PDFs each. Switch between **list** and **grid** view with the two icons.
    - The grid shows shop-style tiles: the cover image, the second image on hover, an image count and an expiry chip.
    - Upload by drag and drop.
@@ -136,6 +152,10 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
     - Payments and a yearly plan, with paid and remaining amounts.
 11. **Settings**
     - Settlement & business modes, subject modes, ship and marine certificate types, departments, and marine roles & salary.
+    - **Specification items** of the ship technical specification: abbreviation, name, unit, type (text / number / date), group, order.
+      - The abbreviation is the key of the stored values: letters, digits, `_` and `-`, unique (upper case).
+      - Renaming an abbreviation renames it in every ship. An item that still has values cannot be deleted.
+      - GT, NT, DWT, LOA, B, SPEED, BUILT, TYPE, OWNER, NAME_CN and AIR_DRAFT are printed on the port-entry documents: their name and unit can change, not their abbreviation.
 12. **Users** (administrators)
     - Users, active / admin, password reset, and view/edit privileges per module.
     - A **photo** per user (select the user, then Upload photo; save a new user first). It also shows at the bottom of the menu.
@@ -246,6 +266,7 @@ On the page, `TablePanel` (`public/js/grid.js`) shows such a resource as an edit
 | Ships | `/ships/latest` (last state per ship), `/ships/tracks` (points of the current transaction) |
 | Certificates | `/cert-images/:kind/:id` (list, upload, reorder, delete), `/certs/zip` |
 | Materials | `/materials/stock`, `/materials/analysis` (also xlsx) |
+| Goods | `/goods/search?q=&limit=5` (suggestions; needs Goods, Materials or Sailing view), `/r/goods`, `/r/goods_categories` |
 | Dashboard | `/dashboard` (sections only for the modules the user may see), `/notify` (unread mail and certificate alarms for the desktop tray) |
 | Mail | `/mail`, `/mail/:id`, `/mail/counts`, `/mail/contacts`, `/mail/att/:id` |
 | Users & me | `/users`, `/me`, `/me/password`, `/prefs/:k` (theme, map view, map region) |
@@ -257,6 +278,7 @@ On the page, `TablePanel` (`public/js/grid.js`) shows such a resource as an edit
 ### 2.5 Data
 
 `db/schema.sql` holds the tables. At start-up, `src/db.js` creates any missing tables, runs migrations (for example the price decimals and the department link), and seeds the starting data.
+When an existing database is upgraded to the JSON specification, the migration adds `ships.specs`, copies the values of the old columns (`gross_tonnage`, `loa`, `main_engine` …) into it once, and leaves the old columns in place, unused.
 
 | Group | Tables |
 |---|---|
@@ -269,6 +291,7 @@ On the page, `TablePanel` (`public/js/grid.js`) shows such a resource as an edit
 | Positions | `ship_states` |
 | Mail | `mail_messages`, `mail_recipients`, `mail_attachments` |
 | Calendar | `calendar_events` |
+| Goods | `goods`, `goods_categories` (filled from `material_moves` and `transaction_items` once at start-up, then on every save) |
 
 - **Money values:** quantities and cash are `DECIMAL`; prices are `DECIMAL(18,4)`.
 - **Dates:** stored as ISO (`yyyy-mm-dd`); only the screen and the exports use yyyy.m.d.
@@ -429,10 +452,13 @@ src/
   crud.js             generic list and bulk save
   export.js           xlsx and docx export, date format
   routes/api.js       generic table API, lookups, uploads, preferences, users
-  routes/ops.js       sailing, crew, port document, certificate zip, materials, ship states and tracks, dashboard, notify
+  portdocs.js         port-entry documents (China / Russia) as docx or xlsx
+  specs.js            ship specification: starting items, JSON checks, renames and deletes of items
+  routes/ops.js       sailing, crew, port documents, certificate zip, materials, ship states and tracks, dashboard, notify
   routes/mail.js      internal mail
   backup.js           backup and restore: database as SQL + uploads in one zip; pause during a restore
 db/schema.sql         tables
+docs/port-entry-examples/   official example forms (docx / xlsx) used as reference for the port-entry documents
 public/               pages (*.html), css/app.css, geo/ (offline map), js/:
   app.js grid.js charts.js theme.js   shared framework, grid, charts, theme
   <page>.js                           one script per page

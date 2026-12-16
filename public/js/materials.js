@@ -30,7 +30,7 @@
     const ships = () => locOpts().filter((o) => lk.locations.find((l) => l.id === o.v).kind === 'ship');
     const stores = () => locOpts().filter((o) => lk.locations.find((l) => l.id === o.v).kind === 'store');
     const cols = [
-      { key: 'move_date', title: 'Date', type: 'date' }, { key: 'material', title: 'Material name', width: 160 }, { key: 'standard', title: 'Standard', width: 100 },
+      { key: 'move_date', title: 'Date', type: 'date' }, { key: 'material', title: 'Material name', width: 160, suggest: Grid.goods({ name: 'material', standard: 'standard', unit: 'unit', price: 'price' }) }, { key: 'standard', title: 'Standard', width: 100 },
       { key: 'unit', title: 'Unit', width: 55 }, { key: 'quantity', title: 'Quantity', type: 'number', decimals: 3, sum: true, width: 90 },
       { key: 'price', title: 'Price', type: 'number', width: 90 }, { key: 'cash', title: 'Cash', type: 'number', sum: true, width: 110 },
     ];

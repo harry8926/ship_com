@@ -34,11 +34,16 @@ CREATE TABLE IF NOT EXISTS ships (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
   imo VARCHAR(20), call_sign VARCHAR(20), mmsi VARCHAR(20), flag VARCHAR(50), port_of_registry VARCHAR(100),
-  ship_type VARCHAR(50), class_society VARCHAR(100), build_year INT, builder VARCHAR(100),
-  gross_tonnage DECIMAL(12,2), net_tonnage DECIMAL(12,2), dwt DECIMAL(12,2),
-  loa DECIMAL(8,2), breadth DECIMAL(8,2), depth DECIMAL(8,2), draft DECIMAL(8,2),
-  cargo_capacity_m3 DECIMAL(12,2), main_engine VARCHAR(100), engine_power_kw DECIMAL(10,2), speed_kn DECIMAL(6,2),
-  owner VARCHAR(100), manager VARCHAR(100), sort_order INT DEFAULT 0, note VARCHAR(500)
+  specs TEXT NULL,                                -- technical specification: JSON keyed by spec_items.abbrev
+  sort_order INT DEFAULT 0, note VARCHAR(500)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS spec_items (          -- items of the ship technical specification (Settings)
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  abbrev VARCHAR(30) NOT NULL, name VARCHAR(150) NOT NULL, unit VARCHAR(20),
+  kind ENUM('text','number','date') NOT NULL DEFAULT 'text', grp VARCHAR(60),
+  sort_order INT DEFAULT 0, note VARCHAR(255),
+  UNIQUE KEY uq_spec_abbrev (abbrev)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS locations (            -- stores and ships, for material movements
@@ -249,4 +254,26 @@ CREATE TABLE IF NOT EXISTS calendar_events (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   KEY (start_time),
   FOREIGN KEY (ship_id) REFERENCES ships(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------- goods catalogue and its categories
+-- goods typed on the Materials and Sailing pages are added here automatically (uncategorised);
+-- the catalogue feeds the name suggestions of those pages
+CREATE TABLE IF NOT EXISTS goods_categories (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  sort_order INT DEFAULT 0,
+  note VARCHAR(255)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS goods (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  category_id INT NULL,
+  name VARCHAR(150) NOT NULL,
+  standard VARCHAR(100),
+  unit VARCHAR(20),
+  price DECIMAL(18,4),
+  note VARCHAR(255),
+  KEY k_goods_name (name),
+  FOREIGN KEY (category_id) REFERENCES goods_categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;

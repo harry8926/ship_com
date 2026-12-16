@@ -2,9 +2,9 @@
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const docx = require('docx');
 const archiver = require('archiver'); // archiver 7: CommonJS, runs on Node 18
 const db = require('../db');
+const portdocs = require('../portdocs');
 const { HttpError } = require('../crud');
 const { need, can } = require('../auth');
 const { sendXlsx, fd } = require('../export');
@@ -16,7 +16,7 @@ const daysBetween = (a, b) => (a && b ? Math.round((Date.parse(b) - Date.parse(a
 const salary = (monthly, days, bonus, ded) => r2((Number(monthly) || 0) / 30 * (Number(days) || 0) + (Number(bonus) || 0) - (Number(ded) || 0));
 
 async function getTx(id) {
-  const t = await db.one(`SELECT t.*, s.name ship_name, s.imo, s.flag, s.call_sign, s.port_of_registry, s.gross_tonnage, s.net_tonnage
+  const t = await db.one(`SELECT t.*, s.name ship_name, s.imo, s.flag, s.call_sign, s.port_of_registry
                           FROM transactions t JOIN ships s ON s.id = t.ship_id WHERE t.id = ?`, [id]);
   if (!t) throw new HttpError(404, 'Transaction not found');
   return t;
@@ -121,63 +121,14 @@ router.post('/sailing/:id/crew/copy', need('sailing', true), express.json(), wra
   res.json({ ok: true, added });
 }));
 
-// port entry document (crew list, IMO FAL form 5 layout) for Chinese or Russian ports
-const PORT_DOC = {
-  cn: {
-    title: '船员名单 CREW LIST', sub: 'IMO FAL Form 5',
-    head: [['船名 Name of ship', 'ship_name'], ['IMO编号 IMO number', 'imo'], ['呼号 Call sign', 'call_sign'], ['船旗国 Flag State', 'flag'],
-      ['航次 Voyage No.', 'sailing_no'], ['抵达港 Port of arrival', 'port'], ['抵达日期 Date of arrival', 'arrival'], ['上一港 Last port of call', 'last_port']],
-    cols: ['序号\nNo.', '姓名\nFamily name, given names', '职务\nRank', '国籍\nNationality', '出生日期\nDate of birth', '出生地\nPlace of birth', '护照号\nPassport No.', '海员证号\nSeaman\'s book No.'],
-    sign: '船长签字 Signature of Master: ____________________        日期 Date: ____________',
-  },
-  ru: {
-    title: 'СУДОВАЯ РОЛЬ / CREW LIST', sub: 'Форма ИМО ФАЛ 5 / IMO FAL Form 5',
-    head: [['Название судна / Name of ship', 'ship_name'], ['Номер ИМО / IMO number', 'imo'], ['Позывной / Call sign', 'call_sign'], ['Флаг / Flag State', 'flag'],
-      ['Номер рейса / Voyage No.', 'sailing_no'], ['Порт прибытия / Port of arrival', 'port'], ['Дата прибытия / Date of arrival', 'arrival'], ['Порт отхода / Last port of call', 'last_port']],
-    cols: ['№\nNo.', 'Фамилия, имя\nFamily name, given names', 'Должность\nRank', 'Гражданство\nNationality', 'Дата рождения\nDate of birth', 'Место рождения\nPlace of birth', 'Паспорт №\nPassport No.', 'Паспорт моряка №\nSeaman\'s book No.'],
-    sign: 'Подпись капитана / Signature of Master: ____________________        Дата / Date: ____________',
-  },
-};
-router.get('/sailing/:id/port-doc', need('sailing'), wrap(async (req, res) => {
-  const L = PORT_DOC[req.query.country];
-  if (!L) throw new HttpError(400, 'country must be cn or ru');
-  const t = await getTx(req.params.id);
-  const crew = await db.q(`SELECT e.name, e.nationality, e.birthday, e.birthplace, e.passport_no, e.seaman_book_no, COALESCE(r.name, e.job_role) rank_name
-                           FROM transaction_crew c JOIN employees e ON e.id = c.employee_id LEFT JOIN marine_roles r ON r.id = c.role_id
-                           WHERE c.transaction_id = ? ORDER BY COALESCE(r.sort_order, 999), c.sort_order, e.name`, [t.id]);
-  const vals = { ...t, port: req.query.port || t.destination || '', arrival: fd(req.query.arrival || t.end_date || ''), last_port: req.query.last_port || t.origin || '' };
-  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, PageOrientation, ShadingType } = docx;
-  const widths = [700, 3300, 1900, 1500, 1500, 2100, 2000, 2138];
-  const runs = (text, o = {}) => String(text ?? '').split('\n').map((s, i) => new TextRun({ text: s, break: i ? 1 : 0, size: o.size || 18, bold: o.bold }));
-  const cell = (text, w, o = {}) => new TableCell({ width: { size: w, type: WidthType.DXA }, margins: { top: 50, bottom: 50, left: 70, right: 70 },
-    shading: o.head ? { type: ShadingType.CLEAR, fill: 'E8EDF3', color: 'auto' } : undefined,
-    children: [new Paragraph({ alignment: o.center ? AlignmentType.CENTER : AlignmentType.LEFT, children: runs(text, o) })] });
-  const headRows = [];
-  for (let i = 0; i < L.head.length; i += 2) {
-    const a = L.head[i], b = L.head[i + 1];
-    headRows.push(new TableRow({ children: [cell(a[0], 3000, { head: true, bold: true }), cell(vals[a[1]], 4569), cell(b[0], 3000, { head: true, bold: true }), cell(vals[b[1]], 4569)] }));
-  }
-  const crewRows = [new TableRow({ tableHeader: true, children: L.cols.map((c, i) => cell(c, widths[i], { head: true, bold: true, center: true, size: 16 })) })];
-  crew.forEach((c, i) => crewRows.push(new TableRow({ children: [i + 1, c.name, c.rank_name, c.nationality, fd(c.birthday), c.birthplace, c.passport_no, c.seaman_book_no]
-    .map((v, j) => cell(v ?? '', widths[j], { center: j === 0 })) })));
-  const doc = new Document({
-    styles: { default: { document: { run: { font: 'Arial', size: 18 } } } },
-    sections: [{
-      properties: { page: { size: { width: 11906, height: 16838, orientation: PageOrientation.LANDSCAPE }, margin: { top: 850, bottom: 850, left: 850, right: 850 } } },
-      children: [
-        new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: L.title, bold: true, size: 32 })] }),
-        new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [new TextRun({ text: L.sub, size: 18, color: '555555' })] }),
-        new Table({ width: { size: 15138, type: WidthType.DXA }, columnWidths: [3000, 4569, 3000, 4569], rows: headRows }),
-        new Paragraph({ children: [] }),
-        new Table({ width: { size: 15138, type: WidthType.DXA }, columnWidths: widths, rows: crewRows }),
-        new Paragraph({ spacing: { before: 400 }, children: [new TextRun({ text: L.sign, size: 20 })] }),
-      ],
-    }],
-  });
-  const name = `crew_list_${req.query.country}_${t.ship_name}_${t.sailing_no}`.replace(/[^\w.-]+/g, '_');
-  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-  res.setHeader('Content-Disposition', `attachment; filename="${name}.docx"`);
-  res.end(await Packer.toBuffer(doc));
+// port-entry documents (China / Russia): defaults and missing data, then the docx / zip
+router.get('/sailing/:id/port-docs/info', need('sailing'), wrap(async (req, res) => res.json(await portdocs.info(req.params.id))));
+router.get('/sailing/:id/port-docs', need('sailing'), wrap(async (req, res) => {
+  const f = await portdocs.build(req.params.id, req.query);
+  const name = encodeURIComponent(f.filename);
+  res.setHeader('Content-Type', f.type);
+  res.setHeader('Content-Disposition', `attachment; filename="${name}"; filename*=UTF-8''${name}`);
+  res.end(f.buf);
 }));
 
 // ---------------------------------------------------------------- certificate photos as zip, grouped by certificate type

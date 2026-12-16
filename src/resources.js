@@ -1,6 +1,7 @@
 // Declarative table resources. One definition drives list/search, bulk save, xlsx and docx export.
-// Column types: str, int, num, date, datetime, bool, enum.  ref = lookup table for labels in exports.
+// Column types: str, text, int, num, date, datetime, bool, enum.  ref = lookup table for labels in exports.
 const R = {};
+const specs = require('./specs');
 const ref = (table, label = 'name') => ({ table, label });
 
 R.employees = {
@@ -38,19 +39,29 @@ R.employees = {
   },
 };
 
+// identity columns; the technical specification is JSON text in specs (see src/specs.js and spec_items)
 R.ships = {
   table: 'ships', module: 'certificates', title: 'Ships – technical specification', order: 't.sort_order, t.id',
-  required: ['name'], afterSave: 'syncShipLocations',
+  required: ['name'], afterSave: 'syncShipLocations', beforeSave: specs.beforeShipsSave,
   cols: {
     name: { t: 'str', h: 'Ship name', w: 16 }, imo: { t: 'str', h: 'IMO', w: 10 }, call_sign: { t: 'str', h: 'Call sign', w: 10 },
     mmsi: { t: 'str', h: 'MMSI', w: 11 }, flag: { t: 'str', h: 'Flag', w: 10 }, port_of_registry: { t: 'str', h: 'Port of registry', w: 14 },
-    ship_type: { t: 'str', h: 'Type', w: 14 }, class_society: { t: 'str', h: 'Class', w: 12 }, build_year: { t: 'int', h: 'Built', w: 7 },
-    builder: { t: 'str', h: 'Builder', w: 14 }, gross_tonnage: { t: 'num', h: 'GT', w: 9 }, net_tonnage: { t: 'num', h: 'NT', w: 9 },
-    dwt: { t: 'num', h: 'DWT', w: 9 }, loa: { t: 'num', h: 'LOA (m)', w: 8 }, breadth: { t: 'num', h: 'Breadth (m)', w: 8 },
-    depth: { t: 'num', h: 'Depth (m)', w: 8 }, draft: { t: 'num', h: 'Draft (m)', w: 8 }, cargo_capacity_m3: { t: 'num', h: 'Cargo cap. (m³)', w: 11 },
-    main_engine: { t: 'str', h: 'Main engine', w: 14 }, engine_power_kw: { t: 'num', h: 'Power (kW)', w: 9 }, speed_kn: { t: 'num', h: 'Speed (kn)', w: 8 },
-    owner: { t: 'str', h: 'Owner', w: 14 }, manager: { t: 'str', h: 'Manager', w: 14 }, sort_order: { t: 'int', h: 'Order', w: 6 },
-    note: { t: 'str', h: 'Note', w: 20 },
+    specs: { t: 'text', h: 'Specification', export: false },
+    sort_order: { t: 'int', h: 'Order', w: 6 }, note: { t: 'str', h: 'Note', w: 20 },
+  },
+  // exports show one column per specification item instead of the JSON text
+  async exportExtra(columns, rows, db) {
+    const items = await db.q('SELECT abbrev, name, unit, kind FROM spec_items ORDER BY sort_order, id');
+    const extra = items.map((it) => ({
+      key: `spec_${it.abbrev}`, h: `${it.name}${it.unit ? ` (${it.unit})` : ''}`, t: it.kind === 'number' ? 'num' : it.kind === 'date' ? 'date' : 'str', w: 12,
+    }));
+    const at = columns.findIndex((c) => c.key === 'sort_order');
+    const cols = [...columns.slice(0, at), ...extra, ...columns.slice(at)];
+    const out = rows.map((r) => {
+      const v = specs.parse(r.specs);
+      return { ...r, ...Object.fromEntries(items.map((it) => [`spec_${it.abbrev}`, v[it.abbrev] ?? null])) };
+    });
+    return { columns: cols, rows: out };
   },
 };
 
@@ -69,6 +80,15 @@ R.cert_types = {
   cols: { kind: { t: 'enum', values: ['ship', 'marine'], h: 'For', w: 8 }, name: { t: 'str', h: 'Certificate type', w: 32 },
     sort_order: { t: 'int', h: 'Showing order', w: 8 }, note: { t: 'str', h: 'Note', w: 24 } },
   filters: { kind: { op: 'eq', cols: ['t.kind'] } },
+};
+R.spec_items = {
+  table: 'spec_items', module: 'settings', title: 'Specification items', order: 't.sort_order, t.id', required: ['abbrev', 'name', 'kind'],
+  beforeSave: specs.beforeItemsSave,
+  cols: {
+    abbrev: { t: 'str', h: 'Abbreviation', w: 12, max: 30 }, name: { t: 'str', h: 'Name', w: 26 }, unit: { t: 'str', h: 'Unit', w: 8, max: 20 },
+    kind: { t: 'enum', values: ['text', 'number', 'date'], h: 'Type', w: 9 }, grp: { t: 'str', h: 'Group', w: 14, max: 60 },
+    sort_order: { t: 'int', h: 'Order', w: 7 }, note: { t: 'str', h: 'Note', w: 24 },
+  },
 };
 R.marine_roles = {
   table: 'marine_roles', module: 'sailing', title: 'Normal salary by marine role', order: 't.sort_order, t.id', required: ['name'],
@@ -231,6 +251,41 @@ R.calendar_events = {
     ship_id: { op: 'eq', cols: ['t.ship_id'] },
     kind: { op: 'eq', cols: ['t.kind'] },
     q: { op: 'like', cols: ['t.title', 't.location', 't.note'] },
+  },
+};
+
+R.goods_categories = {
+  table: 'goods_categories',
+  module: 'goods',
+  title: 'Goods categories',
+  order: 't.sort_order, t.name',
+  required: ['name'],
+  cols: {
+    name: { t: 'str', max: 100, h: 'Category', w: 22 },
+    sort_order: { t: 'int', h: 'Order', w: 7 },
+    note: { t: 'str', h: 'Note', w: 30 },
+  },
+  extraSelect: ['(SELECT COUNT(*) FROM goods g WHERE g.category_id = t.id) AS goods_count'],
+};
+
+R.goods = {
+  table: 'goods',
+  module: 'goods',
+  title: 'Goods',
+  order: 't.name, t.standard, t.id',
+  required: ['name'],
+  cols: {
+    category_id: { t: 'int', ref: ref('goods_categories'), h: 'Category', w: 18 },
+    name: { t: 'str', max: 150, h: 'Name', w: 24 },
+    standard: { t: 'str', max: 100, h: 'Standard', w: 14 },
+    unit: { t: 'str', max: 20, h: 'Unit', w: 7 },
+    price: { t: 'num', h: 'Price', w: 12, fmt: '#,##0.00##' },
+    note: { t: 'str', h: 'Note', w: 24 },
+  },
+  filters: {
+    category_id: { op: 'eq', cols: ['t.category_id'] },
+    uncategorised: { op: 'sql', sql: '(? = 1 AND t.category_id IS NULL)' },
+    q: { op: 'like', cols: ['t.name', 't.standard', 't.unit', 't.note'] },
   },
 };
 

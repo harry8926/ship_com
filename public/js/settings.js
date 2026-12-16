@@ -1,4 +1,4 @@
-// Settings: settlement & business modes, subject modes, ship / marine certificate types, departments, normal salary by marine role.
+// Settings: settlement & business modes, subject modes, ship / marine certificate types, ship specification items, departments, normal salary by marine role.
 /* global App, TablePanel, Grid */
 (async () => {
   await App.init('settings');
@@ -16,6 +16,14 @@
       tables: [{ resource: 'cert_types', title: 'Ship certificate types', columns: certCols, params: () => ({ kind: 'ship' }), newRow: () => ({ kind: 'ship' }) }] },
     { key: 'marinecert', title: 'Marine certificate types', icon: 'certificates', help: 'The showing order is the order of certificates in lists and of the folders in zip downloads.',
       tables: [{ resource: 'cert_types', title: 'Marine certificate types', columns: certCols, params: () => ({ kind: 'marine' }), newRow: () => ({ kind: 'marine' }) }] },
+    { key: 'spec', title: 'Specification items', icon: 'ship',
+      help: 'The items of the ship technical specification (Certificates). The abbreviation is the key of the stored values: letters, digits, _ and -, unique. '
+        + 'Renaming an abbreviation renames it in every ship; an item that still has values cannot be deleted. '
+        + 'GT, NT, DWT, LOA, B, SPEED, BUILT, TYPE, OWNER, NAME_CN and AIR_DRAFT are printed on the port-entry documents: their name and unit can change, not the abbreviation.',
+      tables: [{ resource: 'spec_items', title: 'Specification items', newRow: () => ({ kind: 'text' }),
+        columns: [{ key: 'abbrev', title: 'Abbreviation', width: 110 }, { key: 'name', title: 'Name', width: 220 }, { key: 'unit', title: 'Unit', width: 60 },
+          { key: 'kind', title: 'Type', type: 'select', options: [{ v: 'text', l: 'text' }, { v: 'number', l: 'number' }, { v: 'date', l: 'date' }], width: 100 },
+          { key: 'grp', title: 'Group', width: 120 }, { key: 'sort_order', title: 'Order', type: 'int', width: 55 }, { key: 'note', title: 'Note', width: 200 }] }] },
     { key: 'dept', title: 'Departments', icon: 'employees', help: 'Departments are the drop-down of the employee profile and the employee search. A department that is still used by an employee cannot be deleted.',
       tables: [{ resource: 'departments', title: 'Departments', columns: modeCols }] },
     { key: 'roles', title: 'Marine roles & salary', icon: 'dollar', module: 'sailing', help: 'The monthly salary is used when a marine is added to a sailing (daily salary = monthly / 30).',

@@ -16,6 +16,7 @@ const App = (() => {
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
     folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
     copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    goods: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
     calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
     mail: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>',
     send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
@@ -63,6 +64,7 @@ const App = (() => {
     ['calendar', '/calendar.html', 'Calendar', 'Overview', 'Schedule and events'],
     ['sailing', '/sailing.html', 'Sailing', 'Operations', 'Transactions, crew, profit'], ['ships', '/ships.html', 'Ship states', 'Operations', 'Positions on the map'],
     ['oil', '/oil.html', 'Oil', 'Operations', 'Oil consumption'], ['materials', '/materials.html', 'Materials', 'Operations', 'Buy, move, stock'],
+    ['goods', '/goods.html', 'Goods & categories', 'Operations', 'Classify goods'],
     ['employees', '/employees.html', 'Employees', 'People & documents', 'Profiles and photos'], ['certificates', '/certificates.html', 'Certificates', 'People & documents', 'Ship and marine'],
     ['fees', '/fees.html', 'Fees', 'Finance', 'Fees and balances'], ['tax', '/tax.html', 'Tax', 'Finance', 'Payments and plan'],
     ['settings', '/settings.html', 'Settings', 'Administration', 'Modes and types'], ['users', '/users.html', 'Users', 'Administration', 'Users and privileges'],
@@ -398,14 +400,57 @@ const App = (() => {
     const x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r);
     return (Math.atan2(y, x) / r + 360) % 360;
   };
-  function shipIcon(state, course) {
+  // ship markers on the maps: 'ship' (ship shape turned to the course), 'pin' (map pin), 'arrow' (direction arrow).
+  // The choice is kept per browser and used by every map (Ship states, Sailing, transaction track).
+  const MARKERS = { ship: 'Ship shape', pin: 'Map pin', arrow: 'Direction arrow' };
+  const markerStyle = (v) => {
+    if (v && MARKERS[v]) localStorage.setItem('map.marker', v);
+    const cur = localStorage.getItem('map.marker');
+    return MARKERS[cur] ? cur : 'ship';
+  };
+  // icon of a ship; returns the Leaflet icon and the tooltip offset that fits it
+  function shipIcon(state, course, style = markerStyle()) {
     const fill = cssVar('--' + (STATES[state] || [0, 's1'])[1]) || '#257de0';
-    return L.divIcon({ className: 'ship-mk', iconSize: [34, 34], iconAnchor: [17, 17],
-      html: `<svg width="34" height="34" viewBox="0 0 34 34" style="transform:rotate(${Number(course) || 0}deg)">
-        <path d="M17 2.5c3.6 3.6 5.4 8.3 5.4 13v11.8a3.2 3.2 0 0 1-3.2 3.2h-4.4a3.2 3.2 0 0 1-3.2-3.2V15.5c0-4.7 1.8-9.4 5.4-13z" fill="${fill}" stroke="#fff" stroke-width="1.8"/>
-        <line x1="17" y1="9" x2="17" y2="21" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>
-        <rect x="13.6" y="22.6" width="6.8" height="4.6" rx="1.2" fill="#fff" opacity=".95"/></svg>` });
+    const deg = Number(course) || 0;
+    const hasCourse = course !== null && course !== undefined && course !== '';
+    if (style === 'pin') {
+      // classic map pin: the point of the pin is the position
+      return {
+        offset: [12, -24],
+        icon: L.divIcon({ className: 'ship-mk pin', iconSize: [30, 40], iconAnchor: [15, 39],
+          html: `<svg width="30" height="40" viewBox="0 0 30 40">
+            <path d="M15 1.5C7.5 1.5 1.5 7.4 1.5 14.8c0 9.6 11.4 21.1 12.4 22.1a1.5 1.5 0 0 0 2.2 0c1-1 12.4-12.5 12.4-22.1C28.5 7.4 22.5 1.5 15 1.5z" fill="${fill}" stroke="#fff" stroke-width="1.8"/>
+            <circle cx="15" cy="14.5" r="5.2" fill="#fff"/></svg>` }),
+      };
+    }
+    if (style === 'arrow') {
+      // navigation arrow turned to the course; a dot when the course is not known
+      const html = hasCourse
+        ? `<svg width="30" height="30" viewBox="0 0 30 30" style="transform:rotate(${deg}deg)">
+            <path d="M15 2.5 25.5 26.5 15 20.8 4.5 26.5z" fill="${fill}" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>`
+        : `<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="8" fill="${fill}" stroke="#fff" stroke-width="2.5"/></svg>`;
+      return { offset: [12, 0], icon: L.divIcon({ className: 'ship-mk arrow', iconSize: [30, 30], iconAnchor: [15, 15], html }) };
+    }
+    return {
+      offset: [14, 0],
+      icon: L.divIcon({ className: 'ship-mk', iconSize: [34, 34], iconAnchor: [17, 17],
+        html: `<svg width="34" height="34" viewBox="0 0 34 34" style="transform:rotate(${deg}deg)">
+          <path d="M17 2.5c3.6 3.6 5.4 8.3 5.4 13v11.8a3.2 3.2 0 0 1-3.2 3.2h-4.4a3.2 3.2 0 0 1-3.2-3.2V15.5c0-4.7 1.8-9.4 5.4-13z" fill="${fill}" stroke="#fff" stroke-width="1.8"/>
+          <line x1="17" y1="9" x2="17" y2="21" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>
+          <rect x="13.6" y="22.6" width="6.8" height="4.6" rx="1.2" fill="#fff" opacity=".95"/></svg>` }),
+    };
   }
+
+  // a <select> for the marker style; onChange is called after the choice is stored
+  function markerSelect(onChange) {
+    const sel = document.createElement('select');
+    sel.title = 'How ships are shown on the map';
+    sel.innerHTML = Object.entries(MARKERS).map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+    sel.value = markerStyle();
+    sel.onchange = () => { markerStyle(sel.value); if (onChange) onChange(sel.value); };
+    return sel;
+  }
+
   // data: {states: latest per ship, tracks: [{ship_id, ship, tx, points}]}; returns the drawn positions for fitting
   function drawFleet(layer, data, o = {}) {
     layer.clearLayers();
@@ -433,10 +478,12 @@ const App = (() => {
       let course = s.course;
       if (course == null && tr && tr.points.length > 1) { const p = tr.points; course = bearing([p[p.length - 2].lat, p[p.length - 2].lon], [p[p.length - 1].lat, p[p.length - 1].lon]); }
       pts.push([s.lat, s.lon]);
-      const mk = L.marker([s.lat, s.lon], { icon: shipIcon(s.state, course), zIndexOffset: o.selected === s.ship_id ? 2000 : 1000 }).addTo(layer);
+      const ic = shipIcon(s.state, course, o.marker);
+      const mk = L.marker([s.lat, s.lon], { icon: ic.icon, zIndexOffset: o.selected === s.ship_id ? 2000 : 1000 }).addTo(layer);
       if (o.onClick) mk.on('click', () => o.onClick(s));
-      mk.bindTooltip(`<b>${esc(s.ship)}</b>${tr ? ' · ' + esc(tr.tx.sailing_no) : ''}<br><small>${esc((STATES[s.state] || [''])[0])}${s.port ? ' · ' + esc(s.port) : ''}</small>`,
-          { permanent: o.labels !== false, direction: 'right', offset: [14, 0], className: 'ship-label' + (o.selected === s.ship_id ? ' sel' : '') });
+      const head = course != null && course !== '' ? ` · ${Math.round(Number(course))}°` : '';
+      mk.bindTooltip(`<b>${esc(s.ship)}</b>${tr ? ' · ' + esc(tr.tx.sailing_no) : ''}<br><small>${esc((STATES[s.state] || [''])[0])}${s.port ? ' · ' + esc(s.port) : ''}${head}</small>`,
+          { permanent: o.labels !== false, direction: 'right', offset: ic.offset, className: 'ship-label' + (o.selected === s.ship_id ? ' sel' : '') });
     }
     return pts;
   }
@@ -568,5 +615,5 @@ const App = (() => {
     return map;
   }
 
-  return { api, toast, fail, init, can, lookups, opts, esc, fmt, fd, fdt, parseDate, dateFields, today, qs, download, dialog, confirm: confirmBox, tabs, NAV, icon, setTheme, setupMap, applyRegion, regionBounds, drawFleet, shipIcon, STATES, themeSwitch, bindThemes, get me() { return me; } };
+  return { api, toast, fail, init, can, lookups, opts, esc, fmt, fd, fdt, parseDate, dateFields, today, qs, download, dialog, confirm: confirmBox, tabs, NAV, icon, setTheme, setupMap, applyRegion, regionBounds, drawFleet, shipIcon, markerStyle, markerSelect, MARKERS, STATES, themeSwitch, bindThemes, get me() { return me; } };
 })();

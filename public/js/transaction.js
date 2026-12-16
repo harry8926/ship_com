@@ -1,4 +1,4 @@
-// One sailing transaction: goods & cash, crew & salary, budget, profit, port-entry document.
+// One sailing transaction: goods & cash, crew & salary, budget, profit, port-entry documents, track.
 /* global App, TablePanel, Grid */
 (async () => {
   await App.init('sailing');
@@ -13,7 +13,7 @@
     <h1 style="margin:0 12px">${E(t.ship_name)} · Sailing no. ${E(t.sailing_no)}</h1>
     <span class="muted">${t.year} · ${t.status} · ${App.fd(t.begin_date) || '?'} – ${App.fd(t.end_date) || '?'} · ${E(t.origin || '')} → ${E(t.destination || '')} ${t.cargo ? '· ' + E(t.cargo) : ''}</span></div>
     <div class="tabs" id="tabs"><button data-tab="items">Goods &amp; cash</button><button data-tab="crew">Crew &amp; salary</button>
-      <button data-tab="budget">Budget</button><button data-tab="profit">Profit</button><button data-tab="port">Enter-port document</button><button data-tab="track">Track</button></div>
+      <button data-tab="budget">Budget</button><button data-tab="profit">Profit</button><button data-tab="port">Port-entry documents</button><button data-tab="track">Track</button></div>
     <div id="tab-items"></div><div id="tab-crew"></div><div id="tab-budget"></div><div id="tab-profit"></div><div id="tab-port"></div><div id="tab-track"></div>`;
   const parent = () => id;
   const sel = (list, label) => App.opts(list, label);
@@ -23,7 +23,7 @@
     host: '#tab-items', resource: 'transaction_items', module: 'sailing', parentKey: 'transaction_id', parent,
     exportTitle: () => `Transaction ${t.ship_name} ${t.sailing_no}`,
     columns: [
-      { key: 'seq', title: 'No.', type: 'int', width: 45 }, { key: 'good_name', title: 'Name of good', width: 150 },
+      { key: 'seq', title: 'No.', type: 'int', width: 45 }, { key: 'good_name', title: 'Name of good', width: 150, suggest: Grid.goods({ name: 'good_name', standard: 'standard', unit: 'unit', price: 'price' }) },
       { key: 'item_date', title: 'Date', type: 'date' }, { key: 'unit', title: 'Unit', width: 55 }, { key: 'standard', title: 'Standard', width: 90 },
       { key: 'quantity', title: 'Quantity', type: 'number', decimals: 3, sum: true, width: 90 }, { key: 'price', title: 'Price', type: 'number', width: 90 },
       { key: 'cash', title: 'Cash', type: 'number', sum: true, width: 110 },
@@ -161,18 +161,179 @@
     pr.querySelector('#pref').onclick = () => profit().catch(App.fail);
   }
 
-  // ---------------- port document
+  // ---------------- port-entry documents (China / Russia), see src/portdocs.js and docs/port-entry-examples
   const po = document.getElementById('tab-port');
-  po.innerHTML = `<div class="card" style="max-width:640px"><h2 style="margin-top:0">Enter-port document (crew list, IMO FAL Form 5)</h2>
-    <div class="form" style="grid-template-columns:150px 1fr">
-      <label>Country of port</label><select id="pc"><option value="cn">China (中文 / English)</option><option value="ru">Russia (Русский / English)</option></select>
-      <label>Port of arrival</label><input id="pp" value="${E(t.destination || '')}">
-      <label>Date of arrival</label><input id="pa" type="date" value="${E(t.end_date || '')}">
-      <label>Last port of call</label><input id="pl" value="${E(t.origin || '')}"></div>
-    <p class="muted">The crew list is filled from “Crew &amp; salary” and from the employee profiles (nationality, birth date and place, passport and seaman's book numbers).</p>
-    <button class="pri" id="pdoc">${App.icon('file')}Make document (docx)</button></div>`;
-  po.querySelector('#pdoc').onclick = () => App.download(`/api/sailing/${id}/port-doc?` + App.qs({ country: po.querySelector('#pc').value, port: po.querySelector('#pp').value,
-    arrival: po.querySelector('#pa').value, last_port: po.querySelector('#pl').value }));
+  const PORT_KEY = `portdocs.${id}`;
+  const PORT_FIELDS = [
+    // [name, label, type, countries ('' = both)]
+    ['direction', 'Arrival / departure', 'direction', ''],
+    ['port', 'Port of arrival', 'text', ''],
+    ['eta', 'Arrival (ETA)', 'datetime-local', ''],
+    ['etd', 'Departure (ETD)', 'datetime-local', ''],
+    ['last_port', 'Last port of call', 'text', ''],
+    ['via', 'Ports passed', 'text', ''],
+    ['next_port', 'Next port of call', 'text', ''],
+    ['berth', 'Berth / anchorage', 'text', ''],
+    ['agent', "Ship's agent (name, phone)", 'text', ''],
+    ['master', 'Master', 'text', ''],
+    ['passengers', 'Passengers', 'number', ''],
+    ['cargo', 'Cargo description', 'text', ''],
+    ['registry_no', 'Registry certificate no.', 'text', ''],
+    ['registry_date', 'Registry certificate date', 'date', ''],
+    ['name_cn', 'Ship name in Chinese', 'text', 'cn'],
+    ['draft_fore', 'Arrival draft fore (m)', 'number', 'cn'],
+    ['draft_aft', 'Arrival draft aft (m)', 'number', 'cn'],
+    ['draft_out', 'Max. departure draft (m)', 'number', 'cn'],
+    ['air_draft', 'Max. height above water (m)', 'number', 'cn'],
+    ['dangerous', 'Cargo is dangerous goods', 'checkbox', 'cn'],
+    ['remarks', 'Remarks', 'text', ''],
+    ['sign_date', 'Date of signing', 'date', ''],
+  ];
+  const DOC_HINT = {
+    entry: () => 'MSA form',
+    gd: () => 'ship, voyage, attached documents',
+    cargo: (i) => `${i.cargo.length} cargo line(s) from goods “in”`,
+    stores: (i) => `${i.stores} item(s) in stock on board`,
+    effects: (i) => `${i.crew} crew`,
+    crew: (i) => `${i.crew} crew`,
+  };
+  let portInfo = null;
+
+  async function portTab() {
+    if (portInfo) return;
+    po.innerHTML = '<p class="muted">Loading…</p>';
+    portInfo = await App.api(`/api/sailing/${id}/port-docs/info`);
+    drawPort();
+  }
+
+  function portDefaults(i) {
+    const saved = JSON.parse(localStorage.getItem(PORT_KEY) || 'null');
+    if (saved) return saved;
+    return {
+      country: 'cn',
+      direction: 'arrival',
+      port: t.destination || '',
+      eta: t.end_date ? `${t.end_date}T08:00` : '',
+      etd: '',
+      last_port: t.origin || '',
+      agent: localStorage.getItem('portdocs.agent') || '',
+      master: i.master || '',
+      passengers: 0,
+      cargo: t.cargo || i.cargo.map((c) => c.name).join(', '),
+      dangerous: i.dangerous,
+      reference: false,
+    };
+  }
+
+  function drawPort() {
+    const i = portInfo;
+    const v = portDefaults(i);
+    v.sign_date = App.today();
+    const field = ([name, label, type, only]) => {
+      const val = v[name] ?? '';
+      let input;
+      if (type === 'direction') {
+        input = `<select name="direction"><option value="arrival">Arrival / 抵港 / Приход</option>
+          <option value="departure"${val === 'departure' ? ' selected' : ''}>Departure / 离港 / Отход</option></select>`;
+      } else if (type === 'checkbox') {
+        input = `<input type="checkbox" name="${name}"${val ? ' checked' : ''} style="justify-self:start">`;
+      } else {
+        const fromSpec = { name_cn: i.spec.NAME_CN, air_draft: i.spec.AIR_DRAFT }[name];
+        const ph = fromSpec !== undefined && fromSpec !== '' ? ` placeholder="${E(`${fromSpec} (from the specification)`)}"` : '';
+        input = `<input type="${type}" name="${name}" value="${E(val)}"${type === 'number' ? ' step="any" min="0"' : ''}${ph}>`;
+      }
+      return `<label data-only="${only}">${E(label)}</label><span data-only="${only}" style="display:contents">${input}</span>`;
+    };
+    po.innerHTML = `<div class="grid2" style="grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start">
+      <div class="card">
+        <div class="card-h"><h2>Port-entry documents</h2></div>
+        <div class="tabs" id="pcountry" style="margin-bottom:10px">
+          <button data-c="cn">China 中国</button><button data-c="ru">Russia Россия</button>
+        </div>
+        <form id="pform" class="form" style="grid-template-columns:190px 1fr" onsubmit="return false">
+          ${PORT_FIELDS.map(field).join('')}
+        </form>
+      </div>
+      <div>
+        <div class="card">
+          <h2 style="margin-top:0">Documents</h2>
+          <div id="pdocs"></div>
+          <div style="margin-top:10px">Format
+            <label style="margin-left:10px"><input type="radio" name="pfmt" value="docx"${v.format === 'xlsx' ? '' : ' checked'}> Word (.docx)</label>
+            <label style="margin-left:10px"><input type="radio" name="pfmt" value="xlsx"${v.format === 'xlsx' ? ' checked' : ''}> Excel (.xlsx)</label>
+          </div>
+          <label style="display:block;margin-top:10px">
+            <input type="checkbox" id="pref"${v.reference ? ' checked' : ''}> Add blank reference forms from <code>docs</code> (<span id="prefn"></span>)
+          </label>
+          <details style="margin:4px 0 0 22px"><summary class="muted">Files</summary><ul id="preflist" class="muted" style="margin:4px 0"></ul></details>
+          <p style="margin-top:14px"><button class="pri" id="pmake">${App.icon('download')}Make documents</button></p>
+          <p class="muted">Word: one .docx per document (several come as a .zip). Excel: one .xlsx with a sheet per document.
+            Reference forms are added to a .zip. Labels are bilingual
+            (Chinese + English or Russian + English) and follow the IMO FAL forms and the examples in <code>docs/port-entry-examples</code>.</p>
+        </div>
+        <div class="card" id="pwarn"${i.warnings.length ? '' : ' hidden'}>
+          <h2 style="margin-top:0">Check before sending</h2>
+          <ul style="margin:0;padding-left:18px">${i.warnings.map((w) => `<li>${E(w)}</li>`).join('')}</ul>
+          <p class="muted">Crew data comes from the <a href="/employees.html">Employees</a> page, ship data from <a href="/certificates.html#spec">Certificates → Ship technical specification</a>,
+            cargo from “Goods &amp; cash” (direction in) and stores from the stock on board (<a href="/materials.html">Materials</a>).</p>
+        </div>
+      </div>
+    </div>`;
+
+    const form = po.querySelector('#pform');
+    // ticked documents per country; the saved choice is used for the saved country
+    const chosen = { cn: null, ru: null };
+    if (v.docs && chosen[v.country] === null) chosen[v.country] = new Set(v.docs);
+    let country = v.country;
+
+    const setCountry = (c) => {
+      country = c;
+      po.querySelectorAll('#pcountry button').forEach((b) => b.classList.toggle('on', b.dataset.c === c));
+      form.querySelectorAll('[data-only]').forEach((el) => {
+        const show = el.dataset.only === '' || el.dataset.only === c;
+        el.style.display = show ? (el.tagName === 'SPAN' ? 'contents' : '') : 'none';
+      });
+      if (!chosen[c]) chosen[c] = new Set(i.docs[c].map((d) => d.key));
+      po.querySelector('#pdocs').innerHTML = i.docs[c].map((d) => `<label style="display:block;margin:3px 0">
+        <input type="checkbox" value="${d.key}"${chosen[c].has(d.key) ? ' checked' : ''}>
+        <b>${E(d.title)}</b> ${E(d.en)}${d.fal ? ` <span class="muted">(FAL ${d.fal})</span>` : ''}
+        <span class="muted">· ${E(DOC_HINT[d.key](i))}</span></label>`).join('');
+      po.querySelectorAll('#pdocs input').forEach((cb) => {
+        cb.onchange = () => (cb.checked ? chosen[c].add(cb.value) : chosen[c].delete(cb.value));
+      });
+      const refs = i.reference[c];
+      po.querySelector('#prefn').textContent = `${refs.length} file${refs.length === 1 ? '' : 's'}`;
+      po.querySelector('#preflist').innerHTML = refs.map((f) => `<li>${E(f)}</li>`).join('') || '<li>docs/port-entry-examples was not found</li>';
+    };
+    po.querySelectorAll('#pcountry button').forEach((b) => { b.onclick = () => setCountry(b.dataset.c); });
+    setCountry(country);
+
+    const collect = () => {
+      const o = { country };
+      PORT_FIELDS.forEach(([name, , type]) => {
+        const el = form.elements[name];
+        o[name] = type === 'checkbox' ? el.checked : el.value.trim();
+      });
+      o.docs = [...po.querySelectorAll('#pdocs input:checked')].map((c) => c.value);
+      o.reference = po.querySelector('#pref').checked;
+      o.format = po.querySelector('[name=pfmt]:checked').value;
+      return o;
+    };
+
+    po.querySelector('#pmake').onclick = () => {
+      const o = collect();
+      if (!o.docs.length && !o.reference) { App.toast('Select at least one document', 'err'); return; }
+      const { sign_date: _s, ...keep } = o;
+      localStorage.setItem(PORT_KEY, JSON.stringify(keep));
+      if (o.agent) localStorage.setItem('portdocs.agent', o.agent);
+      App.download(`/api/sailing/${id}/port-docs?` + App.qs({
+        ...o,
+        docs: o.docs.join(','),
+        dangerous: o.dangerous ? 1 : '',
+        reference: o.reference ? 1 : '',
+      }));
+    };
+  }
 
   // ---------------- track of this transaction on the map
   const tk = document.getElementById('tab-track');
@@ -204,5 +365,6 @@
     if (panels[name] && !loaded.has(name)) { loaded.add(name); panels[name].load(); }
     if (name === 'profit') profit().catch(App.fail);
     if (name === 'track') track().catch(App.fail);
+    if (name === 'port') portTab().catch(App.fail);
   });
 })().catch((e) => e.message !== 'no privilege' && App.fail(e));
