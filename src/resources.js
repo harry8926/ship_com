@@ -208,5 +208,31 @@ R.ship_states = {
   filters: { ship_id: { op: 'eq', cols: ['t.ship_id'] }, from: { op: 'gte', cols: ['DATE(t.state_time)'] }, to: { op: 'lte', cols: ['DATE(t.state_time)'] } },
 };
 
+R.calendar_events = {
+  table: 'calendar_events',
+  module: 'calendar',
+  title: 'Calendar',
+  order: 't.start_time, t.id',
+  required: ['title', 'start_time'],
+  cols: {
+    title: { t: 'str', max: 200, h: 'Title', w: 24 },
+    kind: { t: 'enum', values: ['meeting', 'sailing', 'maintenance', 'inspection', 'crew', 'holiday', 'other'], h: 'Kind', w: 12 },
+    start_time: { t: 'datetime', h: 'Start', w: 17 },
+    end_time: { t: 'datetime', h: 'End', w: 17 },
+    all_day: { t: 'bool', h: 'All day', w: 8 },
+    ship_id: { t: 'int', ref: ref('ships'), h: 'Ship', w: 12 },
+    location: { t: 'str', max: 200, h: 'Location', w: 16 },
+    note: { t: 'str', max: 1000, h: 'Note', w: 30 },
+  },
+  filters: {
+    // events that overlap the period [from, to]
+    from: { op: 'sql', sql: 'COALESCE(t.end_time, t.start_time) >= ?' },
+    to: { op: 'sql', sql: 't.start_time < DATE_ADD(?, INTERVAL 1 DAY)' },
+    ship_id: { op: 'eq', cols: ['t.ship_id'] },
+    kind: { op: 'eq', cols: ['t.kind'] },
+    q: { op: 'like', cols: ['t.title', 't.location', 't.note'] },
+  },
+};
+
 for (const [name, r] of Object.entries(R)) r.name = name;
 module.exports = R;

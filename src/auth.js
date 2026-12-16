@@ -7,6 +7,7 @@ const { verifyPassword, sign, unsign } = require('./auth-util');
 const MODULES = [
   ['dashboard', 'Dashboard'], ['employees', 'Employees'], ['sailing', 'Sailing'], ['certificates', 'Certificates'],
   ['fees', 'Fees'], ['tax', 'Tax'], ['materials', 'Materials'], ['oil', 'Oil consumption'], ['ships', 'Ship states'],
+  ['calendar', 'Calendar'],
   ['settings', 'Settings'], ['users', 'Users'],
 ];
 const COOKIE = 'sid';
@@ -27,7 +28,7 @@ function readCookie(req, name) {
 }
 
 async function loadUser(id) {
-  const u = await db.one('SELECT id, username, full_name, is_admin, active FROM users WHERE id = ?', [id]);
+  const u = await db.one('SELECT id, username, full_name, is_admin, active, photo FROM users WHERE id = ?', [id]);
   if (!u || !u.active) return null;
   const perms = {};
   if (u.is_admin) MODULES.forEach(([m]) => (perms[m] = { view: true, edit: true }));

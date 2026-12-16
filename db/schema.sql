@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
   is_admin TINYINT(1) NOT NULL DEFAULT 0,
   active TINYINT(1) NOT NULL DEFAULT 1,
   note VARCHAR(255),
+  photo VARCHAR(255),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -232,4 +233,20 @@ CREATE TABLE IF NOT EXISTS mail_attachments (
   message_id INT NOT NULL, file VARCHAR(255) NOT NULL, orig_name VARCHAR(255), size INT, mime VARCHAR(120),
   KEY (file),
   FOREIGN KEY (message_id) REFERENCES mail_messages(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------- calendar: schedule of meetings, inspections, crew changes ...
+CREATE TABLE IF NOT EXISTS calendar_events (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(200) NOT NULL,
+  kind ENUM('meeting', 'sailing', 'maintenance', 'inspection', 'crew', 'holiday', 'other') NOT NULL DEFAULT 'other',
+  start_time DATETIME NOT NULL,
+  end_time DATETIME NULL,
+  all_day TINYINT(1) NOT NULL DEFAULT 0,
+  ship_id INT NULL,
+  location VARCHAR(200),
+  note VARCHAR(1000),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  KEY (start_time),
+  FOREIGN KEY (ship_id) REFERENCES ships(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;

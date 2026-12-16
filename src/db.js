@@ -30,7 +30,7 @@ async function init() {
   await c.query(`CREATE DATABASE IF NOT EXISTS \`${cfg.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
   await c.end();
 
-  pool = mysql.createPool({ ...cfg, connectionLimit: 10, dateStrings: true, decimalNumbers: true, charset: 'utf8mb4' });
+  pool = mysql.createPool({ ...cfg, ssl: false, allowPublicKeyRetrieval: true, connectionLimit: 10, dateStrings: true, decimalNumbers: true, charset: 'utf8mb4' });
   await prepare();
   return pool;
 }
@@ -82,6 +82,15 @@ async function migrate() {
     // the departments typed so far become the list in Settings
     await q(`INSERT IGNORE INTO departments (name) SELECT DISTINCT TRIM(department) FROM employees WHERE department IS NOT NULL AND TRIM(department) <> ''`);
     await q('UPDATE employees e JOIN departments d ON d.name = TRIM(e.department) SET e.department_id = d.id WHERE e.department_id IS NULL');
+  }
+
+  // photo of a site user (Users page)
+  const userPhoto = await one(
+    `SELECT COUNT(*) n FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'photo'`,
+  );
+  if (!userPhoto.n) {
+    await q('ALTER TABLE users ADD COLUMN photo VARCHAR(255) NULL AFTER note');
   }
 }
 

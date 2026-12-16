@@ -95,10 +95,11 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
    - Internal mail between the site's users: Inbox, Starred, Sent and Trash, with search.
    - To and Cc, up to 10 attachments of 25 MB each (drag and drop), reply, reply all and forward. A ✓ shows who has read a message.
    - Attachments are only sent to the sender and the recipients. Mail is not sent to outside addresses.
+   - **Calendar**: the schedule (meetings, maintenance, inspections, crew changes, holidays) in a month view or a list. Click a day to add an event, click an event to edit or delete it. Events can belong to a ship; the ship drop-down filters them. Sailing transactions of the month are shown dashed (click to open). Needs the *Calendar* privilege.
 3. **Sailing**
-   - The ship buttons (with a state dot) select the ship for both tabs.
-   - **Transactions**: the transactions of a ship and year, and the profit chart; click a column to open that transaction.
-   - **Ship state**: the selected ship's state card, and a map and list with the **current position of all ships** and the tracks of their current transactions.
+   - The **Ship** drop-down (All ships, Ship 1, Ship 2, …; each with its last state) selects the ship for both tabs.
+   - **Transactions**: the transactions of the selected ship (or all ships) and year, and the profit chart; click a column to open that transaction. The **Ship** column sets or changes the ship of a transaction.
+   - **Ship state**: the selected ship's state card (not shown for All ships), and a map and list with the **current position of all ships** and the tracks of their current transactions.
    - A transaction opens into tabs:
      - *Goods & cash*: good, date, unit, standard, quantity, price, cash = quantity × price, in/out, settlement, business, subject.
      - *Crew & salary*.
@@ -137,6 +138,7 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
     - Settlement & business modes, subject modes, ship and marine certificate types, departments, and marine roles & salary.
 12. **Users** (administrators)
     - Users, active / admin, password reset, and view/edit privileges per module.
+    - A **photo** per user (select the user, then Upload photo; save a new user first). It also shows at the bottom of the menu.
     - **Backup** and **License** pages in the menu.
 13. **Backup** (administrators)
     - **Download backup** or **Save on server**: one zip with the database (every table, as SQL) and the uploaded files (photos, certificate images, mail attachments).
@@ -247,7 +249,8 @@ On the page, `TablePanel` (`public/js/grid.js`) shows such a resource as an edit
 | Dashboard | `/dashboard` (sections only for the modules the user may see), `/notify` (unread mail and certificate alarms for the desktop tray) |
 | Mail | `/mail`, `/mail/:id`, `/mail/counts`, `/mail/contacts`, `/mail/att/:id` |
 | Users & me | `/users`, `/me`, `/me/password`, `/prefs/:k` (theme, map view, map region) |
-| Photos | `/photo/:kind/:id` (employee photos) |
+| Photos | `/photo/:kind/:id` (`kind` = `employees` or `users`) |
+| Calendar | `/r/calendar_events` (generic table, filters `from`, `to`, `ship_id`, `kind`, `q`) |
 | License | `/license`, `/license/trial` |
 | Backup (administrators) | `/backup/download`, `/backup/save`, `/backup/list`, `/backup/status`, `/backup/file/:name` (download, `/info`, `/restore`, delete), `/backup/restore` (upload a zip) |
 
@@ -265,6 +268,7 @@ On the page, `TablePanel` (`public/js/grid.js`) shows such a resource as an edit
 | Supplies | `material_moves`, `oil_consumption` |
 | Positions | `ship_states` |
 | Mail | `mail_messages`, `mail_recipients`, `mail_attachments` |
+| Calendar | `calendar_events` |
 
 - **Money values:** quantities and cash are `DECIMAL`; prices are `DECIMAL(18,4)`.
 - **Dates:** stored as ISO (`yyyy-mm-dd`); only the screen and the exports use yyyy.m.d.

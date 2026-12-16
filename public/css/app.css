@@ -61,6 +61,11 @@ aside.side .foot { padding: 12px; border-top: 1px solid var(--side-line); }
 aside.side .me { display: flex; align-items: center; gap: 10px; padding: 6px; white-space: nowrap; overflow: hidden; }
 .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--acc2), var(--acc)); flex: none; }
 [data-theme="cobalt"] .avatar { color: #1a1a1a; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.user-photo { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.user-photo img, .user-photo .ph { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); background: var(--card2); flex: none; }
+.user-photo .ph { display: grid; place-items: center; font-size: 34px; font-weight: 700; color: var(--muted, #888); }
+.user-photo .acts { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 aside.side .me b { display: block; color: var(--side-head); font-size: 13px; }
 aside.side .me small { opacity: .75; }
 body.mini aside.side { width: 72px; }
@@ -446,3 +451,33 @@ table.bk td.acts > * { margin-left: 4px; }
 .bk-job .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--acc); animation: bkspin .8s linear infinite; }
 @keyframes bkspin { to { transform: rotate(360deg); } }
 a.btn.disabled { pointer-events: none; opacity: .5; }
+
+/* ---------------------------------------------------------------- calendar */
+.cal-bar h2 { margin: 0 8px; min-width: 170px; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+.cal .wd { padding: 8px; font-size: 12px; font-weight: 700; color: var(--muted); background: var(--card2); border-bottom: 1px solid var(--line); }
+.cal .day { min-height: 112px; padding: 4px 6px 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cal .day:nth-child(7n) { border-right: none; }
+.cal .day.out { background: var(--card2); color: var(--muted); }
+.cal .day.today .dn { background: var(--acc); color: var(--acc-text, #fff); border-radius: 50%; }
+.cal .day:hover { background: var(--acc-soft); }
+.cal .dn { font-size: 12px; font-weight: 600; width: 22px; height: 22px; display: grid; place-items: center; }
+.cal .more { font-size: 11px; color: var(--muted); padding-left: 4px; }
+.ev { font-size: 12px; line-height: 1.35; padding: 1px 6px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; color: #fff; background: #64748b; }
+.ev:hover { filter: brightness(1.1); }
+.ev.meeting { background: #2563eb; }
+.ev.sailing { background: #0891b2; }
+.ev.maintenance { background: #d97706; }
+.ev.inspection { background: #7c3aed; }
+.ev.crew { background: #059669; }
+.ev.holiday { background: #db2777; }
+.ev.tx { background: transparent; color: var(--text); border: 1px dashed #0891b2; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 12px; }
+.cal-legend .ev { display: inline-block; cursor: default; }
+.agenda .dhd { font-weight: 700; margin: 14px 0 6px; }
+.agenda .row { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.agenda .row:hover { background: var(--acc-soft); }
+.ev-form { display: grid; grid-template-columns: 110px 1fr 1fr; gap: 8px 10px; align-items: center; }
+.ev-form .full { grid-column: 2 / 4; }
+.ev-form textarea { min-height: 70px; resize: vertical; }
+@media (max-width: 760px) { .cal .day { min-height: 70px; } .cal .ev { font-size: 10px; padding: 0 3px; } }

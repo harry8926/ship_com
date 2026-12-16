@@ -16,6 +16,7 @@ const App = (() => {
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
     folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
     copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
     mail: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>',
     send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
     inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
@@ -59,6 +60,7 @@ const App = (() => {
   const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
   const NAV = [
     ['dashboard', '/', 'Dashboard', 'Overview', 'Overview of the fleet'], ['mail', '/mail.html', 'Mail', 'Overview', 'Messages between users'],
+    ['calendar', '/calendar.html', 'Calendar', 'Overview', 'Schedule and events'],
     ['sailing', '/sailing.html', 'Sailing', 'Operations', 'Transactions, crew, profit'], ['ships', '/ships.html', 'Ship states', 'Operations', 'Positions on the map'],
     ['oil', '/oil.html', 'Oil', 'Operations', 'Oil consumption'], ['materials', '/materials.html', 'Materials', 'Operations', 'Buy, move, stock'],
     ['employees', '/employees.html', 'Employees', 'People & documents', 'Profiles and photos'], ['certificates', '/certificates.html', 'Certificates', 'People & documents', 'Ship and marine'],
@@ -143,7 +145,7 @@ const App = (() => {
         const h = s !== sec ? `<div class="sec">${esc(s)}</div>` : ''; sec = s;
         return `${h}<a href="${url}" class="${m === page ? 'on' : ''}" title="${esc(t)}">${icon(m)}<span class="txt">${esc(t)}</span></a>`;
       }).join('')}</nav>
-      <div class="foot"><div class="me"><span class="avatar">${esc((me.full_name || me.username || '?').trim()[0].toUpperCase())}</span>
+      <div class="foot"><div class="me"><span class="avatar">${me.photo ? `<img src="/uploads/${esc(me.photo)}" alt="">` : esc((me.full_name || me.username || '?').trim()[0].toUpperCase())}</span>
         <div><b>${esc(me.full_name || me.username)}</b><small>${me.is_admin ? 'Administrator' : esc(me.username)}</small></div></div></div>`;
     const content = document.createElement('div');
     content.className = 'content';

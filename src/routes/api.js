@@ -80,8 +80,11 @@ router.get('/r/:name/export', needRes(false), wrap(async (req, res) => {
   await send(res, { title, info, columns, rows, filename: title });
 }));
 
-// ---------------------------------------------------------------- photos (employees, certificates)
-const PHOTO = { employees: 'employees' };
+// ---------------------------------------------------------------- photos (employees, users, certificates)
+// kind (= table and upload folder) -> module whose edit right is needed
+const PHOTO = { employees: 'employees', users: 'users' };
+// kinds that take images only (certificates also take PDF)
+const IMAGE_ONLY = ['employees', 'users'];
 const CERT_KEY = { ship_certs: 'ship_cert_id', marine_certs: 'marine_cert_id' };
 const upload = multer({
   storage: multer.diskStorage({
@@ -90,8 +93,9 @@ const upload = multer({
   }),
   limits: { fileSize: 15 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    const ok = /^image\/(jpeg|png|gif|webp|bmp)$/.test(file.mimetype) || (req.params.kind !== 'employees' && file.mimetype === 'application/pdf');
-    cb(ok ? null : new crud.HttpError(400, 'Only image files' + (req.params.kind !== 'employees' ? ' or PDF' : '') + ' can be uploaded'), ok);
+    const pdfOk = !IMAGE_ONLY.includes(req.params.kind);
+    const ok = /^image\/(jpeg|png|gif|webp|bmp)$/.test(file.mimetype) || (pdfOk && file.mimetype === 'application/pdf');
+    cb(ok ? null : new crud.HttpError(400, 'Only image files' + (pdfOk ? ' or PDF' : '') + ' can be uploaded'), ok);
   },
 });
 const photoAuth = (req, res, next) => (PHOTO[req.params.kind] ? need(PHOTO[req.params.kind], true)(req, res, next) : res.status(404).json({ error: 'unknown' }));
@@ -172,7 +176,7 @@ router.put('/prefs/:k', express.json(), wrap(async (req, res) => {
 
 // ---------------------------------------------------------------- users and privileges
 router.get('/users', need('users'), wrap(async (req, res) => {
-  const users = await db.q('SELECT id, username, full_name, is_admin, active, note, created_at FROM users ORDER BY username');
+  const users = await db.q('SELECT id, username, full_name, is_admin, active, note, photo, created_at FROM users ORDER BY username');
   const privs = await db.q('SELECT user_id, module, can_view, can_edit FROM privileges');
   users.forEach((u) => { u.privileges = privs.filter((p) => p.user_id === u.id); });
   res.json(users);
@@ -182,6 +186,10 @@ router.put('/users', need('users', true), express.json(), wrap(async (req, res) 
   const { rows = [], deleted = [] } = req.body;
   const del = deleted.map(Number).filter(Boolean);
   if (del.includes(req.user.id)) throw new crud.HttpError(400, 'You cannot delete your own user');
+  // photo files of deleted users are removed once the deletion is stored
+  const oldPhotos = del.length
+    ? (await db.q('SELECT photo FROM users WHERE id IN (?) AND photo IS NOT NULL', [del])).map((u) => u.photo)
+    : [];
   await db.tx(async (c) => {
     for (const id of del) await c.query('DELETE FROM users WHERE id = ?', [id]);
     for (const [i, u] of rows.entries()) {
@@ -217,6 +225,7 @@ router.put('/users', need('users', true), express.json(), wrap(async (req, res) 
     const [[{ n }]] = await c.query('SELECT COUNT(*) n FROM users WHERE is_admin = 1 AND active = 1');
     if (!n) throw new crud.HttpError(400, 'At least one active admin user must remain');
   }).catch((e) => { if (e.code === 'ER_DUP_ENTRY') throw new crud.HttpError(409, 'User name already exists'); throw e; });
+  oldPhotos.forEach((p) => fs.rm(path.join(UPLOAD_DIR, p), () => {}));
   res.json({ ok: true });
 }));
 
