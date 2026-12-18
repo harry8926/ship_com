@@ -1,7 +1,7 @@
 // Spreadsheet-like grid with keyboard navigation, plus TablePanel (toolbar + load/save/export for one resource).
 /* global App */
 class Grid {
-  // columns: [{key, title, type: text|number|int|date|datetime|select|check|readonly|image, width, options, decimals, sum, readOnly, render,
+  // columns: [{key, title, type: text|number|int|date|datetime|select|check|readonly|image, width, options, decimals, trimZeros, sum, readOnly, render,
   //            suggest}]
   // suggest (text cells): { search: async (text, row) => items, item: (it) => html, pick: (it, row) => ({ key: value, ... }) }
   //   shows a list under the cell while typing; ↓ ↑ choose, Enter or click fills the row, Esc closes. See Grid.goods().
@@ -105,18 +105,22 @@ class Grid {
     if (tr) { tr.classList.toggle('new', row._st === 'new'); tr.classList.toggle('dirty', row._st === 'dirty'); }
   }
 
-  // numbers are shown formatted (1,234.50) and edited raw (1234.5)
+  // Numbers are shown formatted (1 234.50) and edited raw (1234.5).
+  formatNumber(c, value, keepPrecision = false) {
+    const integer = c.type === 'int';
+    const decimals = integer ? 0 : c.decimals ?? 2;
+    return App.fmt(value, c.trimZeros ? 0 : decimals, {
+      maxDecimals: keepPrecision && !integer ? Math.max(decimals, 6) : decimals,
+      useGrouping: c.group !== false,
+    });
+  }
   numText(c, v) {
-    if (v === null || v === undefined || v === '') return '';
-    const n = Number(String(v).replace(/,/g, ''));
-    if (!Number.isFinite(n)) return String(v);
-    if (c.type === 'int') return n.toLocaleString('en-US', { maximumFractionDigits: 0 });
-    const d = c.decimals ?? 2;
-    return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: Math.max(d, 6) });
+    const raw = this.numRaw(v);
+    return this.formatNumber(c, raw, true) || raw;
   }
   numRaw(v) {
     if (v === null || v === undefined || v === '') return '';
-    const n = Number(String(v).replace(/,/g, ''));
+    const n = Number(String(v).replace(/[,\s]/g, ''));
     return Number.isFinite(n) ? String(n) : String(v);
   }
   inputValue(c, v) {
@@ -136,7 +140,7 @@ class Grid {
     }
     if (c.type === 'check') return v && Number(v) ? App.icon('check') : '';
     if (c.type === 'image') return v ? `<img class="thumb" src="/uploads/${App.esc(v)}" alt="" loading="lazy" onerror="this.classList.add('invisible')">` : '';
-    if (c.type === 'number') return App.fmt(v, c.decimals ?? 2);
+    if (c.type === 'number') return this.formatNumber(c, v);
     if (c.type === 'date') return App.esc(App.fd(v));
     if (c.type === 'datetime') return App.esc(App.fdt(v));
     return App.esc(v ?? '');
@@ -173,7 +177,7 @@ class Grid {
 
   sums() {
     const s = {};
-    this.columns.filter((c) => c.sum).forEach((c) => { s[c.key] = this.rows.reduce((a, r) => a + (Number(String(r[c.key] ?? '').replace(/,/g, '')) || 0), 0); });
+    this.columns.filter((c) => c.sum).forEach((c) => { s[c.key] = this.rows.reduce((a, r) => a + (Number(this.numRaw(r[c.key])) || 0), 0); });
     return s;
   }
 
@@ -181,7 +185,7 @@ class Grid {
     const foot = this.table.querySelector('tfoot');
     if (!this.columns.some((c) => c.sum)) { foot.innerHTML = this.rows.length ? '' : `<tr><td colspan="${this.columns.length + 1}" class="muted">No rows</td></tr>`; return; }
     const s = this.sums();
-    foot.innerHTML = `<tr><td class="rn">Σ</td>${this.columns.map((c, i) => `<td class="num">${c.sum ? App.fmt(s[c.key], c.type === 'int' ? 0 : c.decimals ?? 2)
+    foot.innerHTML = `<tr><td class="rn">Σ</td>${this.columns.map((c, i) => `<td class="num">${c.sum ? this.formatNumber(c, s[c.key])
       : i === 0 ? `<span class="muted">${this.rows.length} rows</span>` : ''}</td>`).join('')}</tr>`;
   }
 

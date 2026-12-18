@@ -1,10 +1,12 @@
 // Materials: buy, move between stores, out, consume (store → ship), stock, stores.
-/* global App, TablePanel, Grid, Charts */
+/* global App, Util, TablePanel, Grid, Charts */
 (async () => {
   await App.init('materials');
   let lk = await App.lookups();
   const E = App.esc, F = App.fmt;
+  const tableNumber = (value, maxDecimals = 2) => F(value, 0, { maxDecimals });
   const m = document.getElementById('main');
+  const { from: first, to: lastDay } = Util.monthRange();
   const KINDS = {
     buy: { title: 'Buy', from: false, to: 'Store / ship', seller: 'Seller', help: 'Bought material is added to the selected store or ship.' },
     move: { title: 'Move', from: 'From', to: 'To', seller: false, help: 'Material is moved from one store (or ship) to another.' },
@@ -13,33 +15,42 @@
   };
   m.innerHTML = `<h1>Materials</h1><div class="tabs" id="tabs">${Object.entries(KINDS).map(([k, v]) => `<button data-tab="${k}">${v.title}</button>`).join('')}
     <button data-tab="analysis">Analysis</button><button data-tab="stock">Stock</button><button data-tab="stores">Stores</button></div>
-    <div class="card bar" id="fb"><label>From <input type="date" data-f="from"></label><label>To <input type="date" data-f="to"></label>
+    <div class="card bar" id="fb"><label>From <input type="date" data-f="from" value="${first}"></label><label>To <input type="date" data-f="to" value="${lastDay}"></label>
       <label>Material <input data-f="material" size="12"></label><label>Store / ship <select data-f="loc_id" class="locsel"></select></label></div>
     ${Object.keys(KINDS).map((k) => `<div id="tab-${k}"></div>`).join('')}<div id="tab-analysis"></div><div id="tab-stock"></div><div id="tab-stores"></div>`;
   const fb = m.querySelector('#fb');
   const locOpts = () => lk.locations.map((l) => ({ v: l.id, l: (l.kind === 'ship' ? 'Ship · ' : 'Store · ') + l.name }));
-  const fillLoc = () => m.querySelectorAll('.locsel').forEach((s) => { const v = s.value; s.innerHTML = '<option value="">all</option>' + locOpts().map((o) => `<option value="${o.v}">${E(o.l)}</option>`).join(''); s.value = v; });
+  const locationOptions = () => '<option value="">All</option>' + locOpts().map((o) => `<option value="${o.v}">${E(o.l)}</option>`).join('');
+  const fillLoc = () => m.querySelectorAll('.locsel').forEach((s) => { const v = s.value; s.innerHTML = locationOptions(); s.value = v; });
   fillLoc();
   const fv = () => Object.fromEntries([...fb.querySelectorAll('[data-f]')].map((e) => [e.dataset.f, e.value]));
-  const r2 = (x) => Math.round(x * 100) / 100;
-  const num = (x) => Number(String(x ?? '').replace(/,/g, '')) || 0;
+  const { numberOrZero, roundTo } = Util;
+  const stockRows = (loc_id) => App.api('/api/materials/stock?' + App.qs({ loc_id }));
 
   const panels = {};
+  const addFromStock = Object.assign(document.createElement('button'), {
+    type: 'button',
+    innerHTML: `${App.icon('plus')}Add from stock`,
+    onclick: () => pickStock(panels.out.grid),
+  });
+  const canEdit = App.can('materials', true);
   for (const [kind, K] of Object.entries(KINDS)) {
     const host = document.getElementById('tab-' + kind);
     const ships = () => locOpts().filter((o) => lk.locations.find((l) => l.id === o.v).kind === 'ship');
     const stores = () => locOpts().filter((o) => lk.locations.find((l) => l.id === o.v).kind === 'store');
     const cols = [
       { key: 'move_date', title: 'Date', type: 'date' }, { key: 'material', title: 'Material name', width: 160, suggest: Grid.goods({ name: 'material', standard: 'standard', unit: 'unit', price: 'price' }) }, { key: 'standard', title: 'Standard', width: 100 },
-      { key: 'unit', title: 'Unit', width: 55 }, { key: 'quantity', title: 'Quantity', type: 'number', decimals: 3, sum: true, width: 90 },
-      { key: 'price', title: 'Price', type: 'number', width: 90 }, { key: 'cash', title: 'Cash', type: 'number', sum: true, width: 110 },
+      { key: 'unit', title: 'Unit', width: 55 }, { key: 'quantity', title: 'Quantity', type: 'number', decimals: 3, trimZeros: true, sum: true, width: 90 },
+      { key: 'price', title: 'Price', type: 'number', trimZeros: true, width: 90 }, { key: 'cash', title: 'Cash', type: 'number', trimZeros: true, sum: true, width: 110 },
     ];
     if (K.seller) cols.push({ key: 'seller', title: K.seller, width: 130 });
     if (K.from) cols.push({ key: 'from_loc_id', title: K.from, type: 'select', options: () => (kind === 'consume' ? stores() : locOpts()), width: 130 });
     if (K.to) cols.push({ key: 'to_loc_id', title: K.to, type: 'select', options: () => (kind === 'consume' ? ships() : locOpts()), width: 130 });
     cols.push({ key: 'note', title: 'Note', width: 180 });
     panels[kind] = new TablePanel({
-      host, resource: 'material_moves', module: 'materials', parentKey: 'kind', parent: () => kind, params: fv, columns: cols,
+      host, resource: 'material_moves', module: 'materials', canEdit,
+      parentKey: 'kind', parent: () => kind, params: fv, columns: cols,
+      extra: kind === 'out' && canEdit ? addFromStock : null,
       exportTitle: () => `Materials – ${K.title}`,
       newRow: () => {
         const rows = panels[kind].grid.rows, last = rows[rows.length - 1] || {};
@@ -47,9 +58,102 @@
         return { move_date: last.move_date || App.today(), unit: last.unit || null, seller: last.seller || null,
           from_loc_id: K.from ? last.from_loc_id ?? def : null, to_loc_id: K.to ? last.to_loc_id ?? (kind === 'move' || kind === 'consume' ? null : def) : null };
       },
-      onChange: (row, key) => { if (row && (key === 'quantity' || key === 'price')) panels[kind].grid.setValue(row, 'cash', r2(num(row.quantity) * num(row.price))); },
+      onChange: (row, key) => {
+        if (row && (key === 'quantity' || key === 'price')) {
+          panels[kind].grid.setValue(row, 'cash', roundTo(numberOrZero(row.quantity) * numberOrZero(row.price), 2));
+        }
+      },
     });
     const h = document.createElement('p'); h.className = 'muted'; h.textContent = K.help + ' Quantity × price = cash.'; host.appendChild(h);
+  }
+
+  function pickStock(grid) {
+    const body = document.createElement('div');
+    body.innerHTML = `
+      <form class="bar">
+        <label>Goods name <input type="search" name="material" size="18" autofocus></label>
+        <label>Store / ship <select name="location">${locationOptions()}</select></label>
+        <button type="submit" class="pri">${App.icon('search')}Search</button>
+      </form>
+      <p class="muted" role="status"><span data-stock-status></span> · <span data-stock-selection></span></p>
+      <div class="table-scroll">
+        <table class="simple" hidden>
+          <thead><tr><th>Select</th><th>Goods name</th><th>Standard</th><th>Store / ship</th><th class="num">Remaining</th><th>Unit</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>`;
+    const form = body.querySelector('form');
+    const name = form.elements.material;
+    const location = form.elements.location;
+    const searchButton = form.querySelector('button');
+    const status = body.querySelector('[data-stock-status]');
+    const selectionCount = body.querySelector('[data-stock-selection]');
+    const table = body.querySelector('table');
+    const tbody = table.tBodies[0];
+    const filters = fv();
+    name.value = filters.material;
+    location.value = filters.loc_id;
+    const selected = new Map();
+    const stockKey = (row) => JSON.stringify([row.loc_id, row.material, row.standard, row.unit]);
+    const dialog = App.dialog({ title: 'Add from remaining stock', body, width: '760px', buttons: [
+      { label: 'Cancel' },
+      { label: 'Confirm', cls: 'pri', onClick: () => {
+        if (!selected.size) return false;
+        const firstNewRow = grid.rows.length;
+        for (const stock of selected.values()) {
+          const row = grid.addRow(false);
+          grid.setValue(row, 'material', stock.material);
+          grid.setValue(row, 'standard', stock.standard);
+          grid.setValue(row, 'unit', stock.unit);
+          grid.setValue(row, 'from_loc_id', stock.loc_id);
+        }
+        requestAnimationFrame(() => grid.focusCell(firstNewRow, grid.columns.findIndex((column) => column.key === 'quantity')));
+      } },
+    ] });
+    const confirmButton = dialog.el.querySelector('.df .pri');
+    const updateSelection = () => {
+      selectionCount.textContent = `${selected.size} selected`;
+      confirmButton.disabled = selected.size === 0;
+    };
+    let matches = [];
+
+    async function search() {
+      if (searchButton.disabled) return;
+      const query = name.value.trim().toLowerCase();
+      searchButton.disabled = true;
+      table.hidden = true;
+      status.textContent = 'Loading stock…';
+      try {
+        const rows = await stockRows(location.value);
+        matches = rows.filter((row) => row.quantity > 0 && String(row.material ?? '').toLowerCase().includes(query));
+        tbody.innerHTML = matches.map((row, i) => `<tr>
+          <td><input type="checkbox" data-stock-index="${i}" aria-label="Select ${E(row.material)} from ${E(row.location)}"${selected.has(stockKey(row)) ? ' checked' : ''}></td>
+          <td>${E(row.material)}</td><td>${E(row.standard)}</td><td>${E(row.location)}</td>
+          <td class="num">${tableNumber(row.quantity, 3)}</td><td>${E(row.unit)}</td></tr>`).join('');
+        table.hidden = matches.length === 0;
+        status.textContent = matches.length ? `${matches.length} matching stock items` : 'No remaining stock matches your search.';
+      } catch (error) {
+        status.textContent = error.message || 'Could not load stock.';
+      } finally {
+        searchButton.disabled = false;
+      }
+    }
+
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      search();
+    };
+    tbody.onchange = (event) => {
+      const checkbox = event.target;
+      if (!checkbox.matches('input[data-stock-index]') || table.hidden) return;
+      const stock = matches[Number(checkbox.dataset.stockIndex)];
+      const key = stockKey(stock);
+      if (checkbox.checked) selected.set(key, stock);
+      else selected.delete(key);
+      updateSelection();
+    };
+    updateSelection();
+    search();
   }
 
   // stock
@@ -57,11 +161,11 @@
   st.innerHTML = `<div class="bar"><button id="sx">${App.icon('download')}xlsx</button><button id="sr" class="iconbtn" title="Reload">${App.icon('refresh')}</button></div><div id="sl"></div>`;
   async function stock() {
     const loc = fv().loc_id;
-    const rows = await App.api('/api/materials/stock?' + App.qs({ loc_id: loc }));
+    const rows = await stockRows(loc);
     let cur = null;
     st.querySelector('#sl').innerHTML = `<div class="card"><table class="simple"><tr><th>Store / ship</th><th>Material</th><th>Standard</th><th>Unit</th><th class="num">Remaining quantity</th></tr>
       ${rows.map((r) => { const first = r.location !== cur; cur = r.location; return `<tr><td>${first ? `<b class="material-location">${App.icon(r.kind === 'ship' ? 'ship' : 'store')}${E(r.location)}</b>` : ''}</td><td>${E(r.material || '')}</td>
-      <td>${E(r.standard || '')}</td><td>${E(r.unit || '')}</td><td class="num ${r.quantity < 0 ? 'neg' : ''}">${F(r.quantity, 3)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">No stock</td></tr>'}</table>
+      <td>${E(r.standard || '')}</td><td>${E(r.unit || '')}</td><td class="num ${r.quantity < 0 ? 'neg' : ''}">${tableNumber(r.quantity, 3)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">No stock</td></tr>'}</table>
       <p class="muted">Stock = bought + moved in − moved out − out − consumed. Negative stock means a missing purchase or move.</p></div>`;
   }
   st.querySelector('#sx').onclick = () => App.download('/api/materials/stock?' + App.qs({ loc_id: fv().loc_id, fmt: 'xlsx' }));
@@ -69,8 +173,7 @@
 
   // analysis: previous remain, in, out and current remain per material between two dates
   const an = document.getElementById('tab-analysis');
-  const d0 = new Date(); const first = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-01`;
-  an.innerHTML = `<div class="card bar"><label>Start date <input type="date" id="af" value="${first}"></label><label>End date <input type="date" id="at" value="${App.today()}"></label>
+  an.innerHTML = `<div class="card bar"><label>Start date <input type="date" id="af" value="${first}"></label><label>End date <input type="date" id="at" value="${lastDay}"></label>
     <label>Store / ship <select id="al" class="locsel"></select></label><label>Material <input id="aq" size="12" placeholder="filter"></label>
     <button class="pri" id="ago">${App.icon('chart')} Analyse</button><span class="sp"></span><button id="ax">${App.icon('download')} xlsx</button></div>
     <div id="ares"></div>
@@ -79,7 +182,7 @@
     Movements without a cash amount (moves, out, consume) are valued at the average purchase price of the material. Empty cell = 0.</p>`;
   fillLoc();
   const aq = () => ({ from: an.querySelector('#af').value, to: an.querySelector('#at').value, loc_id: an.querySelector('#al').value });
-  const blank = (v, d) => (Number(v) ? F(v, d) : '');
+  const blank = (v, d) => (Number(v) ? tableNumber(v, d) : '');
   const fmtX = (k) => {
     // days as yyyy.m.d, months as yyyy.m
     const [y, mo, da] = k.split('-').map(Number);

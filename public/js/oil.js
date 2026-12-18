@@ -1,5 +1,5 @@
 // Oil consumption log per ship: ROB, received, consumed, running hours, distance.
-/* global App, TablePanel */
+/* global App, Util, TablePanel */
 (async () => {
   await App.init('oil');
   const lk = await App.lookups();
@@ -20,8 +20,7 @@
   };
   fillTx();
   const fv = () => Object.fromEntries([...fb.querySelectorAll('[data-f]')].map((e) => [e.dataset.f, e.value]));
-  const num = (x) => Number(String(x ?? '').replace(/,/g, '')) || 0;
-  const r3 = (x) => Math.round(x * 1000) / 1000;
+  const { numberOrZero, roundTo } = Util;
   const p = new TablePanel({
     host: '#t', resource: 'oil_consumption', module: 'oil', params: fv, export: ['xlsx', 'docx'],
     columns: [
@@ -42,7 +41,10 @@
         oil_type: prev.oil_type || 'Diesel', rob_start: prev.rob_end ?? null };
     },
     onChange: (row, key) => {
-      if (row && ['rob_start', 'received', 'consumed'].includes(key)) p.grid.setValue(row, 'rob_end', r3(num(row.rob_start) + num(row.received) - num(row.consumed)));
+      if (row && ['rob_start', 'received', 'consumed'].includes(key)) {
+        const remaining = numberOrZero(row.rob_start) + numberOrZero(row.received) - numberOrZero(row.consumed);
+        p.grid.setValue(row, 'rob_end', roundTo(remaining, 3));
+      }
     },
   });
   fb.addEventListener('change', (e) => { if (e.target.dataset.f === 'ship_id') fillTx(); p.load(true); });

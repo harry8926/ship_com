@@ -1,6 +1,6 @@
 // Calendar: the schedule of the company and the fleet (meetings, maintenance, inspections, crew changes ...).
 // Month view and list view; sailing transactions of the period are shown as well (dashed, read-only).
-/* global App */
+/* global App, Util */
 (async () => {
   await App.init('calendar');
   const lk = await App.lookups();
@@ -23,8 +23,7 @@
   const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   // ------------------------------------------------------------ date helpers (local time, ISO strings)
-  const pad = (n) => String(n).padStart(2, '0');
-  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const { localDateISO: iso } = Util;
   const parse = (s) => new Date(String(s).replace(' ', 'T'));
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   const dateOf = (s) => String(s || '').slice(0, 10);

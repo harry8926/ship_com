@@ -12,7 +12,9 @@
   const storedShip = qp.get('ship') ?? localStorage.getItem('sailing.ship');
   let ship = storedShip === null ? 0 : Number(storedShip) || 0;
   if (ship && !lk.ships.some((s) => s.id === ship)) ship = 0;
-  let year = Number(qp.get('year') || localStorage.getItem('sailing.year') || new Date().getFullYear());
+  const currentYear = new Date().getFullYear();
+  const storedYear = Number(qp.get('year') || localStorage.getItem('sailing.year'));
+  let year = Number.isSafeInteger(storedYear) && storedYear > 0 ? storedYear : currentYear;
 
   const shipName = (id) => (lk.ships.find((s) => s.id === id) || {}).name || '';
   const shipLabel = () => (ship ? shipName(ship) : 'All ships');
@@ -27,11 +29,12 @@
 
     <div class="bar card" id="shipbar">
       <label><b>Ship</b> <select id="ship"></select></label>
-      <span class="sp"></span>
-      <span id="yearbox">
-        <label>Year <select id="year"></select></label>
-        <button id="newYear">${App.icon('plus')}Year</button>
-      </span>
+      <fieldset id="yearbox" aria-label="Transaction year" disabled>
+        <label for="year">Year</label>
+        <button type="button" class="iconbtn" id="previous-year" aria-label="Previous year" title="Previous year">${App.icon('minus')}</button>
+        <select id="year"></select>
+        <button type="button" class="iconbtn" id="next-year" aria-label="Next year" title="Next year">${App.icon('plus')}</button>
+      </fieldset>
     </div>
 
     <div id="tab-state" class="hidden">
@@ -95,7 +98,10 @@
 
   // ------------------------------------------------------------ ship combo and year
   const shipEl = m.querySelector('#ship');
+  const yearBox = m.querySelector('#yearbox');
   const yearEl = m.querySelector('#year');
+  const previousYear = m.querySelector('#previous-year');
+  const nextYear = m.querySelector('#next-year');
   let latest = [];
   let tracks = [];
 
@@ -114,13 +120,15 @@
   }
 
   async function years() {
-    const ys = new Set(await App.api('/api/sailing/years?' + App.qs({ ship_id: ship || '' })));
-    ys.add(new Date().getFullYear());
+    const saved = await App.api('/api/sailing/years?' + App.qs({ ship_id: ship || '' }));
+    const ys = new Set(saved.map(Number));
+    ys.add(currentYear);
     ys.add(year);
     yearEl.innerHTML = [...ys]
       .sort((a, b) => b - a)
       .map((y) => `<option${y === year ? ' selected' : ''}>${y}</option>`)
       .join('');
+    previousYear.disabled = year <= 1;
   }
 
   // ------------------------------------------------------------ ship state
@@ -337,7 +345,7 @@
     columns: [
       { key: 'ship_id', title: 'Ship', type: 'select', width: 120, options: lk.ships.map((s) => ({ v: s.id, l: s.name })) },
       { key: 'sailing_no', title: 'Sailing no.', width: 110 },
-      { key: 'year', title: 'Year', type: 'int', width: 60 },
+      { key: 'year', title: 'Year', type: 'int', width: 60, group: false },
       { key: 'status', title: 'Status', type: 'select', options: ['planned', 'sailing', 'finished'].map((v) => ({ v, l: v })) },
       { key: 'begin_date', title: 'Begin', type: 'date' },
       { key: 'end_date', title: 'End', type: 'date' },
@@ -406,19 +414,25 @@
 
   shipEl.onchange = () => selectShip(Number(shipEl.value)).then(panToShip);
 
-  yearEl.onchange = async () => {
-    if (p.grid.isDirty() && !(await App.confirm('Discard unsaved changes?'))) {
-      yearEl.value = year;
-      return;
+  async function selectYear(value) {
+    if (yearBox.disabled || value === year) return;
+    yearBox.disabled = true;
+    try {
+      if (p.grid.isDirty() && !(await App.confirm('Discard unsaved changes?'))) {
+        yearEl.value = year;
+        return;
+      }
+      year = value;
+      await reload();
+    } catch (error) {
+      App.fail(error);
+    } finally {
+      yearBox.disabled = false;
     }
-    year = Number(yearEl.value);
-    reload();
-  };
-
-  m.querySelector('#newYear').onclick = () => {
-    year = Math.max(...[...yearEl.options].map((o) => Number(o.value))) + 1;
-    reload();
-  };
+  }
+  yearEl.onchange = () => selectYear(Number(yearEl.value));
+  previousYear.onclick = () => selectYear(year - 1);
+  nextYear.onclick = () => selectYear(year + 1);
 
   loadStates();
   setInterval(() => {
@@ -442,7 +456,7 @@
   App.tabs(m.querySelector('#tabs'), (t) => {
     Grid.active = t === 'sal' ? sal : p;
     m.querySelector('#shipbar').classList.toggle('hidden', t === 'sal');
-    m.querySelector('#yearbox').classList.toggle('hidden', t !== 'tx');
+    yearBox.classList.toggle('hidden', t !== 'tx');
     if (t === 'sal' && !sal.loaded) {
       sal.loaded = true;
       sal.load();
@@ -451,5 +465,6 @@
     if (t === 'state') showFleet(false);
   });
 
-  reload();
+  await reload();
+  yearBox.disabled = false;
 })().catch((e) => e.message !== 'no privilege' && App.fail(e));

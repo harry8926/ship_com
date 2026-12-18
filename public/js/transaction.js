@@ -1,5 +1,5 @@
 // One sailing transaction: goods & cash, crew & salary, budget, profit, port-entry documents, track.
-/* global App, TablePanel, Grid */
+/* global App, Util, TablePanel, Grid */
 (async () => {
   await App.init('sailing');
   const id = Number(new URLSearchParams(location.search).get('id'));
@@ -7,8 +7,7 @@
   if (!id) { m.innerHTML = '<div class="card">No transaction selected. <a href="/sailing.html">Go to sailing</a></div>'; return; }
   const [lk, t] = await Promise.all([App.lookups(), App.api('/api/sailing/' + id)]);
   const E = App.esc, F = App.fmt;
-  const r2 = (x) => Math.round(x * 100) / 100;
-  const num = (x) => Number(String(x ?? '').replace(/,/g, '')) || 0;
+  const { numberOrZero, roundTo } = Util;
   m.innerHTML = `<div class="bar"><a href="/sailing.html?ship=${t.ship_id}&year=${t.year}">← Sailing</a>
     <h1 class="transaction-title">${E(t.ship_name)} · Sailing no. ${E(t.sailing_no)}</h1>
     <span class="muted">${t.year} · ${t.status} · ${App.fd(t.begin_date) || '?'} – ${App.fd(t.end_date) || '?'} · ${E(t.origin || '')} → ${E(t.destination || '')} ${t.cargo ? '· ' + E(t.cargo) : ''}</span></div>
@@ -39,7 +38,9 @@
         unit: last.unit || 't', direction: last.direction || 'in', settlement_id: last.settlement_id ?? null, business_id: last.business_id ?? null, subject_id: last.subject_id ?? null };
     },
     onChange: (row, key) => {
-      if (row && (key === 'quantity' || key === 'price')) items.grid.setValue(row, 'cash', r2(num(row.quantity) * num(row.price)));
+      if (row && (key === 'quantity' || key === 'price')) {
+        items.grid.setValue(row, 'cash', roundTo(numberOrZero(row.quantity) * numberOrZero(row.price), 2));
+      }
       inOut();
     },
     onLoad: () => inOut(),
@@ -49,7 +50,7 @@
   document.getElementById('tab-items').appendChild(io);
   function inOut() {
     let i = 0, o = 0;
-    items.grid.rows.forEach((r) => { if (r.direction === 'out') o += num(r.cash); else if (r.direction === 'in') i += num(r.cash); });
+    items.grid.rows.forEach((r) => { if (r.direction === 'out') o += numberOrZero(r.cash); else if (r.direction === 'in') i += numberOrZero(r.cash); });
     io.innerHTML = `Cash in: <b class="pos">${F(i)}</b> &nbsp; Cash out: <b class="neg">${F(o)}</b> &nbsp; Net: <b>${F(i - o)}</b> &nbsp;·&nbsp; Quantity × price = cash is calculated automatically. Tab / Enter → next cell; after the last cell a new row is added.`;
   }
 
@@ -82,7 +83,8 @@
       if (key === 'role_id') g.setValue(row, 'monthly_salary', roleSalary(row.role_id));
       if (key === 'begin_date' || key === 'end_date') g.setValue(row, 'days', days(row.begin_date, row.end_date));
       if (['employee_id', 'role_id', 'begin_date', 'end_date', 'days', 'monthly_salary', 'bonus', 'deduction'].includes(key)) {
-        g.setValue(row, 'amount', r2(num(row.monthly_salary) / 30 * num(row.days) + num(row.bonus) - num(row.deduction)));
+        const amount = numberOrZero(row.monthly_salary) / 30 * numberOrZero(row.days) + numberOrZero(row.bonus) - numberOrZero(row.deduction);
+        g.setValue(row, 'amount', roundTo(amount, 2));
       }
     },
   });

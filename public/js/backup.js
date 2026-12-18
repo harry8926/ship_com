@@ -46,9 +46,9 @@
         const i = await App.api(url + '/info');
         const t = Object.entries(i.tables || {});
         App.dialog({ title: name, body: `<p>Made ${E(App.fdt(i.created))} by Ship DevOps ${E(i.version || '')} · database <code>${E(i.database || '')}</code></p>
-          <p>${t.length} tables, ${t.reduce((a, [, n]) => a + n, 0).toLocaleString()} rows · ${i.files.toLocaleString()} uploaded files (${size(i.bytes)})</p>
+          <p>${t.length} tables, ${App.fmt(t.reduce((a, [, n]) => a + n, 0), 0)} rows · ${App.fmt(i.files, 0)} uploaded files (${size(i.bytes)})</p>
           <div class="backup-table-preview bk-tbl"><table class="bk"><thead><tr><th>Table</th><th class="r">Rows</th></tr></thead><tbody>
-          ${t.map(([k, n]) => `<tr><td class="mono">${E(k)}</td><td class="r">${n.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>`, buttons: [{ label: 'Close', cls: 'pri' }] });
+          ${t.map(([k, n]) => `<tr><td class="mono">${E(k)}</td><td class="r">${App.fmt(n, 0)}</td></tr>`).join('')}</tbody></table></div>`, buttons: [{ label: 'Close', cls: 'pri' }] });
       } else if (b.dataset.a === 'restore') {
         const safety = m.querySelector('#safety').checked;
         if (!(await App.confirm(`Restore ${name}?\n\nThe database and every uploaded file are replaced with this backup's.${safety ? ' A backup of the current data is saved first.' : ' The current data is NOT saved first.'}`))) return;

@@ -1,6 +1,10 @@
 // Shared page framework: API calls, navigation, lookups, dialogs, shortcuts, downloads.
-/* global Grid */
+/* global Grid, Util */
 const App = (() => {
+  const {
+    escapeHtml: esc, formatNumber: fmt, formatDate: fd, formatDateTime: fdt,
+    parseDate, parseDateTime, today, queryString: qs,
+  } = Util;
   const icon = (name, cls = '') => {
     const id = { sailing: 'ship', ships: 'map' }[name] || name;
     return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/svg/icons.svg#${esc(id)}"/></svg>`;
@@ -148,42 +152,6 @@ const App = (() => {
   // option list helpers for select cells: [{v, l}]
   const opts = (list, label = 'name') => (list || []).map((x) => ({ v: x.id, l: x[label] }));
 
-  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-  function fmt(n, d = 2) { if (n === null || n === undefined || n === '') return ''; const x = Number(n); return Number.isFinite(x) ? x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : ''; }
-  // ---------------------------------------------------------------- dates are shown and typed as yyyy.m.d (2026.12.6), stored as yyyy-mm-dd
-  const pad = (n) => String(n).padStart(2, '0');
-  function fd(v) {
-    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(v ?? ''));
-    return m ? `${m[1]}.${Number(m[2])}.${Number(m[3])}` : (v ?? '');
-  }
-  function fdt(v) {
-    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})/.exec(String(v ?? ''));
-    return m ? `${m[1]}.${Number(m[2])}.${Number(m[3])} ${pad(m[4])}:${m[5]}` : fd(v);
-  }
-  // typed text → 'yyyy-mm-dd' ('' when empty, null when not a date). Accepts 2026.12.6, 2026-12-06, 2026/12/6, 20261206, 12.6 (this year)
-  function parseDate(t) {
-    t = String(t ?? '').trim();
-    if (!t) return '';
-    let m = /^(\d{4})[.\-/ ](\d{1,2})[.\-/ ](\d{1,2})\.?$/.exec(t) || /^(\d{4})(\d{2})(\d{2})$/.exec(t);
-    if (!m && (m = /^(\d{1,2})[.\-/](\d{1,2})\.?$/.exec(t))) m = [t, new Date().getFullYear(), m[1], m[2]];
-    if (!m) return null;
-    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
-    const x = new Date(Date.UTC(y, mo - 1, d));
-    if (y < 1900 || y > 2200 || x.getUTCMonth() !== mo - 1 || x.getUTCDate() !== d) return null;
-    return `${y}-${pad(mo)}-${pad(d)}`;
-  }
-  // 'yyyy.m.d HH:mm' → 'yyyy-mm-ddTHH:mm' (time optional, 00:00)
-  function parseDateTime(t) {
-    t = String(t ?? '').trim();
-    if (!t) return '';
-    const m = /^(.+?)(?:[ T]+(\d{1,2}):(\d{2}))?$/.exec(t);
-    const d = m && parseDate(m[1]);
-    if (!d) return null;
-    const h = Number(m[2] || 0), mi = Number(m[3] || 0);
-    if (h > 23 || mi > 59) return null;
-    return `${d}T${pad(h)}:${pad(mi)}`;
-  }
-
   // Every <input type="date|datetime-local"> on a page becomes a text field in this format. Its .value still reads and
   // writes ISO (yyyy-mm-dd / yyyy-mm-ddTHH:mm), so page code is unchanged. Click the calendar at the right, or Alt+↓, for a picker.
   const VALUE = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
@@ -244,9 +212,6 @@ const App = (() => {
     const start = () => { dateFields(document.body); new MutationObserver((ms) => ms.forEach((mu) => mu.addedNodes.forEach((n) => n.nodeType === 1 && dateFields(n)))).observe(document.body, { childList: true, subtree: true }); };
     if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
   }
-
-  const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== '' && v !== null && v !== undefined)).toString();
 
   // download through fetch so that server errors are shown instead of navigating away
   async function download(url) {
@@ -514,7 +479,7 @@ const App = (() => {
       loadGeo().then((g) => {
         made = true;
         g.ports.forEach(([lon, lat, name]) => L.circleMarker([lat, lon], { radius: 3, weight: 1, color: '#fff', fillColor: '#5b6b82', fillOpacity: 1, interactive: false })
-          .bindTooltip(esc(name), { permanent: true, direction: 'top', offset: [0, -3], className: 'port-lbl' }).addTo(group));
+          .bindTooltip(esc(name), { permanent: true, direction: 'top', offset: [0, -3], opacity: 1, className: 'port-lbl' }).addTo(group));
         update();
       }).catch(() => {});
     });
