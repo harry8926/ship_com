@@ -92,9 +92,9 @@ function router(optionalUser) {
 }
 
 // pages go to the licence page, the API answers 402, until a key is entered or Free mode runs
-const OPEN = new Set(['/license.html', '/js/license.js', '/js/theme.js', '/favicon.svg']);
+const OPEN = new Set(['/license.html', '/js/license.js', '/js/theme.js']);
 function gate(req, res, next) {
-  if (state.ok || OPEN.has(req.path) || req.path.startsWith('/css/')) return next();
+  if (state.ok || OPEN.has(req.path)) return next();
   if (req.path.startsWith('/api/')) return res.status(402).json({ error: 'No valid license: ' + state.error, license: true });
   return res.redirect('/license.html');
 }

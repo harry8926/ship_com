@@ -13,8 +13,6 @@ Both services start with Windows. The control panel starts with Windows too (hid
 ## Build Setup.exe on Windows
 
 ```bat
-set "ELECTRON_CACHE=%CD%\dist\.cache\electron"
-set "ELECTRON_BUILDER_CACHE=%CD%\dist\.cache\electron-builder"
 npm run deps:install
 cd installer\server-manager
 npm run dist:win          rem Free mode offered on the license page
@@ -30,6 +28,8 @@ npm run bundle -- --offline
 npm run pack:win
 ```
 
+The build commands use `dist/.cache/electron` and `dist/.cache/electron-builder` automatically. For a Windows build with Electron 22.3.27, place `electron-v22.3.27-win32-ia32.zip` and `electron-v22.3.27-win32-x64.zip` directly in the Electron cache directory. Each build reuses the archive for its target architecture. A missing archive is downloaded into the cache. Set `ELECTRON_CACHE` or `ELECTRON_BUILDER_CACHE` to use different directories.
+
 Both EXEs are written to `installer\server-manager\dist`. The client and keygen also build separate x86 (`ia32`) and x64 EXEs with `npm run dist:win` and share the Electron and packaging caches.
 
 ### Prepare a fresh Windows checkout offline
@@ -37,8 +37,6 @@ Both EXEs are written to `installer\server-manager\dist`. The client and keygen 
 Use the local `dist/.cache` from a completed build. On a fresh checkout, copy that cache from a build machine or extract an offline developer ZIP at the repository root. Use your existing Node.js installation or unpack the Node.js 18.20.8 ZIP for your Windows architecture from `dist\.cache` and add its directory to `PATH`. From the repository root in Command Prompt:
 
 ```bat
-set "ELECTRON_CACHE=%CD%\dist\.cache\electron"
-set "ELECTRON_BUILDER_CACHE=%CD%\dist\.cache\electron-builder"
 npm run deps:install -- --offline
 npm run bundle --prefix installer/server-manager -- --offline
 npm run pack:win --prefix installer/server-manager

@@ -60,7 +60,7 @@
     const rows = await App.api('/api/materials/stock?' + App.qs({ loc_id: loc }));
     let cur = null;
     st.querySelector('#sl').innerHTML = `<div class="card"><table class="simple"><tr><th>Store / ship</th><th>Material</th><th>Standard</th><th>Unit</th><th class="num">Remaining quantity</th></tr>
-      ${rows.map((r) => { const first = r.location !== cur; cur = r.location; return `<tr><td>${first ? `<b style="display:inline-flex;gap:6px;align-items:center">${App.icon(r.kind === 'ship' ? 'ship' : 'store')}${E(r.location)}</b>` : ''}</td><td>${E(r.material || '')}</td>
+      ${rows.map((r) => { const first = r.location !== cur; cur = r.location; return `<tr><td>${first ? `<b class="material-location">${App.icon(r.kind === 'ship' ? 'ship' : 'store')}${E(r.location)}</b>` : ''}</td><td>${E(r.material || '')}</td>
       <td>${E(r.standard || '')}</td><td>${E(r.unit || '')}</td><td class="num ${r.quantity < 0 ? 'neg' : ''}">${F(r.quantity, 3)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">No stock</td></tr>'}</table>
       <p class="muted">Stock = bought + moved in − moved out − out − consumed. Negative stock means a missing purchase or move.</p></div>`;
   }
@@ -106,15 +106,15 @@
     const tot = (k) => list.reduce((a, r) => a + (Number(r[k]) || 0), 0);
     const pair = (r, k) => `<td><div class="ro num">${blank(r[k + '_qty'], 3)}</div></td><td><div class="ro num">${blank(r[k + '_cash'])}</div></td>`;
     const card = (ic, c, l, v, sub) => `<div class="kpi-card"><span class="ic ${c}">${App.icon(ic)}</span><div><div class="lbl">${l}</div><div class="val">${v}</div><div class="sub">${sub}</div></div></div>`;
-    an.querySelector('#ares').innerHTML = `<div class="kpis" style="margin-top:12px">
+    an.querySelector('#ares').innerHTML = `<div class="material-kpis kpis">
         ${card('materials', 'c1', 'Previous remain', F(tot('prev_cash')), `${list.length} materials`)}
         ${card('download', 'c2', 'In', F(tot('in_cash')), `${list.filter((r) => r.in_qty).length} materials came in`)}
         ${card('upload', 'c3', 'Out', F(tot('out_cash')), `${list.filter((r) => r.out_qty).length} materials went out`)}
         ${card('store', 'c5', 'Current remain', F(tot('remain_cash')), `at ${E(d.to)}`)}</div>
-      <div class="dash" style="margin-bottom:16px">
+      <div class="material-charts dash">
         <div class="card"><div class="card-h"><h2>Top 10 consumed materials</h2><span class="sp"></span><span class="muted">by ${d.topBy === 'cash' ? 'cash' : 'quantity'}</span></div><div id="topc"></div></div>
         <div class="card"><div class="card-h"><h2>Consumption cash by ship</h2><span class="sp"></span><span class="muted">per ${d.byShip.unit}</span></div><div id="shipc"></div>
-          ${d.byShip.series.length ? `<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Show as table</summary><div style="overflow:auto"><table class="simple"><tr><th>${d.byShip.unit === 'day' ? 'Day' : 'Month'}</th>${d.byShip.series.map((x) => `<th class="num">${E(x.ship)}</th>`).join('')}</tr>
+          ${d.byShip.series.length ? `<details class="chart-details"><summary class="clickable muted">Show as table</summary><div class="table-scroll"><table class="simple"><tr><th>${d.byShip.unit === 'day' ? 'Day' : 'Month'}</th>${d.byShip.series.map((x) => `<th class="num">${E(x.ship)}</th>`).join('')}</tr>
           ${d.byShip.buckets.map((b, i) => `<tr><td>${E(fmtX(b))}</td>${d.byShip.series.map((x) => `<td class="num">${blank(x.values[i])}</td>`).join('')}</tr>`).join('')}</table></div></details>` : ''}</div></div>
       <div class="gwrap"><table class="g an"><thead>
         <tr><th rowspan="2">Material</th><th rowspan="2">Standard</th><th rowspan="2">Unit</th>

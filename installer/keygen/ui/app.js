@@ -43,7 +43,7 @@ $('tabs').addEventListener('click', (e) => {
 // issue
 const sync = () => {
   const server = f.product.value === 'server';
-  $('usersFld').style.visibility = server ? 'visible' : 'hidden';
+  $('usersFld').classList.toggle('invisible', !server);
   f.machine.disabled = f.any.checked;
   f.expires.disabled = f.never.checked;
 };

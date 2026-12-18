@@ -66,7 +66,7 @@ function readBody(req, limit = 64 * 1024) {
 }
 
 // ------------------------------------------------------------------ pages
-const LOGIN = (msg) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Ship DevOps Keygen</title><link rel="stylesheet" href="style.css"></head>
+const LOGIN = (msg) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Ship DevOps Keygen</title><link rel="stylesheet" href="assets/style.css"></head>
 <body><main><form class="card" method="post" action="/login" id="login">
 <h3>Ship DevOps Keygen</h3><p class="muted">Enter the access token that the keygen printed when it started.</p>
 <label class="fld">Access token<input name="token" type="password" autofocus autocomplete="off" class="mono"></label>
@@ -78,7 +78,12 @@ function page(res) {
     .replace("img-src 'self' data:\">", "img-src 'self' data:; connect-src 'self'\">");
   send(res, 200, html, 'text/html; charset=utf-8');
 }
-const STATIC = { '/style.css': ['style.css', 'text/css; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/web-bridge.js': ['web-bridge.js', 'text/javascript; charset=utf-8'] };
+const STATIC = {
+  '/assets/style.css': ['assets/style.css', 'text/css; charset=utf-8'],
+  '/assets/key.svg': ['assets/key.svg', 'image/svg+xml'],
+  '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/web-bridge.js': ['web-bridge.js', 'text/javascript; charset=utf-8'],
+};
 
 // ------------------------------------------------------------------ API (same calls as the Electron window)
 const status = () => ({ hasKey: s.hasKey(), fingerprint: s.hasKey() ? s.fingerprint() : null, dir: s.dir, machineId: L.machineId(), version: VERSION, web: true });
@@ -102,7 +107,7 @@ async function handle(req, res) {
   // only names this server answers to (stops DNS-rebinding pages from reaching it)
   if (LOCAL_ONLY && !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(String(req.headers.host || ''))) return send(res, 421, 'Wrong host');
 
-  if (p === '/style.css') return send(res, 200, fs.readFileSync(path.join(UI, 'style.css')), STATIC[p][1]);
+  if (p === '/assets/style.css') return send(res, 200, fs.readFileSync(path.join(UI, STATIC[p][0])), STATIC[p][1]);
   // link with ?t=<token>: remember it in a cookie and drop it from the address bar
   if (req.method === 'GET' && url.searchParams.has('t')) {
     if (!same(url.searchParams.get('t'), TOKEN)) return send(res, 403, LOGIN('Wrong access token.'), 'text/html; charset=utf-8');

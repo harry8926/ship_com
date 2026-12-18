@@ -50,7 +50,7 @@
       <button id="today">Today</button>
       <button id="next" class="iconbtn" title="Next month">›</button>
       <h2 id="title"></h2>
-      <div class="tabs" id="views" style="margin: 0">
+      <div class="tabs" id="views">
         <button data-v="month">Month</button>
         <button data-v="list">List</button>
       </div>
@@ -196,9 +196,9 @@
                 <div class="row" data-i="${idx}">
                   <span class="muted">${when}</span>
                   <div>
-                    <span class="ev ${x.cls}" style="display: inline-block">${E(it.title)}</span>
+                    <span class="event-preview ev ${x.cls}">${E(it.title)}</span>
                     <small class="muted"> ${extra}</small>
-                    ${it.note ? `<div class="muted" style="margin-top: 2px">${E(it.note)}</div>` : ''}
+                    ${it.note ? `<div class="event-note muted">${E(it.note)}</div>` : ''}
                   </div>
                 </div>`;
             })
@@ -250,7 +250,7 @@
       </div>`;
 
     const $ = (id) => f.querySelector('#' + id);
-    const syncTimes = () => f.querySelectorAll('.tm').forEach((t) => (t.style.visibility = $('f_all').checked ? 'hidden' : ''));
+    const syncTimes = () => f.querySelectorAll('.tm').forEach((t) => t.classList.toggle('invisible', $('f_all').checked));
     $('f_all').onchange = syncTimes;
     syncTimes();
 

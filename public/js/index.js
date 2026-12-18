@@ -9,8 +9,8 @@ const STATE = { sail_to_target: ['Sailing to target', 's1'], loading: ['Loading'
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   m.innerHTML = `<div class="hello"><div><h1>${greet}, ${E(me.full_name || me.username)}</h1>
-      <p>${App.fd(App.today())} · ${new Date().toLocaleDateString('en-GB', { weekday: 'long' })} · here is your fleet today</p></div><span class="sp" style="flex:1"></span>
-      <label class="muted">Year <input id="yr" type="number" value="${year}" style="width:90px"></label>
+      <p>${App.fd(App.today())} · ${new Date().toLocaleDateString('en-GB', { weekday: 'long' })} · here is your fleet today</p></div><span class="spacer sp"></span>
+      <label class="muted">Year <input id="yr" type="number" value="${year}" class="year-field"></label>
       <label class="muted">Alarm <select id="days"><option value="30">1 month</option><option value="60">2 months</option><option value="90">3 months</option></select></label></div>
     <div class="kpis" id="kpi"></div><div id="alarm"></div><div class="dash" id="blocks"></div>`;
   const columns = (el, d) => Charts.columns(el, d, { label: 'Profit by ship' });
@@ -33,9 +33,9 @@ const STATE = { sail_to_target: ['Sailing to target', 's1'], loading: ['Loading'
     document.getElementById('kpi').innerHTML = k.map(([ic, c, l, v, sub, neg]) => `<div class="kpi-card"><span class="ic ${c}">${I(ic)}</span>
       <div><div class="lbl">${l}</div><div class="val ${neg ? 'neg' : ''}">${v}</div><div class="sub">${sub}</div></div></div>`).join('');
 
-    document.getElementById('alarm').innerHTML = d.expiring && d.expiring.length ? `<div class="card alarm" style="margin-bottom:16px"><div class="card-h"><span class="neg">${I('alert')}</span>
+    document.getElementById('alarm').innerHTML = d.expiring && d.expiring.length ? `<div class="certificate-alert card alarm"><div class="card-h"><span class="neg">${I('alert')}</span>
       <h2>Certificates expired or expiring within ${document.getElementById('days').selectedOptions[0].text}</h2><span class="sp"></span><a href="/certificates.html#ship">Open certificates →</a></div>
-      <div class="alarm-list">${d.expiring.map((x) => `<div class="alarm-item"><span class="badge" style="background:var(--card)">${x.kind}</span>
+      <div class="alarm-list">${d.expiring.map((x) => `<div class="alarm-item"><span class="alert-kind badge">${x.kind}</span>
       <div><b>${E(x.cert || x.type_name || '')}</b><small>${E(x.owner)} · ${E(App.fd(x.expire_date))}</small></div>
       <span class="d ${x.days_left < 0 ? 'neg' : ''}">${x.days_left < 0 ? 'expired<br>' + -x.days_left + ' d ago' : x.days_left + ' days<br><small>left</small>'}</span></div>`).join('')}</div></div>` : '';
 

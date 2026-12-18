@@ -26,7 +26,7 @@
     </div>
 
     <div class="bar card" id="shipbar">
-      <label><b>Ship</b> <select id="ship" style="min-width: 200px"></select></label>
+      <label><b>Ship</b> <select id="ship"></select></label>
       <span class="sp"></span>
       <span id="yearbox">
         <label>Year <select id="year"></select></label>
@@ -35,8 +35,8 @@
     </div>
 
     <div id="tab-state" class="hidden">
-      <div class="card" id="sstate" style="margin-bottom: 14px"></div>
-      <div class="card" style="margin-bottom: 14px">
+      <div class="card" id="sstate"></div>
+      <div class="fleet-card card">
         <div class="card-h">
           <h2>Current position of all ships</h2>
           <span class="sp"></span>
@@ -45,7 +45,7 @@
         </div>
         <div id="smap" class="sailing-map"></div>
         <div id="flist" class="sailing-fleet">
-          <table class="g" style="width: 100%">
+          <table class="g">
             <thead><tr><th>Ship</th><th>State</th><th>Position</th></tr></thead>
             <tbody></tbody>
           </table>
@@ -60,7 +60,7 @@
             </select>
           </label>
           <form id="fleet-custom-size" class="hidden">
-            <input id="fleet-custom-rows" aria-label="Custom rows per page" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" value="10" required style="width: 90px">
+            <input id="fleet-custom-rows" aria-label="Custom rows per page" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" value="10" required>
             <button type="submit">Apply</button>
           </form>
           <span class="sp"></span>
@@ -77,14 +77,14 @@
         Double-click a transaction (or use “Open”) to edit its goods, cash, crew, salary, budget and profit.
         Choose the ship of a transaction in the “Ship” column.
       </p>
-      <div class="card" style="margin-top: 14px">
+      <div class="sailing-profit card">
         <div class="card-h">
           <h2 id="pctitle">Profit by sailing transaction</h2>
           <span class="sp"></span>
           <span class="muted">income − expense − salary − fees · click a column to open it</span>
         </div>
         <div id="pchart"></div>
-        <div id="psum" class="muted" style="margin-top: 6px"></div>
+        <div id="psum" class="muted"></div>
       </div>
     </div>
 
@@ -157,21 +157,21 @@
     const s = latest.find((x) => x.ship_id === ship) || {};
     const t = tracks.find((x) => x.ship_id === ship);
     const cell = (label, value) =>
-      `<div><div class="muted">${label}</div><div style="font-weight: 600; margin-top: 2px">${value}</div></div>`;
+      `<div><div class="muted">${label}</div><div class="ship-state-value">${value}</div></div>`;
 
     card.innerHTML = `
       <div class="card-h">
-        <span class="ic" style="width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--acc-soft); color: var(--acc)">${App.icon('ship')}</span>
+        <span class="ship-state-icon ic">${App.icon('ship')}</span>
         <div><h2>${E(shipName(ship))}</h2><span class="muted">State of the ship</span></div>
         <span class="sp"></span>
         ${
           s.state
-            ? `<span class="badge ${s.state}" style="font-size: 13px; padding: 4px 12px">${App.STATES[s.state][0]}</span>`
+            ? `<span class="ship-state-badge badge ${s.state}">${App.STATES[s.state][0]}</span>`
             : '<span class="badge">No report yet</span>'
         }
-        ${App.can('ships') ? '<a href="/ships.html" style="margin-left: 10px">Ship states →</a>' : ''}
+        ${App.can('ships') ? '<a href="/ships.html" class="ship-states-link">Ship states →</a>' : ''}
       </div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px">
+      <div class="ship-state-fields">
         ${cell('Reported', s.state_time ? E(App.fdt(s.state_time)) : '–')}
         ${cell('Port / target', E(s.port || '–'))}
         ${cell('Position', s.lat != null ? `${s.lat}, ${s.lon}` : '–')}
@@ -184,7 +184,7 @@
         )}
         ${cell('Route', t ? `${E(t.tx.origin || '?')} → ${E(t.tx.destination || '?')}` : '–')}
       </div>
-      ${s.note ? `<p class="muted" style="margin: 10px 0 0">${E(s.note)}</p>` : ''}`;
+      ${s.note ? `<p class="ship-state-note muted">${E(s.note)}</p>` : ''}`;
     showFleet(false);
   }
 
@@ -213,11 +213,11 @@
             ? `${Math.abs(s.lat).toFixed(3)}°${s.lat >= 0 ? 'N' : 'S'} ${Math.abs(s.lon).toFixed(3)}°${s.lon >= 0 ? 'E' : 'W'}`
             : '–';
         return `
-          <tr data-id="${sh.id}" style="cursor: pointer" class="${sh.id === ship ? 'sel' : ''}">
+          <tr data-id="${sh.id}" class="clickable ${sh.id === ship ? 'sel' : ''}">
             <td><b>${E(sh.name)}</b>${s.port ? `<br><small class="muted">${E(s.port)}</small>` : ''}</td>
             <td>${s.state ? `<span class="badge ${s.state}">${App.STATES[s.state][0]}</span>` : '<span class="muted">–</span>'}</td>
             <td>
-              <span style="font-variant-numeric: tabular-nums">${pos}</span>
+              <span class="position-coordinates">${pos}</span>
               ${s.state_time ? `<br><small class="muted" title="${E(App.fdt(s.state_time))}">${age(s.state_time)}</small>` : ''}
             </td>
           </tr>`;

@@ -3,7 +3,7 @@ html, body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Ar
 header { display: flex; align-items: center; gap: 18px; padding: 12px 20px; background: linear-gradient(140deg, #4f6bed 0%, #7a5af8 70%); color: #fff; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
 .mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, .2); }
-.mark svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mark img { width: 20px; height: 20px; }
 nav { display: flex; gap: 4px; background: rgba(255, 255, 255, .14); padding: 3px; border-radius: 10px; }
 nav button { border: none; background: transparent; color: #fff; padding: 6px 12px; border-radius: 8px; font: inherit; cursor: pointer; }
 nav button.on { background: #fff; color: #4f6bed; font-weight: 600; }
@@ -58,3 +58,6 @@ code { background: #f0f2f7; padding: 1px 5px; border-radius: 5px; }
 
 /* web mode (web.js): access token page */
 #login { max-width: 420px; margin: 12vh auto; }
+
+.invisible { visibility: hidden; }
+.clipboard-input { position: fixed; opacity: 0; }

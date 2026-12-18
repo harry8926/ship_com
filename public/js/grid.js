@@ -135,7 +135,7 @@ class Grid {
       return App.esc(o ? o.l : row[c.key + '__label'] ?? v ?? '');
     }
     if (c.type === 'check') return v && Number(v) ? App.icon('check') : '';
-    if (c.type === 'image') return v ? `<img class="thumb" src="/uploads/${App.esc(v)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '';
+    if (c.type === 'image') return v ? `<img class="thumb" src="/uploads/${App.esc(v)}" alt="" loading="lazy" onerror="this.classList.add('invisible')">` : '';
     if (c.type === 'number') return App.fmt(v, c.decimals ?? 2);
     if (c.type === 'date') return App.esc(App.fd(v));
     if (c.type === 'datetime') return App.esc(App.fdt(v));
@@ -163,7 +163,7 @@ class Grid {
   render() {
     this.closeSuggest();
     const cols = this.columns;
-    const head = `<thead><tr><th class="rn">#</th>${cols.map((c) => `<th style="${c.width ? `min-width:${c.width}px` : ''}"${c.tip ? ` title="${App.esc(c.tip)}"` : ''}>${App.esc(c.title)}</th>`).join('')}</tr></thead>`;
+    const head = `<thead><tr><th class="rn">#</th>${cols.map((c) => `<th${c.width ? ` class="sized-column" style="--column-width:${c.width}px"` : ''}${c.tip ? ` title="${App.esc(c.tip)}"` : ''}>${App.esc(c.title)}</th>`).join('')}</tr></thead>`;
     const body = this.rows.map((r, i) => `<tr data-k="${r._k}" class="${r._st}${this.sel.has(r._k) ? ' sel' : ''} ${this.o.rowClass ? this.o.rowClass(r) || '' : ''}">
       <td class="rn">${i + 1}</td>${cols.map((c) => `<td>${this.cellHtml(c, r)}</td>`).join('')}</tr>`).join('');
     this.table.innerHTML = `${head}<tbody>${body}</tbody><tfoot></tfoot>`;
@@ -433,7 +433,7 @@ class TablePanel {
     this.canEdit = canEdit;
     const bar = document.createElement('div');
     bar.className = 'bar';
-    bar.innerHTML = `${o.title ? `<h2 style="margin:0 10px 0 0">${App.esc(o.title)}</h2>` : ''}
+    bar.innerHTML = `${o.title ? `<h2 class="table-panel-title">${App.esc(o.title)}</h2>` : ''}
       ${canEdit ? `<button data-a="add" title="Add row (Ctrl+I)">${App.icon('plus')}Add</button>
       <button data-a="del" class="danger" title="Delete selected row (Ctrl+D)">${App.icon('trash')}Delete</button>
       <button data-a="save" class="pri" title="Save (Ctrl+S)">${App.icon('save')}Save</button>` : ''}

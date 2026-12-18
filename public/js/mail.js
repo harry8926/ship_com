@@ -41,7 +41,7 @@
       return `<div class="it ${x.is_read ? '' : 'unread'} ${cur === x.id ? 'on' : ''}" data-id="${x.id}">
         <span class="avatar">${initial(x.side === 'out' ? x.recipients : x.sender)}</span><span class="who">${E(who)}</span><span class="when">${x.starred ? `<span class="star">${I('star')}</span> ` : ''}${when(x.created_at)}</span>
         <span class="sub">${E(x.subject)}</span><span class="snip">${x.att ? I('clip') : ''}${E((x.snippet || '').replace(/\s+/g, ' '))}</span></div>`;
-    }).join('') || `<div class="muted" style="padding:40px;text-align:center">No messages</div>`;
+    }).join('') || `<div class="mail-empty muted">No messages</div>`;
   }
   items.onclick = (e) => { const it = e.target.closest('.it'); if (it) open(Number(it.dataset.id)).catch(App.fail); };
   m.querySelector('.folders').onclick = (e) => { const a = e.target.closest('a[data-b]'); if (a) { box = a.dataset.b; history.replaceState(null, '', '#' + box); cur = null; empty(); load().catch(App.fail); } };
@@ -58,16 +58,16 @@
     const inTrash = x.state === 1;
     read.innerHTML = `<div class="acts">
         <button data-a="reply">${I('reply')}Reply</button>${x.recipients.length > 1 || x.is_sender ? `<button data-a="all">${I('reply')}Reply all</button>` : ''}
-        <button data-a="fwd">${I('forward')}Forward</button><span style="flex:1"></span>
-        <button data-a="star" class="iconbtn" title="${x.starred ? 'Remove star' : 'Star'}" style="${x.starred ? 'background:var(--acc-soft)' : ''}">${I('star')}</button>
+        <button data-a="fwd">${I('forward')}Forward</button><span class="spacer"></span>
+        <button data-a="star" class="iconbtn${x.starred ? ' starred' : ''}" title="${x.starred ? 'Remove star' : 'Star'}">${I('star')}</button>
         ${x.is_sender ? '' : `<button data-a="unread" class="iconbtn" title="Mark as unread">${I('mail')}</button>`}
         ${inTrash ? `<button data-a="restore">${I('inbox')}Restore</button><button data-a="kill" class="danger">${I('trash')}Delete forever</button>`
           : `<button data-a="trash" class="iconbtn danger" title="Move to trash">${I('trash')}</button>`}</div>
       <h2>${E(x.subject)}</h2>
       <div class="from"><span class="avatar">${initial(name(x.sender))}</span><div><b>${E(name(x.sender))}</b>
-        <small>To: ${rlist(to)}${cc.length ? ` · Cc: ${rlist(cc)}` : ''}</small></div><span style="margin-left:auto" class="muted">${E(App.fdt(x.created_at))}</span></div>
+        <small>To: ${rlist(to)}${cc.length ? ` · Cc: ${rlist(cc)}` : ''}</small></div><span class="mail-date muted">${E(App.fdt(x.created_at))}</span></div>
       <div class="body">${E(x.body || '')}</div>
-      ${x.attachments.length ? `<div class="muted" style="margin-top:10px">${I('clip')} ${x.attachments.length} attachment(s)</div><div class="atts">${x.attachments.map((a) => `<a class="att" href="/api/mail/att/${a.id}" title="Download ${E(a.orig_name)}">
+      ${x.attachments.length ? `<div class="attachment-heading muted">${I('clip')} ${x.attachments.length} attachment(s)</div><div class="atts">${x.attachments.map((a) => `<a class="att" href="/api/mail/att/${a.id}" title="Download ${E(a.orig_name)}">
         ${/^image\//.test(a.mime || '') ? `<img src="/api/mail/att/${a.id}?inline=1" alt="">` : `<span class="fi">${I('file')}</span>`}<span><b>${E(a.orig_name)}</b><small>${size(a.size || 0)}</small></span></a>`).join('')}</div>` : ''}`;
     read.querySelector('.acts').onclick = async (e) => {
       const b = e.target.closest('button[data-a]'); if (!b) return;
@@ -103,7 +103,7 @@
     let opts = [];
 
     const avatar = (c) =>
-      `<span class="avatar" style="width:26px;height:26px;font-size:12px">${
+      `<span class="recipient-avatar avatar">${
         c.photo ? `<img src="/uploads/${E(c.photo)}" alt="">` : initial(name(c))
       }</span>`;
 
@@ -158,7 +158,7 @@
                   <span>${mark(name(c), words)} <span class="muted">${mark(c.username, words)}</span></span></div>`,
             )
             .join('')
-        : `<p class="muted" style="margin:0;padding:8px 12px">${words.length ? 'No user found' : 'Everybody is added'}</p>`;
+        : `<p class="recipient-empty muted">${words.length ? 'No user found' : 'Everybody is added'}</p>`;
       sug.classList.toggle('hidden', document.activeElement !== inp || (!words.length && all !== true));
     };
 

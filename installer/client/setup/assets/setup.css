@@ -5,7 +5,7 @@ body { display: grid; grid-template-columns: 1fr 1fr; }
   background: radial-gradient(900px 500px at 10% 10%, rgba(255, 255, 255, .16), transparent 60%), linear-gradient(140deg, #4f6bed 0%, #7a5af8 55%, #0d1f3a 130%); }
 .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; }
 .mark { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, .18); }
-.mark svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mark img { width: 24px; height: 24px; }
 .art h2 { font-size: 30px; line-height: 1.15; margin: 0 0 12px; }
 .art p { opacity: .88; max-width: 380px; }
 .form { display: grid; place-items: center; padding: 32px; }

@@ -42,7 +42,7 @@
     const d = await App.api('/api/dashboard');
     const b = d.balances || [];
     const tot = (k) => b.reduce((s, x) => s + Number(x[k]), 0);
-    document.getElementById('tab-bal').innerHTML = `<div class="card" style="max-width:800px"><table class="simple"><tr><th>Fee type</th><th class="num">Basic balance</th><th class="num">In</th><th class="num">Out</th><th class="num">Balance</th></tr>
+    document.getElementById('tab-bal').innerHTML = `<div class="fee-balances card"><table class="simple"><tr><th>Fee type</th><th class="num">Basic balance</th><th class="num">In</th><th class="num">Out</th><th class="num">Balance</th></tr>
       ${b.map((x) => `<tr><td>${E(x.name)}</td><td class="num">${F(x.opening_balance)}</td><td class="num">${F(x.cash_in)}</td><td class="num">${F(x.cash_out)}</td><td class="num"><b>${F(x.balance)}</b></td></tr>`).join('')}
       <tr><th>Total</th><th class="num">${F(tot('opening_balance'))}</th><th class="num">${F(tot('cash_in'))}</th><th class="num">${F(tot('cash_out'))}</th><th class="num">${F(tot('balance'))}</th></tr></table></div>`;
   }

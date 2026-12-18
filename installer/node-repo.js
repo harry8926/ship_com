@@ -97,7 +97,7 @@ function setup(offline) {
   const electron = path.join(stage, 'electron');
   const args = offline ? ['--offline'] : [];
   try {
-    install(ROOT, server, [...args, '--omit=dev'], offline);
+    install(ROOT, server, [...args, '--include=dev'], offline);
     install(desktop, electron, [...args, '--include=dev'], offline);
     keepElectronRuntime(electron);
     replace(SERVER, () => fs.renameSync(server, SERVER));
@@ -119,11 +119,17 @@ function stageServerDependencies(app) {
   const installed = readJson(SERVER, 'package.json');
   if (![...DEPENDENCY_FIELDS, 'overrides'].every((field) => isDeepStrictEqual(manifest[field] || {}, installed[field] || {}))) return false;
 
+  const { packages } = readJson(SERVER, 'package-lock.json');
   fs.cpSync(modules, path.join(app, 'node_modules'), {
     recursive: true,
     dereference: true,
     // The application calls Node directly; npm launchers are specific to the build host.
-    filter: (source) => !['.bin', '.package-lock.json'].includes(path.relative(modules, source)),
+    filter: (source) => {
+      const local = path.relative(modules, source);
+      if (['.bin', '.package-lock.json'].includes(local)) return false;
+      const lockPath = path.relative(SERVER, source).split(path.sep).join('/');
+      return !packages[lockPath]?.dev;
+    },
   });
   return true;
 }

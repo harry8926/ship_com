@@ -19,7 +19,7 @@
       }
       <button id="rl" class="iconbtn" title="Reload">${App.icon('refresh')}</button>
     </div>
-    <div class="grid2" style="grid-template-columns: 3fr 2fr">
+    <div class="users-columns grid2">
       <div id="ug"></div>
       <div class="card" id="pv"><p class="muted">Select a user to edit the photo and privileges.</p></div>
     </div>
@@ -161,7 +161,7 @@
 
     pv.innerHTML = `
       ${photoHtml(r)}
-      <h2 style="margin-top: 0">Privileges of ${E(r.username || 'new user')}</h2>
+      <h2 class="card-title-flush">Privileges of ${E(r.username || 'new user')}</h2>
       ${admin ? '<p class="pos">Admin – all privileges.</p>' : ''}
       <table class="simple">
         <tr><th>Module</th><th>View</th><th>Edit</th></tr>

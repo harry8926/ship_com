@@ -289,7 +289,7 @@ function guard(req, res, next) {
   if (req.path === '/api/backup/status') return res.json({ busy: true, job: { kind: job.kind, step: job.step, started: job.started } });
   res.setHeader('Retry-After', '30');
   if (req.path.startsWith('/api/')) return res.status(503).json({ error: 'A restore is running. Try again in a minute.' });
-  return res.status(503).type('html').send('<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="15"><title>Ship DevOps</title><p style="font:16px system-ui;margin:3em">A backup is being restored. This page reloads by itself.</p>');
+  return res.status(503).type('html').send('<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="15"><title>Ship DevOps</title><link rel="stylesheet" href="/assets/css/restore.css"><p>A backup is being restored. This page reloads by itself.</p>');
 }
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);

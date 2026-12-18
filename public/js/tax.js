@@ -5,7 +5,7 @@
   const F = App.fmt;
   const m = document.getElementById('main');
   let year = new Date().getFullYear();
-  m.innerHTML = `<div class="bar"><h1 style="margin:0">Tax</h1><span class="sp"></span><label>Year <input type="number" id="yr" value="${year}" style="width:80px"></label></div>
+  m.innerHTML = `<div class="bar"><h1 class="page-bar-title">Tax</h1><span class="sp"></span><label>Year <input type="number" id="yr" value="${year}" class="tax-year"></label></div>
     <div class="kpis" id="kpi"></div><div class="grid2"><div id="pay"></div><div id="plan"></div></div>`;
   const kpi = () => {
     const paid = pay.grid.sums().cash || 0, planned = plan.grid.sums().planned_cash || 0;

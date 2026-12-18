@@ -25,7 +25,7 @@
   }
   async function copy(text) {
     try { await navigator.clipboard.writeText(String(text)); return true; } catch (e) { /* not a secure page: old way */ }
-    const t = document.createElement('textarea'); t.value = String(text); t.style.position = 'fixed'; t.style.opacity = '0';
+    const t = document.createElement('textarea'); t.value = String(text); t.className = 'clipboard-input';
     document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove();
     if (!ok) throw new Error('Copy failed: select the key and press Ctrl+C');
     return true;

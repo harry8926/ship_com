@@ -18,9 +18,9 @@
     "dist:win": "node ../../license/sync.js && npm run pack:win:x86 && npm run pack:win:x64 --",
     "dist:win:x86": "node ../../license/sync.js && npm run pack:win:x86 --",
     "dist:win:x64": "node ../../license/sync.js && npm run pack:win:x64 --",
-    "pack:win:x86": "electron-builder --win portable --ia32",
-    "pack:win:x64": "electron-builder --win portable --x64",
-    "dist:linux": "node ../../license/sync.js && electron-builder --linux AppImage --x64",
+    "pack:win:x86": "node ../run-electron-builder.js --win portable --ia32",
+    "pack:win:x64": "node ../run-electron-builder.js --win portable --x64",
+    "dist:linux": "node ../../license/sync.js && node ../run-electron-builder.js --linux AppImage --x64",
     "web": "node ../../license/sync.js && node web.js"
   },
   "devDependencies": {

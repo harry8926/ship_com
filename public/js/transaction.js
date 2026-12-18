@@ -10,7 +10,7 @@
   const r2 = (x) => Math.round(x * 100) / 100;
   const num = (x) => Number(String(x ?? '').replace(/,/g, '')) || 0;
   m.innerHTML = `<div class="bar"><a href="/sailing.html?ship=${t.ship_id}&year=${t.year}">← Sailing</a>
-    <h1 style="margin:0 12px">${E(t.ship_name)} · Sailing no. ${E(t.sailing_no)}</h1>
+    <h1 class="transaction-title">${E(t.ship_name)} · Sailing no. ${E(t.sailing_no)}</h1>
     <span class="muted">${t.year} · ${t.status} · ${App.fd(t.begin_date) || '?'} – ${App.fd(t.end_date) || '?'} · ${E(t.origin || '')} → ${E(t.destination || '')} ${t.cargo ? '· ' + E(t.cargo) : ''}</span></div>
     <div class="tabs" id="tabs"><button data-tab="items">Goods &amp; cash</button><button data-tab="crew">Crew &amp; salary</button>
       <button data-tab="budget">Budget</button><button data-tab="profit">Profit</button><button data-tab="port">Port-entry documents</button><button data-tab="track">Track</button></div>
@@ -45,7 +45,7 @@
     onLoad: () => inOut(),
   });
   const io = document.createElement('div');
-  io.className = 'muted'; io.style.margin = '6px 0';
+  io.className = 'muted transaction-io';
   document.getElementById('tab-items').appendChild(io);
   function inOut() {
     let i = 0, o = 0;
@@ -98,10 +98,10 @@
     const list = () => {
       const s = f.querySelector('#fs').value, q = f.querySelector('#fq').value.toLowerCase();
       f.querySelector('#lst').innerHTML = lk.employees.filter((e) => Number(e.visible) && !inCrew.has(e.id) && (!s || String(e.ship_id) === s) && (!q || e.name.toLowerCase().includes(q)))
-        .map((e) => `<label style="display:block"><input type="checkbox" value="${e.id}"> ${E(e.name)} <span class="muted">${E((lk.roles.find((r) => r.id === e.role_id) || {}).name || (lk.departments.find((d) => d.id === e.department_id) || {}).name || '')}</span></label>`).join('') || '<p class="muted">No marines</p>';
+        .map((e) => `<label class="crew-option"><input type="checkbox" value="${e.id}"> ${E(e.name)} <span class="muted">${E((lk.roles.find((r) => r.id === e.role_id) || {}).name || (lk.departments.find((d) => d.id === e.department_id) || {}).name || '')}</span></label>`).join('') || '<p class="muted">No marines</p>';
     };
     f.innerHTML = `<div class="bar"><label>Ship <select id="fs"><option value="">all</option>${lk.ships.map((s) => `<option value="${s.id}"${s.id === t.ship_id ? ' selected' : ''}>${E(s.name)}</option>`).join('')}</select></label>
-      <input id="fq" placeholder="name"><button id="all">Select all</button></div><div id="lst" style="columns:2;min-height:200px"></div>`;
+      <input id="fq" placeholder="name"><button id="all">Select all</button></div><div id="lst" class="crew-options"></div>`;
     f.querySelector('#fs').onchange = list; f.querySelector('#fq').oninput = list;
     f.querySelector('#all').onclick = () => f.querySelectorAll('#lst input').forEach((c) => (c.checked = true));
     list();
@@ -117,7 +117,7 @@
     const txs = (await App.lookups(true)).transactions.filter((x) => x.id !== id);
     const f = document.createElement('div');
     f.innerHTML = `<p>Copy the crew (marines, roles, salaries) of an older transaction. Dates are taken from this transaction; marines already in the crew are skipped.</p>
-      <select id="src" style="width:100%">${txs.map((x) => `<option value="${x.id}"${x.ship_id === t.ship_id ? '' : ''}>${E((lk.ships.find((s) => s.id === x.ship_id) || {}).name)} · ${E(x.sailing_no)} · ${x.begin_date || x.year}</option>`).join('')}</select>`;
+      <select id="src" class="source-transaction">${txs.map((x) => `<option value="${x.id}"${x.ship_id === t.ship_id ? '' : ''}>${E((lk.ships.find((s) => s.id === x.ship_id) || {}).name)} · ${E(x.sailing_no)} · ${x.begin_date || x.year}</option>`).join('')}</select>`;
     const same = txs.find((x) => x.ship_id === t.ship_id);
     if (same) f.querySelector('#src').value = same.id;
     App.dialog({ title: 'Use crew of an older transaction', body: f, width: '520px', buttons: [{ label: 'Cancel' }, { label: 'Copy crew', cls: 'pri', onClick: async () => {
@@ -145,14 +145,14 @@
     const c = (x) => (x < 0 ? 'neg' : 'pos');
     const b = s.budget;
     pr.innerHTML = `<div class="bar"><button id="pexp">${App.icon('download')}xlsx</button><button id="pref" class="iconbtn" title="Reload">${App.icon('refresh')}</button></div><div class="grid2">
-      <div class="card"><h2 style="margin-top:0">Profit of the transaction</h2><table class="simple">
+      <div class="card"><h2 class="card-title-flush">Profit of the transaction</h2><table class="simple">
       <tr><td>Income (goods in)</td><td class="num">${F(s.income)}</td></tr><tr><td>Other income (fees in)</td><td class="num">${F(s.fee_in)}</td></tr>
       <tr><td>Expense (goods out)</td><td class="num neg">−${F(s.expense)}</td></tr><tr><td>Crew salary (${s.crew} marines)</td><td class="num neg">−${F(s.salary)}</td></tr>
       <tr><td>Fees paid</td><td class="num neg">−${F(s.fee_out)}</td></tr>
-      <tr><th>Profit</th><th class="num ${c(s.profit)}" style="font-size:18px">${F(s.profit)}</th></tr>
+      <tr><th>Profit</th><th class="transaction-profit num ${c(s.profit)}">${F(s.profit)}</th></tr>
       <tr><td class="muted">Budget profit</td><td class="num muted">${F(b.planned_profit)}</td></tr></table>
       <p class="muted">Fees are linked to this transaction on the Fees page.</p></div>
-      <div class="card"><h2 style="margin-top:0">Budget vs. actual</h2><table class="simple"><tr><th></th><th>Item / subject</th><th class="num">Planned</th><th class="num">Actual</th><th class="num">Variance</th></tr>
+      <div class="card"><h2 class="card-title-flush">Budget vs. actual</h2><table class="simple"><tr><th></th><th>Item / subject</th><th class="num">Planned</th><th class="num">Actual</th><th class="num">Variance</th></tr>
       ${b.rows.map((x) => `<tr><td>${x.direction === 'in' ? 'income' : 'expense'}</td><td>${E(x.item || x.subject || '')}${x.item && x.subject ? ` <span class="muted">(${E(x.subject)})</span>` : ''}</td>
       <td class="num">${F(x.planned_amount)}</td><td class="num">${x.actual === null ? '' : F(x.actual)}</td><td class="num ${x.variance === null ? '' : c(x.variance)}">${x.variance === null ? '' : F(x.variance)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No budget lines</td></tr>'}
       <tr><th colspan="2">Planned income / expense</th><th class="num">${F(b.planned_in)} / ${F(b.planned_out)}</th><th></th><th></th></tr></table>
@@ -236,44 +236,44 @@
         input = `<select name="direction"><option value="arrival">Arrival / 抵港 / Приход</option>
           <option value="departure"${val === 'departure' ? ' selected' : ''}>Departure / 离港 / Отход</option></select>`;
       } else if (type === 'checkbox') {
-        input = `<input type="checkbox" name="${name}"${val ? ' checked' : ''} style="justify-self:start">`;
+        input = `<input type="checkbox" name="${name}"${val ? ' checked' : ''} class="form-checkbox">`;
       } else {
         const fromSpec = { name_cn: i.spec.NAME_CN, air_draft: i.spec.AIR_DRAFT }[name];
         const ph = fromSpec !== undefined && fromSpec !== '' ? ` placeholder="${E(`${fromSpec} (from the specification)`)}"` : '';
         input = `<input type="${type}" name="${name}" value="${E(val)}"${type === 'number' ? ' step="any" min="0"' : ''}${ph}>`;
       }
-      return `<label data-only="${only}">${E(label)}</label><span data-only="${only}" style="display:contents">${input}</span>`;
+      return `<label data-only="${only}">${E(label)}</label><span data-only="${only}" class="port-field">${input}</span>`;
     };
-    po.innerHTML = `<div class="grid2" style="grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start">
+    po.innerHTML = `<div class="port-columns grid2">
       <div class="card">
         <div class="card-h"><h2>Port-entry documents</h2></div>
-        <div class="tabs" id="pcountry" style="margin-bottom:10px">
+        <div class="tabs" id="pcountry">
           <button data-c="cn">China 中国</button><button data-c="ru">Russia Россия</button>
         </div>
-        <form id="pform" class="form" style="grid-template-columns:190px 1fr" onsubmit="return false">
+        <form id="pform" class="form" onsubmit="return false">
           ${PORT_FIELDS.map(field).join('')}
         </form>
       </div>
       <div>
         <div class="card">
-          <h2 style="margin-top:0">Documents</h2>
+          <h2 class="card-title-flush">Documents</h2>
           <div id="pdocs"></div>
-          <div style="margin-top:10px">Format
-            <label style="margin-left:10px"><input type="radio" name="pfmt" value="docx"${v.format === 'xlsx' ? '' : ' checked'}> Word (.docx)</label>
-            <label style="margin-left:10px"><input type="radio" name="pfmt" value="xlsx"${v.format === 'xlsx' ? ' checked' : ''}> Excel (.xlsx)</label>
+          <div class="document-format">Format
+            <label class="format-option"><input type="radio" name="pfmt" value="docx"${v.format === 'xlsx' ? '' : ' checked'}> Word (.docx)</label>
+            <label class="format-option"><input type="radio" name="pfmt" value="xlsx"${v.format === 'xlsx' ? ' checked' : ''}> Excel (.xlsx)</label>
           </div>
-          <label style="display:block;margin-top:10px">
+          <label class="document-option">
             <input type="checkbox" id="pref"${v.reference ? ' checked' : ''}> Add blank reference forms from <code>docs</code> (<span id="prefn"></span>)
           </label>
-          <details style="margin:4px 0 0 22px"><summary class="muted">Files</summary><ul id="preflist" class="muted" style="margin:4px 0"></ul></details>
-          <p style="margin-top:14px"><button class="pri" id="pmake">${App.icon('download')}Make documents</button></p>
+          <details class="document-files"><summary class="muted">Files</summary><ul id="preflist" class="muted"></ul></details>
+          <p class="document-actions"><button class="pri" id="pmake">${App.icon('download')}Make documents</button></p>
           <p class="muted">Word: one .docx per document (several come as a .zip). Excel: one .xlsx with a sheet per document.
             Reference forms are added to a .zip. Labels are bilingual
             (Chinese + English or Russian + English) and follow the IMO FAL forms and the examples in <code>docs/port-entry-examples</code>.</p>
         </div>
         <div class="card" id="pwarn"${i.warnings.length ? '' : ' hidden'}>
-          <h2 style="margin-top:0">Check before sending</h2>
-          <ul style="margin:0;padding-left:18px">${i.warnings.map((w) => `<li>${E(w)}</li>`).join('')}</ul>
+          <h2 class="card-title-flush">Check before sending</h2>
+          <ul class="document-warnings">${i.warnings.map((w) => `<li>${E(w)}</li>`).join('')}</ul>
           <p class="muted">Crew data comes from the <a href="/employees.html">Employees</a> page, ship data from <a href="/certificates.html#spec">Certificates → Ship technical specification</a>,
             cargo from “Goods &amp; cash” (direction in) and stores from the stock on board (<a href="/materials.html">Materials</a>).</p>
         </div>
@@ -291,10 +291,10 @@
       po.querySelectorAll('#pcountry button').forEach((b) => b.classList.toggle('on', b.dataset.c === c));
       form.querySelectorAll('[data-only]').forEach((el) => {
         const show = el.dataset.only === '' || el.dataset.only === c;
-        el.style.display = show ? (el.tagName === 'SPAN' ? 'contents' : '') : 'none';
+        el.classList.toggle('hidden', !show);
       });
       if (!chosen[c]) chosen[c] = new Set(i.docs[c].map((d) => d.key));
-      po.querySelector('#pdocs').innerHTML = i.docs[c].map((d) => `<label style="display:block;margin:3px 0">
+      po.querySelector('#pdocs').innerHTML = i.docs[c].map((d) => `<label class="document-file">
         <input type="checkbox" value="${d.key}"${chosen[c].has(d.key) ? ' checked' : ''}>
         <b>${E(d.title)}</b> ${E(d.en)}${d.fal ? ` <span class="muted">(FAL ${d.fal})</span>` : ''}
         <span class="muted">· ${E(DOC_HINT[d.key](i))}</span></label>`).join('');
@@ -343,8 +343,8 @@
     const [tr] = await App.api('/api/ships/tracks?transaction_id=' + id);
     const pts = tr ? tr.points : [];
     if (!tmap) {
-      tk.innerHTML = `<div class="grid2" style="grid-template-columns:2fr 1fr"><div id="tmap" class="map" style="height:520px"></div>
-        <div class="card" style="max-height:520px;overflow:auto"><div class="card-h"><h2>Reports</h2><span class="sp"></span><span class="muted">${pts.length}</span></div><div id="tlist"></div></div></div>
+      tk.innerHTML = `<div class="ship-map-columns grid2"><div id="tmap" class="map"></div>
+        <div class="track-reports card"><div class="card-h"><h2>Reports</h2><span class="sp"></span><span class="muted">${pts.length}</span></div><div id="tlist"></div></div></div>
         <p class="muted">Positions come from Ship states between the begin and end date of this transaction. Add reports on the Ship states page.</p>`;
       tmap = await App.setupMap(tk.querySelector('#tmap'));
       tmap._lay = L.layerGroup().addTo(tmap);

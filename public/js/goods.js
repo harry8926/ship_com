@@ -14,13 +14,13 @@
 
   m.innerHTML = `
     <h1>Goods &amp; categories</h1>
-    <div class="grid2" style="grid-template-columns: minmax(380px, 1fr) minmax(0, 2fr); align-items: start">
+    <div class="goods-columns grid2">
       <div class="card">
         <div id="cats"></div>
         <p class="muted">Click a category to see its goods. Deleting a category leaves its goods uncategorised.</p>
       </div>
       <div class="card">
-        <div class="bar" style="margin-bottom: 6px">
+        <div class="goods-toolbar bar">
           <label>Category <select id="flt"></select></label>
           <label>Search <input id="q" placeholder="name, standard, unit…" size="18"></label>
           <span class="sp"></span>

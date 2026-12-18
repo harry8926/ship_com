@@ -32,7 +32,7 @@
           { key: 'sort_order', title: 'Order', type: 'int', width: 55 }, { key: 'note', title: 'Note', width: 250 }] }] },
   ].filter((t) => App.can(t.module || 'settings'));
   m.innerHTML = `<h1>Settings</h1><div class="tabs" id="tabs">${TABS.map((t) => `<button data-tab="${t.key}">${App.icon(t.icon)}${t.title}</button>`).join('')}</div>
-    ${TABS.map((t) => `<div id="tab-${t.key}"><p class="muted" style="margin-top:0">${t.help}</p><div class="grid2">${t.tables.map((x, i) => `<div id="t-${t.key}-${i}"></div>`).join('')}</div></div>`).join('')}`;
+    ${TABS.map((t) => `<div id="tab-${t.key}"><p class="settings-help muted">${t.help}</p><div class="grid2">${t.tables.map((x, i) => `<div id="t-${t.key}-${i}"></div>`).join('')}</div></div>`).join('')}`;
   const panels = {};
   for (const t of TABS) {
     panels[t.key] = t.tables.map((x, i) => {

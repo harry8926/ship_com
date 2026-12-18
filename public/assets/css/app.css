@@ -284,7 +284,7 @@ body.login-page { min-height: 100vh; display: grid; grid-template-columns: 1.1fr
 .login-art p { opacity: .85; max-width: 420px; margin: 0; }
 .login-art .feat { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
 .login-art .feat span { padding: 6px 12px; border-radius: 20px; background: rgba(255, 255, 255, .14); font-size: 13px; backdrop-filter: blur(4px); }
-.login-art svg.waves { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 42%; opacity: .9; }
+.login-art .waves { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 42%; opacity: .9; }
 .login-art > * { position: relative; z-index: 1; }
 .login-wrap { display: grid; place-items: center; padding: 32px; background: var(--bg); }
 .login-box { width: 100%; max-width: 380px; }
@@ -308,7 +308,7 @@ button:not(.pri) svg.i, a.btn:not(.pri) svg.i { color: var(--acc); }
 button.danger svg.i { color: var(--neg); }
 .tabs button svg.i { color: currentColor; }
 table.g td .ro svg.i { width: 15px; height: 15px; color: var(--ok); display: block; margin: 0 auto; }
-.ship-mk svg { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); transition: transform .3s; }
+.ship-mk svg { transform: rotate(var(--ship-heading, 0deg)); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); transition: transform .3s; }
 .leaflet-tooltip.ship-label { font-weight: 600; border-radius: 8px; padding: 3px 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
 .nbadge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--neg); color: #fff; font-size: 11px; font-weight: 700;
   display: grid; place-items: center; line-height: 1; }
@@ -511,3 +511,119 @@ a.btn.disabled { pointer-events: none; opacity: .5; }
 .spec-in { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .spec-in input { flex: 1; min-width: 0; }
 @media (max-width: 800px) { .spec-form .form { grid-template-columns: 150px minmax(0, 1fr); } }
+
+/* Layout and presentation of page components rendered by JavaScript. */
+.password-fields { grid-template-columns: 150px 220px; }
+#mailBtn { position: relative; width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 10px; }
+.backup-table-preview { max-height: 300px; }
+.event-note { margin-top: 2px; }
+.event-preview { display: inline-block; }
+#views { margin: 0; }
+.certificate-empty { text-align: center; }
+table.g td .certificate-thumb { margin: 0; }
+.tabs.certificate-view { margin: 0; }
+.employee-fields { flex: 1; }
+.remove-photo { margin-top: 6px; }
+.upload-photo { margin-top: 8px; }
+.employee-photo { text-align: center; }
+.form-checkbox { justify-self: start; }
+.fee-balances { max-width: 800px; }
+.goods-toolbar { margin-bottom: 6px; }
+.goods-columns { grid-template-columns: minmax(380px, 1fr) minmax(0, 2fr); align-items: start; }
+.table-panel-title { margin: 0 10px 0 0; }
+.badge.alert-kind { background: var(--card); }
+.certificate-alert { margin-bottom: 16px; }
+.year-field { width: 90px; }
+.spacer { flex: 1; }
+.recipient-empty { margin: 0; padding: 8px 12px; }
+.recipient-avatar { width: 26px; height: 26px; font-size: 12px; }
+.attachment-heading { margin-top: 10px; }
+.mail-date { margin-left: auto; }
+.mail-empty { padding: 40px; text-align: center; }
+.table-scroll { overflow: auto; }
+.clickable { cursor: pointer; }
+.chart-details { margin-top: 8px; }
+.material-charts { margin-bottom: 16px; }
+.material-kpis { margin-top: 12px; }
+.material-location { display: inline-flex; gap: 6px; align-items: center; }
+.position-coordinates { font-variant-numeric: tabular-nums; }
+.ship-state-note { margin: 10px 0 0; }
+.ship-state-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.ship-states-link { margin-left: 10px; }
+.badge.ship-state-badge { font-size: 13px; padding: 4px 12px; }
+.ship-state-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--acc-soft); color: var(--acc); }
+.ship-state-value { font-weight: 600; margin-top: 2px; }
+#psum { margin-top: 6px; }
+.sailing-profit { margin-top: 14px; }
+#fleet-custom-rows { width: 90px; }
+#flist table { width: 100%; }
+.fleet-card { margin-bottom: 14px; }
+#sstate { margin-bottom: 14px; }
+#shipbar #ship { min-width: 200px; }
+.settings-help { margin-top: 0; }
+.tracking-option { display: inline-flex; gap: 6px; align-items: center; }
+#fb { margin-top: 12px; }
+#cur { overflow: auto; max-height: 460px; }
+.ship-map-columns { grid-template-columns: 2fr 1fr; }
+.region-longitude { width: 85px; }
+.region-latitude { width: 80px; }
+.page-bar-title { margin: 0; }
+.tax-year { width: 80px; }
+.track-reports { max-height: 520px; overflow: auto; }
+#tmap { height: 520px; }
+.document-file { display: block; margin: 3px 0; }
+.document-warnings { margin: 0; padding-left: 18px; }
+.card-title-flush { margin-top: 0; }
+.document-actions { margin-top: 14px; }
+#preflist { margin: 4px 0; }
+.document-files { margin: 4px 0 0 22px; }
+.document-option { display: block; margin-top: 10px; }
+.format-option { margin-left: 10px; }
+.document-format { margin-top: 10px; }
+#pform { grid-template-columns: 190px 1fr; }
+#pcountry { margin-bottom: 10px; }
+.port-columns { grid-template-columns: minmax(0,3fr) minmax(0,2fr); align-items: start; }
+.port-field { display: contents; }
+.transaction-profit { font-size: 18px; }
+.source-transaction { width: 100%; }
+.crew-options { columns: 2; min-height: 200px; }
+.crew-option { display: block; }
+.transaction-title { margin: 0 12px; }
+.users-columns { grid-template-columns: 3fr 2fr; }
+
+[data-t="light"] > i, [data-theme="light"] .tcur > i { background: #fff; }
+[data-t="dark"] > i, [data-theme="dark"] .tcur > i { background: #181c25; }
+[data-t="blue"] > i, [data-theme="blue"] .tcur > i { background: #1e6fd9; }
+[data-t="cobalt"] > i, [data-theme="cobalt"] .tcur > i { background: #193549; }
+.login-box .fld .in .eye svg.i { position: static; transform: none; }
+.native-date-picker { position: fixed; opacity: 0; pointer-events: none; width: 1px; height: 1px; border: 0; padding: 0; }
+.invisible { visibility: hidden; }
+.iconbtn.starred { background: var(--acc-soft); }
+.sized-column { min-width: var(--column-width); }
+.leaflet-container.region-drawing { cursor: crosshair; }
+.transaction-io { margin: 6px 0; }
+
+/* Chart appearance. Geometry and series values are supplied by charts.js. */
+#tip.visible { display: block; }
+.chart-column, .chart-slice, .chart-point { fill: var(--chart-color); }
+.chart-baseline { stroke: var(--muted); stroke-width: 1; }
+.chart-bar-row { display: grid; grid-template-columns: var(--label-width) 1fr var(--value-width); gap: 10px; align-items: center; margin: 8px 0; }
+.chart-bar-label { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chart-bar-value { font-size: 13px; }
+.chart-bar-track { height: 12px; background: var(--card2); border-radius: 4px; overflow: hidden; }
+.chart-bar-fill { display: block; height: 100%; width: var(--bar-width); background: var(--chart-color); border-radius: 0 4px 4px 0; }
+.chart-donut { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.chart-donut .chart { width: 180px; }
+.chart-donut .legend { flex: 1; min-width: 160px; }
+.chart-donut .legend i, .chart-series-legend i, .chart-tip-row i { background: var(--chart-color); }
+.chart .donut-total { font-size: 26px; font-weight: 700; fill: var(--text); }
+.chart-series { fill: none; stroke: var(--chart-color); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-slice, .chart-point { stroke: var(--card); stroke-width: 2; }
+.chart-crosshair-target { fill: transparent; cursor: crosshair; }
+.chart-series-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; font-size: 13px; }
+.chart-series-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-series-legend i { width: 14px; height: 2px; border-radius: 1px; }
+.chart-tip-label { margin-bottom: 4px; }
+.chart-tip-row { display: flex; align-items: center; gap: 8px; }
+.chart-tip-row i { width: 12px; height: 2px; }
+.chart-tip-row b { margin-right: auto; }

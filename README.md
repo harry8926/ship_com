@@ -308,7 +308,7 @@ When an existing database is upgraded to the JSON specification, the migration a
 - **`charts.js`:** SVG charts (columns, horizontal bars, donut, multi-series line) with tooltips and legends.
 - **`theme.js`:** applies the saved theme before the page paints, so it never flashes.
 - **Map:** Leaflet is served from `node_modules` at `/vendor/leaflet`.
-- **Themes:** CSS variables per theme in `public/css/app.css`.
+- **Themes:** CSS variables per theme in `public/assets/css/app.css`.
 
 ### 2.7 Security
 
@@ -350,6 +350,7 @@ When an existing database is upgraded to the JSON specification, the migration a
 ### 3.1 Installers (recommended)
 
 From a source checkout, run `npm run deps:install` at the repository root before building the installers.
+The installer scripts launch Electron Builder directly from the shared dependencies in `node_repo/electron`.
 
 - **Ubuntu / Debian:**
   1. Build the package: `./installer/make-server-package.sh`. It creates `dist/ship-devops-server-<version>-linux-x64.tar.gz`.
@@ -384,13 +385,15 @@ To make MySQL listen on 3315, add `port = 3315` and `bind-address = 127.0.0.1` u
 podman run -d --name ship-mysql -p 127.0.0.1:3315:3306 -e MYSQL_ROOT_PASSWORD=… mysql:8
 ```
 
-Then install and start the app. For a server-only checkout, `npm ci --omit=dev` is sufficient:
+Then install and start the app:
 
 ```bash
 npm run deps:install
 cp .env.example .env    # set DB_PASSWORD and ADMIN_PASSWORD
 npm start               # http://localhost:3000, with restart when loaded server code changes
 ```
+
+For a production-only checkout, use `npm ci --omit=dev` and start the server with `node src/server.js`.
 
 The first start creates the tables and the starting records: 6 ships, a main store, the modes, 6 fee types, certificate types, marine roles, departments, and the user `admin` with `ADMIN_PASSWORD` (`admin` if it is not set).
 
@@ -431,6 +434,8 @@ npm run dev                          # server with restart on file changes, no l
 node installer/keygen/cli.js init    # once: signing key + license/public-key.js
 node installer/keygen/cli.js issue --product server --customer Dev --machine any
 ```
+
+Both `npm start` and `npm run dev` use Nodemon to restart the server when JavaScript or JSON files in `src` or `license` change. Rerun `npm run deps:install` after updating a checkout to install Nodemon into the shared dependencies.
 
 The setup stores the server dependencies in `node_repo/server` and a single copy of the Electron build dependencies in `node_repo/electron`. The usual `node_modules` paths link to those folders. Rerun setup after changing a dependency lockfile or moving a checkout with Windows junctions. Linux and Windows server packages copy the locked server dependencies into their own application folder so each installer is self-contained.
 

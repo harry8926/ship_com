@@ -20,6 +20,7 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'same-origin');
   next();
 });
+app.use('/assets', express.static(path.join(PUB, 'assets')));
 // while a backup is being restored, everything waits
 app.use(backup.guard);
 
@@ -28,8 +29,7 @@ app.use('/api', license.router(auth.optionalUser));
 ['/license.html', '/js/license.js'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
 app.use(license.gate);
 app.use('/api/auth', auth.router);
-['/login.html', '/js/login.js', '/js/theme.js', '/favicon.svg'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
-app.use('/css', express.static(path.join(PUB, 'css')));
+['/login.html', '/js/login.js', '/js/theme.js'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
 
 // everything else needs a session
 app.use(auth.authenticate);

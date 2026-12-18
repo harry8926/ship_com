@@ -10,21 +10,21 @@ const STATES = App.STATES;
     ['Bohai Sea', 41.2, 37, 122.6, 117.5], ['Yellow Sea', 41, 33, 127, 119], ['East China Sea', 34, 24, 131, 117],
     ['Sea of Japan', 52, 33, 142, 127], ['South China Sea', 24, 0, 122, 99], ['East Asia coast', 46, 18, 145, 105],
   ];
-  m.innerHTML = `<div class="bar"><h1 style="margin:0">Ship states</h1><span class="sp"></span>
+  m.innerHTML = `<div class="bar"><h1 class="page-bar-title">Ship states</h1><span class="sp"></span>
     <button id="sv">${App.icon('save')}Save map view</button>${App.me.is_admin ? '<button id="svg">Save view for all users</button>' : ''}
-    <label class="muted" style="display:inline-flex;gap:6px;align-items:center">Ship icon <span id="mkSel"></span></label>
-    <label class="muted" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="trk" checked> Show tracks of current transactions</label>
+    <label class="tracking-option muted">Ship icon <span id="mkSel"></span></label>
+    <label class="tracking-option muted"><input type="checkbox" id="trk" checked> Show tracks of current transactions</label>
     <button id="fit">${App.icon('nav')}Fit all ships</button><button id="reg" class="pri">${App.icon('map')}Edit region</button></div>
     <div class="card bar hidden" id="regbar">
       <b>Map region</b><span class="muted">Draw a rectangle, pick a sea, or type the limits. The map then shows this region only.</span><span class="sp"></span>
       <button id="draw" class="pri">${App.icon('edit')}Draw rectangle</button><button id="useView">Use current view</button>
       <label>Sea <select id="preset"><option value="">choose…</option>${PRESETS.map((x, i) => `<option value="${i}">${x[0]}</option>`).join('')}</select></label>
-      <label>North <input id="rn" type="number" step="0.1" style="width:80px"></label><label>South <input id="rs" type="number" step="0.1" style="width:80px"></label>
-      <label>West <input id="rw" type="number" step="0.1" style="width:85px"></label><label>East <input id="re" type="number" step="0.1" style="width:85px"></label>
+      <label>North <input id="rn" type="number" step="0.1" class="region-latitude"></label><label>South <input id="rs" type="number" step="0.1" class="region-latitude"></label>
+      <label>West <input id="rw" type="number" step="0.1" class="region-longitude"></label><label>East <input id="re" type="number" step="0.1" class="region-longitude"></label>
       <button id="rsave" class="pri">Save region</button>${App.me.is_admin ? '<button id="rsaveAll">Save for all users</button>' : ''}
       <button id="rclear" class="danger">Remove region</button><button id="rcancel">Cancel</button></div>
-    <div class="grid2" style="grid-template-columns:2fr 1fr"><div id="map"></div><div class="card" id="cur" style="overflow:auto;max-height:460px"></div></div>
-    <div class="card bar" id="fb" style="margin-top:12px"><label>Ship <select data-f="ship_id"><option value="">all</option>${lk.ships.map((s) => `<option value="${s.id}">${E(s.name)}</option>`).join('')}</select></label>
+    <div class="ship-map-columns grid2"><div id="map"></div><div class="card" id="cur"></div></div>
+    <div class="card bar" id="fb"><label>Ship <select data-f="ship_id"><option value="">all</option>${lk.ships.map((s) => `<option value="${s.id}">${E(s.name)}</option>`).join('')}</select></label>
       <label>From <input type="date" data-f="from"></label><label>To <input type="date" data-f="to"></label>
       <span class="muted">Tip: select a row, then click the map to set its position.</span></div><div id="t"></div>`;
   const map = await App.setupMap('map');
@@ -63,13 +63,13 @@ const STATES = App.STATES;
     editing = false; drawing = false;
     rb.classList.add('hidden');
     if (draft) { draft.remove(); draft = null; }
-    map.dragging.enable(); map.getContainer().style.cursor = '';
+    map.dragging.enable(); map.getContainer().classList.remove('region-drawing');
     const b = App.applyRegion(map, region);
     if (b) map.fitBounds(b);
   }
   m.querySelector('#reg').onclick = () => (editing ? endEdit() : startEdit());
   rb.querySelector('#rcancel').onclick = endEdit;
-  rb.querySelector('#draw').onclick = () => { drawing = true; map.dragging.disable(); map.getContainer().style.cursor = 'crosshair'; App.toast('Drag on the map to draw the region'); };
+  rb.querySelector('#draw').onclick = () => { drawing = true; map.dragging.disable(); map.getContainer().classList.add('region-drawing'); App.toast('Drag on the map to draw the region'); };
   rb.querySelector('#useView').onclick = () => { const b = map.getBounds(); setDraft({ n: b.getNorth(), s: b.getSouth(), e: b.getEast(), w: b.getWest() }, false); };
   rb.querySelector('#preset').onchange = (e) => { const x = PRESETS[e.target.value]; if (x) setDraft({ n: x[1], s: x[2], e: x[3], w: x[4] }, true); e.target.value = ''; };
   ['n', 's', 'e', 'w'].forEach((k) => (fld(k).oninput = () => setDraft(null, false)));
@@ -80,7 +80,7 @@ const STATES = App.STATES;
   });
   map.on('mouseup', () => {
     if (!drawing || !start) return;
-    drawing = false; start = null; map.dragging.enable(); map.getContainer().style.cursor = '';
+    drawing = false; start = null; map.dragging.enable(); map.getContainer().classList.remove('region-drawing');
     if (draft) map.fitBounds(draft.getBounds());
   });
   const saveRegion = async (global) => {
@@ -109,8 +109,8 @@ const STATES = App.STATES;
     [latest, tracks] = await Promise.all([App.api('/api/ships/latest'), App.api('/api/ships/tracks')]);
     redraw();
     m.querySelector('#cur').innerHTML = `<div class="card-h"><h2>Fleet now</h2><span class="sp"></span>
-      <label class="muted" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="trk2" ${showTracks() ? 'checked' : ''}> tracks</label></div>
-      ${latest.map((s) => { const t = tracks.find((x) => x.ship_id === s.ship_id); return `<div class="tx-item" data-ship="${s.ship_id}" style="cursor:pointer">
+      <label class="tracking-option muted"><input type="checkbox" id="trk2" ${showTracks() ? 'checked' : ''}> tracks</label></div>
+      ${latest.map((s) => { const t = tracks.find((x) => x.ship_id === s.ship_id); return `<div class="clickable tx-item" data-ship="${s.ship_id}">
         <span class="ic">${App.icon('ship')}</span><div><b>${E(s.ship)}</b><small>${t ? `${E(t.tx.sailing_no)} · ${E(t.tx.origin || '?')} → ${E(t.tx.destination || '?')} · ${t.points.length} reports` : 'no current transaction'}</small>
         <small>${s.state_time ? E(App.fdt(s.state_time)) : 'no report'}${s.port ? ' · ' + E(s.port) : ''}${s.speed_kn != null ? ' · ' + s.speed_kn + ' kn' : ''}</small></div>
         <div class="amt">${s.state ? `<span class="badge ${s.state}">${STATES[s.state][0]}</span>` : ''}</div></div>`; }).join('')}`;

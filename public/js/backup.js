@@ -47,7 +47,7 @@
         const t = Object.entries(i.tables || {});
         App.dialog({ title: name, body: `<p>Made ${E(App.fdt(i.created))} by Ship DevOps ${E(i.version || '')} · database <code>${E(i.database || '')}</code></p>
           <p>${t.length} tables, ${t.reduce((a, [, n]) => a + n, 0).toLocaleString()} rows · ${i.files.toLocaleString()} uploaded files (${size(i.bytes)})</p>
-          <div class="bk-tbl" style="max-height:300px"><table class="bk"><thead><tr><th>Table</th><th class="r">Rows</th></tr></thead><tbody>
+          <div class="backup-table-preview bk-tbl"><table class="bk"><thead><tr><th>Table</th><th class="r">Rows</th></tr></thead><tbody>
           ${t.map(([k, n]) => `<tr><td class="mono">${E(k)}</td><td class="r">${n.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>`, buttons: [{ label: 'Close', cls: 'pri' }] });
       } else if (b.dataset.a === 'restore') {
         const safety = m.querySelector('#safety').checked;

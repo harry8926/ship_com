@@ -17,10 +17,10 @@
     "dist:win:x64": "npm run sync && npm run pack:win:x64 --",
     "dist:win:nofree": "npm run sync -- --no-free && npm run pack:win",
     "pack:win": "npm run pack:win:x86 && npm run pack:win:x64 --",
-    "pack:win:x86": "electron-builder --win nsis --ia32",
-    "pack:win:x64": "electron-builder --win nsis --x64",
-    "dist:linux": "node ../../license/sync.js && electron-builder --linux AppImage deb --x64",
-    "dist:mac": "node ../../license/sync.js && electron-builder --mac dmg"
+    "pack:win:x86": "node ../run-electron-builder.js --win nsis --ia32",
+    "pack:win:x64": "node ../run-electron-builder.js --win nsis --x64",
+    "dist:linux": "node ../../license/sync.js && node ../run-electron-builder.js --linux AppImage deb --x64",
+    "dist:mac": "node ../../license/sync.js && node ../run-electron-builder.js --mac dmg"
   },
   "devDependencies": {
     "electron": "22.3.27",

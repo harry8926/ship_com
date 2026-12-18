@@ -31,19 +31,19 @@ const Charts = (() => {
     document.addEventListener('mousemove', (e) => {
       if (e.target.closest && e.target.closest('[data-xhair]')) return; // the line chart drives its own tooltip
       const t = e.target.closest && e.target.closest('[data-tip]');
-      if (!t) { tip.style.display = 'none'; return; }
-      tip.innerHTML = t.getAttribute('data-tip'); tip.style.display = 'block'; place(e.clientX, e.clientY);
+      if (!t) { tip.classList.remove('visible'); return; }
+      tip.innerHTML = t.getAttribute('data-tip'); tip.classList.add('visible'); place(e.clientX, e.clientY);
     });
     document.addEventListener('focusin', (e) => {
       const t = e.target.closest && e.target.closest('[data-tip]');
       if (!t) return;
       const r = t.getBoundingClientRect();
-      tip.innerHTML = t.getAttribute('data-tip'); tip.style.display = 'block'; place(r.right, r.top);
+      tip.innerHTML = t.getAttribute('data-tip'); tip.classList.add('visible'); place(r.right, r.top);
     });
-    document.addEventListener('focusout', () => { tip.style.display = 'none'; });
+    document.addEventListener('focusout', () => { tip.classList.remove('visible'); });
   }
-  const show = (html, x, y) => { initTip(); tip.innerHTML = html; tip.style.display = 'block'; tip.style.left = Math.min(x + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.min(y + 14, innerHeight - tip.offsetHeight - 8) + 'px'; };
-  const hide = () => { if (tip) tip.style.display = 'none'; };
+  const show = (html, x, y) => { initTip(); tip.innerHTML = html; tip.classList.add('visible'); tip.style.left = Math.min(x + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.min(y + 14, innerHeight - tip.offsetHeight - 8) + 'px'; };
+  const hide = () => { if (tip) tip.classList.remove('visible'); };
 
   // columns from a zero baseline: ≤24px thick, 4px rounded data end, value on the cap
   function columns(el, data, o = {}) {
@@ -60,26 +60,26 @@ const Charts = (() => {
       const path = d.value >= 0
         ? `M${x},${y0}V${y1 + rr}Q${x},${y1} ${x + rr},${y1}H${x + bw - rr}Q${x + bw},${y1} ${x + bw},${y1 + rr}V${y0}Z`
         : `M${x},${y0}V${y1 - rr}Q${x},${y1} ${x + rr},${y1}H${x + bw - rr}Q${x + bw},${y1} ${x + bw},${y1 - rr}V${y0}Z`;
-      if (d.value) s += `<path d="${path}" style="fill:var(${d.value < 0 ? '--neg' : o.color || '--s1'})"/>`;
+      if (d.value) s += `<path d="${path}" class="chart-column" style="--chart-color:var(${d.value < 0 ? '--neg' : o.color || '--s1'})"/>`;
       if (showVals && d.value) s += `<text class="val" x="${cx}" y="${d.value < 0 ? y1 + 14 : y1 - 6}" text-anchor="middle">${compact(d.value)}</text>`;
       const lab = d.label.length > 12 ? d.label.slice(0, 11) + '…' : d.label;
       s += o.rotate ? `<text x="${cx}" y="${H - pb + 14}" text-anchor="end" transform="rotate(-35 ${cx} ${H - pb + 14})">${E(lab)}</text>`
         : `<text x="${cx}" y="${H - 10}" text-anchor="middle">${E(lab)}</text>`;
       s += `<rect class="hit" x="${pl + band * i}" y="${pt}" width="${band}" height="${H - pt - pb}" data-tip="${E(d.tip)}" tabindex="0"${d.href ? ` data-href="${E(d.href)}"` : ''}/>`;
     });
-    s += `<line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" style="stroke:var(--muted);stroke-width:1"/>`;
+    s += `<line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" class="chart-baseline"/>`;
     el.innerHTML = `<svg class="chart" width="${W}" height="${H}" role="img" aria-label="${E(o.label || '')}">${s}</svg>`;
-    el.querySelectorAll('[data-href]').forEach((r) => { r.style.cursor = 'pointer'; r.addEventListener('click', () => (location.href = r.dataset.href)); });
+    el.querySelectorAll('[data-href]').forEach((r) => { r.addEventListener('click', () => (location.href = r.dataset.href)); });
   }
 
   // horizontal bars from a zero baseline, value at the tip
   function hbars(el, data, o = {}) {
     initTip();
     const max = Math.max(1e-9, ...data.map((d) => Math.abs(d.value)));
-    el.innerHTML = data.map((d) => `<div style="display:grid;grid-template-columns:${o.labelWidth || 150}px 1fr ${o.valueWidth || 110}px;gap:10px;align-items:center;margin:8px 0" data-tip="${E(d.tip)}" tabindex="0">
-      <span style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${E(d.label)}</span>
-      <span style="height:12px;background:var(--card2);border-radius:4px;overflow:hidden"><span style="display:block;height:100%;width:${Math.abs(d.value) / max * 100}%;background:var(${d.value < 0 ? '--neg' : o.color || '--s1'});border-radius:0 4px 4px 0"></span></span>
-      <b class="num" style="font-size:13px">${E(d.display ?? App.fmt(d.value))}</b></div>`).join('') || '<p class="muted">No data</p>';
+    el.innerHTML = data.map((d) => `<div class="chart-bar-row" style="--label-width:${o.labelWidth || 150}px;--value-width:${o.valueWidth || 110}px" data-tip="${E(d.tip)}" tabindex="0">
+      <span class="chart-bar-label">${E(d.label)}</span>
+      <span class="chart-bar-track"><span class="chart-bar-fill" style="--bar-width:${Math.abs(d.value) / max * 100}%;--chart-color:var(${d.value < 0 ? '--neg' : o.color || '--s1'})"></span></span>
+      <b class="num chart-bar-value">${E(d.display ?? App.fmt(d.value))}</b></div>`).join('') || '<p class="muted">No data</p>';
   }
 
   // donut with a 2px surface gap between segments; parts: [{label, n, c (slot var name), tip}]
@@ -90,12 +90,12 @@ const Charts = (() => {
     const pt = (a, rad) => `${c + rad * Math.cos(a)},${c + rad * Math.sin(a)}`;
     parts.filter((p) => p.n).forEach((p) => {
       const a1 = a0 + (p.n / total) * Math.PI * 2 - (p.n === total ? 0.0001 : 0), big = a1 - a0 > Math.PI ? 1 : 0;
-      s += `<path d="M${pt(a0, R)}A${R},${R} 0 ${big} 1 ${pt(a1, R)}L${pt(a1, r)}A${r},${r} 0 ${big} 0 ${pt(a0, r)}Z" style="fill:var(--${p.c});stroke:var(--card);stroke-width:2" data-tip="${E(p.tip || p.label)}"/>`;
+      s += `<path d="M${pt(a0, R)}A${R},${R} 0 ${big} 1 ${pt(a1, R)}L${pt(a1, r)}A${r},${r} 0 ${big} 0 ${pt(a0, r)}Z" class="chart-slice" style="--chart-color:var(--${p.c})" data-tip="${E(p.tip || p.label)}"/>`;
       a0 = a1;
     });
-    el.innerHTML = `<div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><svg class="chart" width="180" height="180" style="width:180px" role="img" aria-label="${E(o.label || '')}">${s}
-      <text x="90" y="88" text-anchor="middle" style="font-size:26px;font-weight:700;fill:var(--text)">${total}</text><text x="90" y="108" text-anchor="middle">${E(o.unit || '')}</text></svg>
-      <div class="legend" style="flex:1;min-width:160px">${parts.map((p) => `<div><i style="background:var(--${p.c})"></i>${E(p.label)}<b>${p.n}</b></div>`).join('')}</div></div>`;
+    el.innerHTML = `<div class="chart-donut"><svg class="chart" width="180" height="180" role="img" aria-label="${E(o.label || '')}">${s}
+      <text x="90" y="88" text-anchor="middle" class="donut-total">${total}</text><text x="90" y="108" text-anchor="middle">${E(o.unit || '')}</text></svg>
+      <div class="legend">${parts.map((p) => `<div><i style="--chart-color:var(--${p.c})"></i>${E(p.label)}<b>${p.n}</b></div>`).join('')}</div></div>`;
   }
 
   // lines over a shared x axis; series: [{name, slot (0-based colour slot), values}]. Crosshair + one tooltip for all series.
@@ -113,29 +113,29 @@ const Charts = (() => {
     const every = Math.max(1, Math.ceil(labels.length / Math.floor((W - pl - pr) / 64)));
     labels.forEach((l, i) => { if (i % every === 0 || i === labels.length - 1) s += `<text x="${x(i)}" y="${H - 10}" text-anchor="middle">${E(o.fmtX ? o.fmtX(l) : l)}</text>`; });
     series.forEach((se) => {
-      s += `<polyline points="${se.values.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" style="fill:none;stroke:${col(se.slot)};stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>`;
+      s += `<polyline points="${se.values.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" class="chart-series" style="--chart-color:${col(se.slot)}"/>`;
       const li = se.values.length - 1;
-      s += `<circle cx="${x(li)}" cy="${y(se.values[li])}" r="4" style="fill:${col(se.slot)};stroke:var(--card);stroke-width:2"/>`;
+      s += `<circle cx="${x(li)}" cy="${y(se.values[li])}" r="4" class="chart-point" style="--chart-color:${col(se.slot)}"/>`;
     });
     // end labels when they do not collide (the legend always carries identity)
     const ends = series.map((se) => ({ se, y: y(se.values[se.values.length - 1]) })).sort((a, b) => a.y - b.y);
     const collide = ends.some((e, i) => i && e.y - ends[i - 1].y < 13);
-    if (!collide && series.length <= 6) ends.forEach((e) => { s += `<text x="${x(labels.length - 1) + 8}" y="${e.y + 4}" style="fill:var(--text);font-weight:600">${E(e.se.name.length > 11 ? e.se.name.slice(0, 10) + '…' : e.se.name)}</text>`; });
-    s += `<line class="xh" x1="0" x2="0" y1="${pt}" y2="${H - pb}" style="stroke:var(--muted);stroke-width:1;display:none"/>`;
-    s += `<rect data-xhair="1" x="${pl - 10}" y="${pt}" width="${W - pl - pr + 20}" height="${H - pt - pb}" style="fill:transparent;cursor:crosshair" tabindex="0"/>`;
-    const legend = series.length > 1 ? `<div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:8px;font-size:13px">${series.map((se) =>
-      `<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:14px;height:2px;border-radius:1px;background:${col(se.slot)}"></i>${E(se.name)}</span>`).join('')}</div>` : '';
+    if (!collide && series.length <= 6) ends.forEach((e) => { s += `<text x="${x(labels.length - 1) + 8}" y="${e.y + 4}" class="val">${E(e.se.name.length > 11 ? e.se.name.slice(0, 10) + '…' : e.se.name)}</text>`; });
+    s += `<line class="xh chart-baseline hidden" x1="0" x2="0" y1="${pt}" y2="${H - pb}"/>`;
+    s += `<rect data-xhair="1" x="${pl - 10}" y="${pt}" width="${W - pl - pr + 20}" height="${H - pt - pb}" class="chart-crosshair-target" tabindex="0"/>`;
+    const legend = series.length > 1 ? `<div class="chart-series-legend">${series.map((se) =>
+      `<span><i style="--chart-color:${col(se.slot)}"></i>${E(se.name)}</span>`).join('')}</div>` : '';
     el.innerHTML = `${legend}<svg class="chart" width="${W}" height="${H}" role="img" aria-label="${E(o.label || '')}">${s}</svg>`;
     const svg = el.querySelector('svg'), xh = svg.querySelector('.xh'), hit = svg.querySelector('[data-xhair]');
     const at = (i) => {
-      xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.style.display = '';
+      xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.classList.remove('hidden');
       const rows = series.map((se) => ({ se, v: se.values[i] })).sort((a, b) => b.v - a.v);
-      return `<div class="muted" style="margin-bottom:4px">${E(o.fmtX ? o.fmtX(labels[i]) : labels[i])}</div>${rows.map((r) =>
-        `<div style="display:flex;align-items:center;gap:8px"><i style="width:12px;height:2px;background:${col(r.se.slot)}"></i><b style="margin-right:auto">${E(o.fmtY ? o.fmtY(r.v) : App.fmt(r.v))}</b><span class="muted">${E(r.se.name)}</span></div>`).join('')}`;
+      return `<div class="muted chart-tip-label">${E(o.fmtX ? o.fmtX(labels[i]) : labels[i])}</div>${rows.map((r) =>
+        `<div class="chart-tip-row"><i style="--chart-color:${col(r.se.slot)}"></i><b>${E(o.fmtY ? o.fmtY(r.v) : App.fmt(r.v))}</b><span class="muted">${E(r.se.name)}</span></div>`).join('')}`;
     };
     const nearest = (cx) => Math.max(0, Math.min(labels.length - 1, Math.round((cx - pl) / ((W - pl - pr) / Math.max(labels.length - 1, 1)))));
     hit.addEventListener('pointermove', (e) => { const b = svg.getBoundingClientRect(); show(at(nearest(e.clientX - b.left)), e.clientX, e.clientY); });
-    hit.addEventListener('pointerleave', () => { xh.style.display = 'none'; hide(); });
+    hit.addEventListener('pointerleave', () => { xh.classList.add('hidden'); hide(); });
     let ki = labels.length - 1;
     hit.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -143,7 +143,7 @@ const Charts = (() => {
       const b = svg.getBoundingClientRect(); show(at(ki), b.left + x(ki), b.top + pt);
     });
     hit.addEventListener('focus', () => { const b = svg.getBoundingClientRect(); show(at(ki), b.left + x(ki), b.top + pt); });
-    hit.addEventListener('blur', () => { xh.style.display = 'none'; hide(); });
+    hit.addEventListener('blur', () => { xh.classList.add('hidden'); hide(); });
   }
 
   // redraw on resize (debounced)

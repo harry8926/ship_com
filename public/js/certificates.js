@@ -183,7 +183,7 @@
       <label>Marine <select data-f="employee_id"><option value="">all</option>${lk.employees.map((e) => `<option value="${e.id}">${E(e.name)}</option>`).join('')}</select></label>` : ''}
       <label>Type <select data-f="type_id"><option value="">all</option>${types.map((c) => `<option value="${c.id}">${E(c.name)}</option>`).join('')}</select></label>
       <label>Expiring within <select data-f="expiring"><option value="">–</option><option value="30">1 month</option><option value="90">3 months</option><option value="180">6 months</option></select></label>
-      <span class="sp"></span><div class="tabs view seg" role="group" aria-label="View" style="margin:0"><button data-v="table" title="List view" aria-label="List view">${App.icon('list')}</button><button data-v="tiles" title="Grid view (images)" aria-label="Grid view">${App.icon('grid')}</button></div>
+      <span class="sp"></span><div class="certificate-view tabs view seg" role="group" aria-label="View"><button data-v="table" title="List view" aria-label="List view">${App.icon('list')}</button><button data-v="tiles" title="Grid view (images)" aria-label="Grid view">${App.icon('grid')}</button></div>
       <button class="zip">${App.icon('download')} Images as zip (by type)</button>`;
     host.appendChild(fbar);
     const fv = () => Object.fromEntries([...fbar.querySelectorAll('[data-f]')].map((e) => [e.dataset.f, e.value]));
@@ -202,7 +202,7 @@
       onLoad: () => tiles(),
       onCellClick: (r, c) => { if (c && c.key === 'photo') open(r); },
       columns: [
-        { key: 'photo', title: 'Images', type: 'readonly', width: 64, render: (r) => { const n = imgsOf(r).length; return n ? `<span class="imgn">${isImg(r.photo) ? `<img class="thumb" src="${url(r.photo)}" alt="" loading="lazy" style="margin:0">` : App.icon('file')}${n > 1 ? '+' + (n - 1) : ''}</span>` : `<span class="imgn">${App.icon('upload')}</span>`; } },
+        { key: 'photo', title: 'Images', type: 'readonly', width: 64, render: (r) => { const n = imgsOf(r).length; return n ? `<span class="imgn">${isImg(r.photo) ? `<img class="certificate-thumb thumb" src="${url(r.photo)}" alt="" loading="lazy">` : App.icon('file')}${n > 1 ? '+' + (n - 1) : ''}</span>` : `<span class="imgn">${App.icon('upload')}</span>`; } },
         { key: ownerKey, title: kind === 'ship' ? 'Ship' : 'Marine', type: 'select', options: ownerOpts, width: 130 },
         { key: 'type_id', title: 'Certificate type', type: 'select', options: App.opts(types), width: 170 },
         { key: 'name', title: 'Certificate name', width: 170 }, { key: 'number', title: 'Number', width: 100 }, { key: 'issuer', title: 'Issued by', width: 120 },
@@ -282,7 +282,7 @@
       function show() {
         cur = Math.max(0, Math.min(cur, list.length - 1));
         const im = list[cur];
-        mainEl.innerHTML = !im ? `<div class="muted" style="text-align:center">${App.icon('image')}<br>No images yet</div>` : isImg(im.file)
+        mainEl.innerHTML = !im ? `<div class="certificate-empty muted">${App.icon('image')}<br>No images yet</div>` : isImg(im.file)
           ? `<a href="${url(im.file)}" target="_blank" title="Open full size"><img src="${url(im.file)}" alt=""></a>`
           : `<a class="btn" href="${url(im.file)}" target="_blank">${App.icon('file')} Open PDF ${E(im.orig_name || '')}</a>`;
         if (list.length > 1) mainEl.insertAdjacentHTML('beforeend', `<button class="nav l">${App.icon('left')}</button><button class="nav r">${App.icon('right')}</button>`);
