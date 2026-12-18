@@ -81,7 +81,7 @@ function sqlStream(counts) {
       for (const t of tables.map((r) => Object.values(r)[0])) {
         const [[cr]] = await c.query(`SHOW CREATE TABLE ${q(t)}`);
         yield `-- table ${t}\nDROP TABLE IF EXISTS ${q(t)};\n${cr['Create Table']};\n`;
-        const [cols] = await c.query("SELECT COLUMN_NAME n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND EXTRA NOT LIKE '%GENERATED%' ORDER BY ORDINAL_POSITION", [t]);
+        const [cols] = await c.query("SELECT COLUMN_NAME n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND EXTRA NOT LIKE '%VIRTUAL GENERATED%' AND EXTRA NOT LIKE '%STORED GENERATED%' ORDER BY ORDINAL_POSITION", [t]);
         const names = cols.map((x) => x.n);
         const head = `INSERT INTO ${q(t)} (${names.map(q).join(', ')}) VALUES `;
         let batch = [], size = 0, n = 0;

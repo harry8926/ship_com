@@ -9,7 +9,9 @@ const MODULES = [
   ['fees', 'Fees'], ['tax', 'Tax'], ['materials', 'Materials'], ['oil', 'Oil consumption'], ['ships', 'Ship states'],
   ['calendar', 'Calendar'], ['goods', 'Goods & categories'],
   ['settings', 'Settings'], ['users', 'Users'],
+  ['backup', 'Backup', { adminOnly: true }],
 ];
+const ASSIGNABLE_MODULES = MODULES.filter(([, , options]) => !options?.adminOnly);
 const COOKIE = 'sid';
 const TTL = 12 * 3600 * 1000;
 let secret;
@@ -33,6 +35,7 @@ async function loadUser(id) {
   const perms = {};
   if (u.is_admin) MODULES.forEach(([m]) => (perms[m] = { view: true, edit: true }));
   else (await db.q('SELECT module, can_view, can_edit FROM privileges WHERE user_id = ?', [id]))
+    .filter((p) => ASSIGNABLE_MODULES.some(([m]) => m === p.module))
     .forEach((p) => (perms[p.module] = { view: !!(p.can_view || p.can_edit), edit: !!p.can_edit }));
   perms.dashboard = perms.dashboard || { view: true, edit: false };
   perms.mail = { view: true, edit: true }; // every user has a mailbox
@@ -84,4 +87,4 @@ router.post('/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-module.exports = { optionalUser, MODULES, loadSecret, authenticate, need, can, router };
+module.exports = { optionalUser, MODULES, ASSIGNABLE_MODULES, loadSecret, authenticate, need, can, router };

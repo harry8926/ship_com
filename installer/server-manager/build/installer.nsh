@@ -22,6 +22,14 @@
   Var SdvPortValue
   Var SdvDbPortValue
 
+  !macro customInit
+    ReadEnvStr $0 "ProgramData"
+    ${If} ${FileExists} "$0\ShipDevOps\mysql-data\mysql.ibd"
+      MessageBox MB_ICONSTOP "This server has MySQL 8 data. The MySQL 5.5 setup needs a separate data folder. Export your data before migrating."
+      Abort
+    ${EndIf}
+  !macroend
+
   !macro customPageAfterChangeDir
     Page custom SdvPage SdvLeave
   !macroend
@@ -157,6 +165,8 @@
   ReadEnvStr $R3 "ProgramData"
   ${If} $R2 != "0"
     MessageBox MB_ICONSTOP "The services could not be set up (code $R2).$\r$\n$\r$\nSee $R3\ShipDevOps\logs\install.log. You can run the setup again after fixing the problem."
+    SetErrorLevel 1
+    Abort
   ${Else}
     DetailPrint "Ship DevOps Server is running. Passwords: $R3\ShipDevOps\credentials.txt"
   ${EndIf}

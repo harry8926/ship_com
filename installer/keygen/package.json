@@ -15,7 +15,7 @@
   "scripts": {
     "start": "node ../../license/sync.js && electron .",
     "cli": "node cli.js",
-    "dist:win": "node ../../license/sync.js && electron-builder --win portable --x64",
+    "dist:win": "node ../../license/sync.js && electron-builder --win portable --ia32 && electron-builder --win portable --x64",
     "dist:linux": "node ../../license/sync.js && electron-builder --linux AppImage --x64",
     "web": "node ../../license/sync.js && node web.js"
   },
@@ -46,7 +46,7 @@
       "icon": "build/icon.png"
     },
     "portable": {
-      "artifactName": "ShipDevOps-Keygen-${version}.exe"
+      "artifactName": "ShipDevOps-Keygen-${version}-${arch}.exe"
     },
     "linux": {
       "target": "AppImage",

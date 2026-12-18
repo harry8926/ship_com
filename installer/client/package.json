@@ -12,8 +12,9 @@
   "scripts": {
     "sync": "node ../../license/sync.js",
     "start": "node ../../license/sync.js && electron .",
-    "dist:win": "node ../../license/sync.js && electron-builder --win nsis --x64",
-    "dist:win:nofree": "node ../../license/sync.js --no-free && electron-builder --win nsis --x64",
+    "dist:win": "npm run sync && npm run pack:win",
+    "dist:win:nofree": "npm run sync -- --no-free && npm run pack:win",
+    "pack:win": "electron-builder --win nsis --ia32 && electron-builder --win nsis --x64",
     "dist:linux": "node ../../license/sync.js && electron-builder --linux AppImage deb --x64",
     "dist:mac": "node ../../license/sync.js && electron-builder --mac dmg"
   },
@@ -45,7 +46,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Ship DevOps"
+      "shortcutName": "Ship DevOps",
+      "artifactName": "ShipDevOps-Client-Setup-${version}-${arch}.exe"
     },
     "linux": {
       "target": [

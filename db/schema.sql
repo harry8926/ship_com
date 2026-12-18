@@ -1,4 +1,4 @@
--- Ship DevOps – MySQL 8 schema (utf8mb4). Executed at start-up; every statement is idempotent.
+-- Ship DevOps – MySQL schema (utf8mb4). Executed at start-up; every statement is idempotent.
 
 CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -236,7 +236,7 @@ CREATE TABLE IF NOT EXISTS mail_recipients (
 CREATE TABLE IF NOT EXISTS mail_attachments (
   id INT AUTO_INCREMENT PRIMARY KEY,
   message_id INT NOT NULL, file VARCHAR(255) NOT NULL, orig_name VARCHAR(255), size INT, mime VARCHAR(120),
-  KEY (file),
+  KEY (file(191)),
   FOREIGN KEY (message_id) REFERENCES mail_messages(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 

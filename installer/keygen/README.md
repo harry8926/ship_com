@@ -11,10 +11,10 @@ Issues license keys for the Ship DevOps **server** and **client**. Keep this pro
 ## Windows program
 
 ```bat
+npm run deps:install
 cd installer\keygen
-npm install
 npm start                 rem run it
-npm run dist:win          rem build dist\ShipDevOps-Keygen-1.0.0.exe (portable, no installation)
+npm run dist:win          rem build separate portable Windows x86 (ia32) and x64 EXEs in dist
 ```
 
 The program has four tabs:

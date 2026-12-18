@@ -7,10 +7,10 @@ The client is a desktop window on the Ship DevOps server. On first start it asks
 You need Node.js 18 or newer and internet access, to download Electron.
 
 ```bash
+npm run deps:install
 cd installer/client
-npm install
 npm start               # try it without building
-npm run dist:win        # Windows installer:  dist/Ship DevOps Setup 1.0.0.exe
+npm run dist:win        # separate Windows x86 (ia32) and x64 installers in dist/
 npm run dist:linux      # Linux:              dist/Ship DevOps-1.0.0.AppImage and dist/ship-devops-client_1.0.0_amd64.deb
 npm run dist:mac        # macOS (build on a Mac): dist/Ship DevOps-1.0.0.dmg
 ```
@@ -37,7 +37,7 @@ npm run dist:mac        # macOS (build on a Mac): dist/Ship DevOps-1.0.0.dmg
 
 ## Building with Node 18
 
-The client uses electron-builder 25, which runs on Node 18 (electron-builder 26 needs a newer Node). Run `npm install` once.
+The client uses electron-builder 25, which runs on Node 18. The root setup installs it into the shared `node_repo/electron` folder.
 
 `npm start`, `npm run dist:win` and the other build scripts first copy the license code and the public key from `../../license` (`license/sync.js`).
 

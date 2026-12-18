@@ -2,11 +2,11 @@
 
 There is also a single **Setup.exe** with a tray control panel: see [../server-manager/README.md](../server-manager/README.md). This page describes the zip package.
 
-For Windows 10 or 11, or Windows Server 2016 or newer, 64-bit. The package contains everything: the program, Node.js 18, MySQL 8.4 and the service wrapper. No internet access is needed during the installation.
+For Windows 10 (32-bit or 64-bit), Windows 11, or Windows Server 2016 or newer. The x86 and x64 packages contain the program, Node.js 18.20.8, MySQL 5.5.62, WinSW and the Visual C++ 2008 SP1 redistributable for their respective architectures. No internet access is needed during the installation.
 
 ## Install
 
-1. Unpack `ship-devops-server-<version>-win-x64.zip`, for example to `C:\Setup\ShipDevOps`.
+1. Unpack `ship-devops-server-<version>-win-x86.zip` for 32-bit Windows or `ship-devops-server-<version>-win-x64.zip` for 64-bit Windows, for example to `C:\Setup\ShipDevOps`.
 2. Double-click **Install.cmd** and allow it to run as administrator.
 
 To choose the MySQL root password yourself, open a command prompt as administrator in the unpacked folder:
@@ -35,6 +35,8 @@ Install.cmd -ExistingMySql -RootPassword "current root password" -DbPort 3306
 ```
 
 Add `-MySqlBin "C:\Program Files\MySQL\MySQL Server 8.4\bin"` if `mysql.exe` is not found.
+
+An existing MySQL 8 data directory requires the existing MySQL 8 server. To move to the bundled MySQL 5.5, use a separate data directory and migrate the data through a logical export.
 
 ## Activate (license)
 

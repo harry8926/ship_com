@@ -8,7 +8,7 @@ const license = require('../license');
 const R = require('../resources');
 const crud = require('../crud');
 const { sendXlsx, sendDocx, columnsOf } = require('../export');
-const { MODULES, need, can } = require('../auth');
+const { ASSIGNABLE_MODULES, need, can } = require('../auth');
 const { hashPassword } = require('../auth-util');
 
 const router = express.Router();
@@ -26,7 +26,7 @@ const needRes = (edit) => (req, res, next) => {
   return need(r.module, edit)(req, res, next);
 };
 
-router.get('/me', (req, res) => res.json({ user: req.user, modules: MODULES }));
+router.get('/me', (req, res) => res.json({ user: req.user, modules: ASSIGNABLE_MODULES }));
 
 // small master lists used by drop-downs on every page
 router.get('/lookups', wrap(async (req, res) => {
@@ -248,7 +248,7 @@ router.put('/users', need('users', true), express.json(), wrap(async (req, res) 
       if (Array.isArray(u.privileges)) {
         await c.query('DELETE FROM privileges WHERE user_id = ?', [id]);
         for (const p of u.privileges) {
-          if (!MODULES.some(([m]) => m === p.module)) continue;
+          if (!ASSIGNABLE_MODULES.some(([m]) => m === p.module)) continue;
           if (p.can_view || p.can_edit) await c.query('INSERT INTO privileges (user_id, module, can_view, can_edit) VALUES (?,?,?,?)', [id, p.module, p.can_view || p.can_edit ? 1 : 0, p.can_edit ? 1 : 0]);
         }
       }

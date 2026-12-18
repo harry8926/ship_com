@@ -4,9 +4,10 @@
   "description": "Fleet management for 6 oil tankers: employees, sailing transactions, settings",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
+    "deps:install": "node installer/node-repo.js install",
+    "start": "node --watch src/server.js",
     "dev": "node --watch src/server.js --dev",
-    "build:win": "node installer/windows/build-server.js",
+    "build:win": "node installer/windows/build-server.js --arch all",
     "keygen": "node installer/keygen/cli.js",
     "keygen:web": "node installer/keygen/web.js"
   },

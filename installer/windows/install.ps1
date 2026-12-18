@@ -1,4 +1,4 @@
-# Ship DevOps – server installer for Windows 10/11 and Windows Server 2016+ (64-bit). Run as administrator
+# Ship DevOps – server installer for Windows 10/11 and Windows Server 2016+. Run as administrator
 # (Install.cmd does that). Installs MySQL as the service "ShipDevOpsMySQL" on port 3315 (local only), creates
 # the database, and installs the web server as the service "ShipDevOps", which starts with Windows.
 #
@@ -57,13 +57,20 @@ function Die($m) { Write-Host "ERROR: $m" -ForegroundColor Red; exit 1 }
 # ---------------------------------------------------------------- checks
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) { Die 'Run the installer as administrator (right-click Install.cmd > Run as administrator).' }
-if (-not [Environment]::Is64BitOperatingSystem) { Die 'A 64-bit Windows is needed.' }
 if (-not (Test-Path "$Src\app\package.json")) { Die "Application files not found in $Src\app - run the installer from the unpacked package." }
+$PackageArch = (Get-Content -Raw -LiteralPath "$Src\architecture.txt").Trim()
+if ($PackageArch -notin 'x86', 'x64') { Die 'The installer package architecture is invalid.' }
+if ($PackageArch -eq 'x64' -and -not [Environment]::Is64BitOperatingSystem) {
+  Die 'This package requires 64-bit Windows. Use the x86 package on 32-bit Windows.'
+}
 if ($Port -lt 1 -or $Port -gt 65535 -or $DbPort -lt 1 -or $DbPort -gt 65535 -or $Port -eq $DbPort) { Die 'Invalid port.' }
 if ($DbName -notmatch '^[A-Za-z0-9_]{1,64}$') { Die 'Invalid database name.' }
 if ($DbUser -notmatch '^[A-Za-z0-9_]{1,32}$') { Die 'Invalid database user.' }
 $Bundled = (Test-Path "$Src\mysql\bin\mysqld.exe") -and -not $ExistingMySql
 if (-not $Bundled -and -not $ExistingMySql) { Die 'This package has no MySQL. Run with -ExistingMySql -RootPassword ''...'' to use a MySQL server that is already installed.' }
+if ($Bundled -and (Test-Path "$DataDir\mysql-data\mysql.ibd")) {
+  Die 'This data folder belongs to MySQL 8. Use -ExistingMySql with the existing server or install MySQL 5.5 in a separate data folder.'
+}
 
 # random password: 16 letters/digits plus one of each kind, so MySQL password policies accept it
 function New-Password {
@@ -120,13 +127,9 @@ function Find-MySqlBin {
 }
 $Fresh = $false
 if ($Bundled) {
-  # Visual C++ runtime (MySQL needs it)
-  $vc = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' -ErrorAction SilentlyContinue
-  if (-not ($vc -and $vc.Installed -eq 1 -and $vc.Major -ge 14 -and $vc.Minor -ge 30)) {
-    Say 'Installing the Microsoft Visual C++ runtime'
-    $p = Start-Process "$Src\prereq\vc_redist.x64.exe" -ArgumentList '/install', '/quiet', '/norestart' -Wait -PassThru
-    if ($p.ExitCode -notin 0, 1638, 3010) { Die "Visual C++ runtime setup failed ($($p.ExitCode))" }
-  }
+  Say "Installing the Microsoft Visual C++ 2008 SP1 $PackageArch runtime"
+  $p = Start-Process "$Src\prereq\vcredist-2008-$PackageArch.exe" -ArgumentList '/q', '/norestart' -Wait -PassThru
+  if ($p.ExitCode -notin 0, 1638, 3010) { Die "Visual C++ runtime setup failed ($($p.ExitCode))" }
   $dbs = Get-Service $DbService -ErrorAction SilentlyContinue
   if ($dbs -and $dbs.Status -ne 'Stopped') { Stop-Service $DbService -Force; Start-Sleep 2 }
   Say 'Installing MySQL'
@@ -137,25 +140,25 @@ if ($Bundled) {
   $ini = @"
 # written by the Ship DevOps installer
 [mysqld]
-basedir=$(("$InstallDir\mysql") -replace '\\', '/')
-datadir=$($MyData -replace '\\', '/')
+basedir="$(("$InstallDir\mysql") -replace '\\', '/')"
+datadir="$($MyData -replace '\\', '/')"
 port=$DbPort
 bind-address=127.0.0.1
-mysqlx=OFF
 character-set-server=utf8mb4
 collation-server=utf8mb4_unicode_ci
 max_allowed_packet=64M
-log-error=$(("$DataDir\logs\mysql.err") -replace '\\', '/')
+log-error="$(("$DataDir\logs\mysql.err") -replace '\\', '/')"
 
 [client]
 port=$DbPort
 "@
   [IO.File]::WriteAllText($MyIni, $ini, $Utf8)
-  if (-not (Test-Path "$MyData\mysql")) {
+  if (-not (Test-Path "$MyData\mysql\user.frm")) {
     Say 'Creating the MySQL data folder'
-    if (Test-Path $MyData) { Remove-Item $MyData -Recurse -Force }
-    & "$Bin\mysqld.exe" "--defaults-file=$MyIni" --initialize-insecure
-    if ($LASTEXITCODE -ne 0) { Die "MySQL could not create its data folder - see $DataDir\logs\mysql.err" }
+    if ((Test-Path $MyData) -and (Get-ChildItem -LiteralPath $MyData -Force | Select-Object -First 1)) {
+      Die "MySQL system tables are missing from $MyData. Use a separate data folder or repair the existing installation."
+    }
+    Copy-Tree "$InstallDir\mysql\data" $MyData
     $Fresh = $true
   }
   if (-not (Get-Service $DbService -ErrorAction SilentlyContinue)) {
@@ -195,7 +198,13 @@ try {
   if ($Fresh) {
     if (-not $RootGiven) { $RootPassword = New-Password }
     Set-RootCnf $null
-    Invoke-Sql "ALTER USER 'root'@'localhost' IDENTIFIED BY '$RootPassword';" | Out-Null
+    Invoke-Sql @"
+DELETE FROM mysql.db WHERE Db = 'test' OR Db LIKE 'test\\_%';
+DELETE FROM mysql.user WHERE User = '' OR (User = 'root' AND Host NOT IN ('localhost', '127.0.0.1', '::1'));
+UPDATE mysql.user SET Password = PASSWORD('$RootPassword') WHERE User = 'root';
+DROP DATABASE IF EXISTS test;
+FLUSH PRIVILEGES;
+"@ | Out-Null
     $RootStatus = $(if ($RootGiven) { 'set to the password you gave (static)' } else { 'generated' })
   } else {
     if (-not $RootGiven) {
@@ -205,7 +214,7 @@ try {
     $RootStatus = 'unchanged (existing password)'
   }
   Set-RootCnf $RootPassword
-  try { Invoke-Sql 'SELECT 1;' | Out-Null } catch { Die 'The MySQL root password is not correct.' }
+  try { $DbVersion = Invoke-Sql 'SELECT VERSION();' } catch { Die 'The MySQL root password is not correct.' }
   Say "MySQL root password: $RootStatus"
 
   # ---------------------------------------------------------------- 3. database and user
@@ -221,16 +230,22 @@ try {
   }
   if (-not $DbPw) { $DbPw = New-Password }
   Say "Creating database '$DbName' and user '$DbUser'"
-  Invoke-Sql @"
-CREATE DATABASE IF NOT EXISTS ``$DbName`` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  Invoke-Sql "CREATE DATABASE IF NOT EXISTS ``$DbName`` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;" | Out-Null
+  if ($DbVersion -match '^5\.[56]\.') {
+    Invoke-Sql @"
+GRANT ALL PRIVILEGES ON ``$DbName``.* TO '$DbUser'@'localhost' IDENTIFIED BY '$DbPw';
+GRANT ALL PRIVILEGES ON ``$DbName``.* TO '$DbUser'@'127.0.0.1' IDENTIFIED BY '$DbPw';
+"@ | Out-Null
+  } else {
+    Invoke-Sql @"
 CREATE USER IF NOT EXISTS '$DbUser'@'localhost' IDENTIFIED BY '$DbPw';
 CREATE USER IF NOT EXISTS '$DbUser'@'127.0.0.1' IDENTIFIED BY '$DbPw';
 ALTER USER '$DbUser'@'localhost' IDENTIFIED BY '$DbPw';
 ALTER USER '$DbUser'@'127.0.0.1' IDENTIFIED BY '$DbPw';
 GRANT ALL PRIVILEGES ON ``$DbName``.* TO '$DbUser'@'localhost';
 GRANT ALL PRIVILEGES ON ``$DbName``.* TO '$DbUser'@'127.0.0.1';
-FLUSH PRIVILEGES;
 "@ | Out-Null
+  }
   $FirstInstall = $true
   $t = Invoke-Sql "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='$DbName' AND TABLE_NAME='users';"
   if ("$t".Trim() -ne '0') { if ("$(Invoke-Sql "SELECT COUNT(*) FROM ``$DbName``.users;")".Trim() -ne '0') { $FirstInstall = $false } }

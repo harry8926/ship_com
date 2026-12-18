@@ -1,23 +1,48 @@
 # Ship DevOps Server – Setup.exe and control panel (Windows)
 
-`ShipDevOps-Server-Setup-<version>.exe` installs everything in one step, like XAMPP:
+Server Setup installs everything offline. Choose `ShipDevOps-Server-Setup-<version>-ia32.exe` for 32-bit Windows 10 or `ShipDevOps-Server-Setup-<version>-x64.exe` for 64-bit Windows 10, Windows 11, or Windows Server 2016 and later.
 
-- **MySQL 8.4** with its own `my.ini` and data folder (`C:\ProgramData\ShipDevOps\mysql-data`), as the Windows service **ShipDevOpsMySQL**. It listens on port 3315, on this computer only.
-- **The web server** (backend and frontend, Node.js 18) as the Windows service **ShipDevOps**, on port 3000.
+- **MySQL 5.5.62** with its own `my.ini` and data folder (`C:\ProgramData\ShipDevOps\mysql-data`), as the Windows service **ShipDevOpsMySQL**. It listens on port 3315, on this computer only.
+- **The web server** (backend and frontend, Node.js 18.20.8) as the Windows service **ShipDevOps**, on port 3000.
 - **The control panel** with a **tray icon**. The icon is green when both services run, orange when one runs and red when both are stopped. The panel can start, stop and restart each service or both, show the logs, open Ship DevOps and its license page, and open the data and log folders.
 
 Both services start with Windows. The control panel starts with Windows too (hidden in the tray); you can switch that off in the panel. Quitting the panel does not stop the services.
 
-## Build Setup.exe (on Windows, Node 18+)
+## Build Setup.exe on Windows
 
 ```bat
+set "ELECTRON_CACHE=%CD%\dist\.cache\electron"
+set "ELECTRON_BUILDER_CACHE=%CD%\dist\.cache\electron-builder"
+npm run deps:install
 cd installer\server-manager
-npm install
 npm run dist:win          rem Free mode offered on the license page
 npm run dist:win:nofree   rem license key only
 ```
 
-This first runs `installer/windows/build-server.js --out dist/server-bundle`. That step downloads Node.js 18, MySQL 8.4 (about 280 MB, kept in `dist/.cache`), the service wrapper and the Visual C++ runtime. electron-builder then packs everything into `installer\server-manager\dist\ShipDevOps-Server-Setup-1.0.0.exe` (about 200 MB).
+Setup installs the shared dependencies in `node_repo` and saves the npm packages in `dist/.cache`. The build caches Node.js, MySQL, WinSW, the Visual C++ runtime, Electron and the NSIS tools in the same cache. Keep both folders for offline rebuilds on the same host. In the same command prompt, use:
+
+```bat
+npm run bundle -- --offline
+npm run pack:win
+```
+
+Both EXEs are written to `installer\server-manager\dist`. The client and keygen also build separate x86 (`ia32`) and x64 EXEs with `npm run dist:win` and share the Electron and packaging caches.
+
+### Prepare a fresh Windows checkout offline
+
+Extract `ShipDevOps-Windows-Offline-Dev.zip` at the repository root. Use your existing Node.js installation or unpack the included Node.js 18.20.8 ZIP for your Windows architecture from `dist\.cache` and add its directory to `PATH`. From the repository root in Command Prompt:
+
+```bat
+set "ELECTRON_CACHE=%CD%\dist\.cache\electron"
+set "ELECTRON_BUILDER_CACHE=%CD%\dist\.cache\electron-builder"
+npm run deps:install -- --offline
+npm run bundle --prefix installer/server-manager -- --offline
+npm run pack:win --prefix installer/server-manager
+npm run dist:win --prefix installer/client
+npm run dist:win --prefix installer/keygen
+```
+
+To run an Electron project from source after a fresh offline setup, extract the cached Windows Electron ZIP for your architecture into `node_repo\electron\node_modules\electron\dist` and write `electron.exe` to `node_repo\electron\node_modules\electron\path.txt` without a trailing newline.
 
 ## What Setup asks and does
 
@@ -36,7 +61,7 @@ This first runs `installer/windows/build-server.js --out dist/server-bundle`. Th
 
 Passwords are saved in `C:\ProgramData\ShipDevOps\credentials.txt`, which only administrators can read. Settings are in `C:\ProgramData\ShipDevOps\server.env`.
 
-**Update:** run the new Setup.exe. It stops the services, replaces the program, and keeps the database, settings, ports, passwords and license.
+**Update:** run the new Setup.exe for the installed architecture to keep the database, settings, ports, passwords and license. To switch architectures, uninstall the current Server Manager, keep the data when prompted, then install the other build. MySQL 8 data files require a separate installation and a logical data migration.
 
 **Uninstall:** use Windows Settings → Apps → *Ship DevOps Server*. It removes both services and the firewall rule, then asks whether to delete the data. The default is to keep it.
 

@@ -43,10 +43,8 @@
           <label class="muted"><input type="checkbox" id="ftracks" checked> Tracks of current transactions</label>
           <button id="ffit" class="iconbtn" title="Show all ships">${App.icon('map')}</button>
         </div>
-        <div class="dash">
-          <div class="w8" style="border-radius: 10px; overflow: hidden"><div id="smap" style="height: 380px"></div></div>
-          <div class="w4" id="flist" style="max-height: 380px; overflow: auto"></div>
-        </div>
+        <div id="smap" class="sailing-map"></div>
+        <div id="flist" class="sailing-fleet"></div>
       </div>
     </div>
 
@@ -194,8 +192,9 @@
         <tbody>${rows}</tbody>
       </table>`;
 
+    const map = m.querySelector('#smap');
     if (!window.L) {
-      m.querySelector('#smap').parentElement.classList.add('hidden');
+      map.classList.add('hidden');
       return;
     }
     const draw = () => {
@@ -216,9 +215,10 @@
       }
     };
     if (!mapP) {
-      mapP = App.setupMap(m.querySelector('#smap'), { scrollWheelZoom: true }).then((mp) => {
+      mapP = App.setupMap(map, { scrollWheelZoom: true }).then((mp) => {
         smap = mp;
         slay = L.layerGroup().addTo(mp);
+        new ResizeObserver(() => mp.invalidateSize({ debounceMoveend: true })).observe(map);
       });
     }
     mapP.then(draw).catch(() => {});

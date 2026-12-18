@@ -10,11 +10,11 @@
   "engines": { "node": ">=18" },
   "scripts": {
     "start": "electron .",
-    "bundle": "node ../windows/build-server.js --out ../../dist/server-bundle",
-    "bundle:nofree": "node ../windows/build-server.js --out ../../dist/server-bundle --no-free",
-    "dist:win": "npm run bundle && electron-builder --win nsis --x64",
-    "dist:win:nofree": "npm run bundle:nofree && electron-builder --win nsis --x64",
-    "pack:win": "electron-builder --win nsis --x64"
+    "bundle": "node ../windows/build-server.js --bundle --arch all",
+    "bundle:nofree": "npm run bundle -- --no-free",
+    "dist:win": "npm run bundle && npm run pack:win",
+    "dist:win:nofree": "npm run bundle:nofree && npm run pack:win",
+    "pack:win": "electron-builder --win nsis --ia32 && electron-builder --win nsis --x64"
   },
   "devDependencies": {
     "electron": "^35.0.0",
@@ -24,7 +24,7 @@
     "appId": "com.shipdevops.server",
     "productName": "Ship DevOps Server",
     "files": ["main.js", "preload.js", "ui/**", "build/icon.png", "build/tray*.png"],
-    "extraResources": [{ "from": "../../dist/server-bundle", "to": "server", "filter": ["**/*", "**/.*"] }],
+    "extraResources": [{ "from": "../../dist/server-bundle-${arch}", "to": "server", "filter": ["**/*", "**/.*"] }],
     "directories": { "buildResources": "build", "output": "dist" },
     "win": { "target": "nsis", "icon": "build/icon.png", "requestedExecutionLevel": "asInvoker" },
     "nsis": {
@@ -38,7 +38,7 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
       "include": "build/installer.nsh",
-      "artifactName": "ShipDevOps-Server-Setup-${version}.exe"
+      "artifactName": "ShipDevOps-Server-Setup-${version}-${arch}.exe"
     }
   }
 }

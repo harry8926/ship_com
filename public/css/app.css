@@ -384,6 +384,17 @@ table.g.an td:nth-child(4), table.g.an td:nth-child(6), table.g.an td:nth-child(
 [data-theme="blue"] { --map-sea: #d6e6f8; --map-land: #f7f5ef; --map-coast: #6d93c4; --map-grid: rgba(40, 80, 140, .25); --map-text: #3c5a85; }
 [data-theme="cobalt"] { --map-sea: #0d1f2d; --map-land: #193549; --map-coast: #3d6a8f; --map-grid: rgba(255, 198, 0, .16); --map-text: #a9c2d8; }
 .leaflet-container.offline-map { background: var(--map-sea); }
+.sailing-map { width: 100%; height: clamp(320px, 62vh, 960px); border-radius: 10px; }
+.sailing-fleet { margin-top: 12px; overflow-x: auto; }
+@media (max-width: 700px) {
+  .sailing-page aside.side { width: 60px; }
+  .sailing-page.mini aside.side { display: none; }
+  .sailing-page aside.side .txt, .sailing-page aside.side .sec, .sailing-page aside.side .me div { display: none; }
+  .sailing-page aside.side nav, .sailing-page aside.side .foot { padding: 6px; }
+  .sailing-page aside.side nav a, .sailing-page aside.side .logo { justify-content: center; padding-inline: 0; }
+  .sailing-page main, .sailing-page .topbar { padding-inline: 12px; }
+  .sailing-page .topbar, #tab-state .card-h { flex-wrap: wrap; }
+}
 .grat-lbl { font: 600 10px/1 system-ui, sans-serif; color: var(--map-text); white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px var(--map-sea), 0 0 3px var(--map-sea); }
 .grat-lbl.lat { transform: translate(2px, -12px); }
 .grat-lbl.lon { transform: translate(3px, -14px); }

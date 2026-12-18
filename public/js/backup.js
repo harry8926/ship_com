@@ -1,12 +1,10 @@
 // Backup and restore (administrators): the database and the uploaded files in one zip.
 /* global App */
 (async () => {
-  const me = await App.init('backup');
+  await App.init('backup');
   const E = App.esc, I = App.icon;
   const m = document.getElementById('main');
   document.querySelector('.topbar .title').textContent = 'Backup';
-  document.querySelector('aside a[href="/backup.html"]')?.classList.add('on');
-  if (!me.is_admin) { m.innerHTML = '<h1>Backup</h1><p class="muted">Only administrators can back up and restore.</p>'; return; }
 
   const size = (b) => (b >= 1 << 30 ? (b / (1 << 30)).toFixed(2) + ' GB' : b >= 1 << 20 ? (b / (1 << 20)).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
   m.innerHTML = `<h1>Backup &amp; restore</h1>

@@ -339,7 +339,7 @@ When an existing database is upgraded to the JSON specification, the migration a
 | Shape | Contents | Services |
 |---|---|---|
 | Linux package (`make-server-package.sh` → `install.sh`) | app, `node_modules` and a Node runtime; MySQL from apt | systemd: `ship-devops`, `mysql` |
-| Windows zip (`build-server.js` → `Install.cmd`) | app, Node 18, MySQL 8.4, WinSW, VC++ runtime | `ShipDevOps`, `ShipDevOpsMySQL` |
+| Windows x86 or x64 ZIP (`npm run build:win` → `Install.cmd`) | app, Node 18.20.8, MySQL 5.5.62, WinSW, VC++ runtime | `ShipDevOps`, `ShipDevOpsMySQL` |
 | Windows Setup.exe (`server-manager`) | the same as the zip, plus the tray control panel, as an NSIS installer | the same, and the panel starts with Windows |
 | Manual | `npm start` with your own MySQL | — |
 
@@ -349,13 +349,15 @@ When an existing database is upgraded to the JSON specification, the migration a
 
 ### 3.1 Installers (recommended)
 
+From a source checkout, run `npm run deps:install` at the repository root before building the installers.
+
 - **Ubuntu / Debian:**
   1. Build the package: `./installer/make-server-package.sh`. It creates `dist/ship-devops-server-<version>-linux-x64.tar.gz`.
   2. On the server, unpack it and run `sudo ./install.sh`. Add `--root-password '…'` for your own MySQL root password; without it one is generated.
 
   The installer installs MySQL on port 3315 and the systemd service `ship-devops`. See [installer/server/INSTALL.md](installer/server/INSTALL.md).
 - **Windows, Setup.exe:** run `npm run dist:win` in `installer/server-manager`. See [installer/server-manager/README.md](installer/server-manager/README.md).
-- **Windows, zip:** run `node installer/windows/build-server.js`, then **Install.cmd** on the server. See [installer/windows/INSTALL-WINDOWS.md](installer/windows/INSTALL-WINDOWS.md).
+- **Windows, zip:** run `npm run build:win` to build both architectures, then run **Install.cmd** from the appropriate ZIP on the server. See [installer/windows/INSTALL-WINDOWS.md](installer/windows/INSTALL-WINDOWS.md).
 - **Desktop client:** run `npm run dist:win` (or `dist:linux`, `dist:mac`) in `installer/client`. See [installer/client/README.md](installer/client/README.md).
 - **Keygen:** run `npm run dist:win` in `installer/keygen` (portable exe), or use `node installer/keygen/cli.js`. See [installer/keygen/README.md](installer/keygen/README.md).
 
@@ -380,12 +382,12 @@ To make MySQL listen on 3315, add `port = 3315` and `bind-address = 127.0.0.1` u
 podman run -d --name ship-mysql -p 127.0.0.1:3315:3306 -e MYSQL_ROOT_PASSWORD=… mysql:8
 ```
 
-Then install and start the app:
+Then install and start the app. For a server-only checkout, `npm ci --omit=dev` is sufficient:
 
 ```bash
-npm install
+npm run deps:install
 cp .env.example .env    # set DB_PASSWORD and ADMIN_PASSWORD
-npm start               # http://localhost:3000
+npm start               # http://localhost:3000, with restart when loaded server code changes
 ```
 
 The first start creates the tables and the starting records: 6 ships, a main store, the modes, 6 fee types, certificate types, marine roles, departments, and the user `admin` with `ADMIN_PASSWORD` (`admin` if it is not set).
@@ -422,11 +424,15 @@ Restart the service after a change:
 ## 5. Development
 
 ```bash
-npm install
+npm run deps:install
 npm run dev                          # server with restart on file changes, no licence needed (--dev)
 node installer/keygen/cli.js init    # once: signing key + license/public-key.js
 node installer/keygen/cli.js issue --product server --customer Dev --machine any
 ```
+
+The setup stores the server dependencies in `node_repo/server` and a single copy of the Electron build dependencies in `node_repo/electron`. The usual `node_modules` paths link to those folders. Rerun setup after changing a dependency lockfile or moving a checkout with Windows junctions. Linux and Windows server packages copy the locked server dependencies into their own application folder so each installer is self-contained.
+
+For cached offline builds, use `npm run deps:install -- --offline`. See the [offline developer setup](installer/server-manager/README.md#prepare-a-fresh-windows-checkout-offline) for the cache and Electron runtime.
 
 **Node 18 compatibility.** The project must build and run on Node 18. Use CommonJS dependencies whose `engines.node` allows 18:
 

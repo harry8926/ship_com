@@ -1,8 +1,8 @@
-node_modules/
+node_modules
+/node_repo/
 .env
 uploads/
 dist/
-installer/client/node_modules/
 installer/client/dist/
 
 # licence: private signing keys never go into git; copies made by license/sync.js
@@ -10,7 +10,5 @@ installer/client/dist/
 private-key*
 installer/client/license/
 installer/keygen/license/
-installer/keygen/node_modules/
 installer/keygen/dist/
-installer/server-manager/node_modules/
 installer/server-manager/dist/
