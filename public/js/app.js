@@ -410,7 +410,8 @@ const App = (() => {
   };
   // icon of a ship; returns the Leaflet icon and the tooltip offset that fits it
   function shipIcon(state, course, style = markerStyle()) {
-    const fill = cssVar('--' + (STATES[state] || [0, 's1'])[1]) || '#257de0';
+    const fill = '#475569';
+    const status = cssVar('--' + (STATES[state] || [0, 's1'])[1]) || '#257de0';
     const deg = Number(course) || 0;
     const hasCourse = course !== null && course !== undefined && course !== '';
     if (style === 'pin') {
@@ -420,15 +421,18 @@ const App = (() => {
         icon: L.divIcon({ className: 'ship-mk pin', iconSize: [30, 40], iconAnchor: [15, 39],
           html: `<svg width="30" height="40" viewBox="0 0 30 40">
             <path d="M15 1.5C7.5 1.5 1.5 7.4 1.5 14.8c0 9.6 11.4 21.1 12.4 22.1a1.5 1.5 0 0 0 2.2 0c1-1 12.4-12.5 12.4-22.1C28.5 7.4 22.5 1.5 15 1.5z" fill="${fill}" stroke="#fff" stroke-width="1.8"/>
-            <circle cx="15" cy="14.5" r="5.2" fill="#fff"/></svg>` }),
+            <circle cx="15" cy="14.5" r="4.6" fill="${status}" stroke="#fff" stroke-width="1"/></svg>` }),
       };
     }
     if (style === 'arrow') {
       // navigation arrow turned to the course; a dot when the course is not known
       const html = hasCourse
         ? `<svg width="30" height="30" viewBox="0 0 30 30" style="transform:rotate(${deg}deg)">
-            <path d="M15 2.5 25.5 26.5 15 20.8 4.5 26.5z" fill="${fill}" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>`
-        : `<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="8" fill="${fill}" stroke="#fff" stroke-width="2.5"/></svg>`;
+            <path d="M15 2.5 25.5 26.5 15 20.8 4.5 26.5z" fill="${fill}" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="15" cy="15" r="2.8" fill="${status}" stroke="#fff" stroke-width="1"/></svg>`
+        : `<svg width="30" height="30" viewBox="0 0 30 30">
+            <circle cx="15" cy="15" r="8" fill="${fill}" stroke="#fff" stroke-width="2"/>
+            <circle cx="15" cy="15" r="3" fill="${status}" stroke="#fff" stroke-width="1"/></svg>`;
       return { offset: [12, 0], icon: L.divIcon({ className: 'ship-mk arrow', iconSize: [30, 30], iconAnchor: [15, 15], html }) };
     }
     return {
@@ -437,7 +441,7 @@ const App = (() => {
         html: `<svg width="34" height="34" viewBox="0 0 34 34" style="transform:rotate(${deg}deg)">
           <path d="M17 2.5c3.6 3.6 5.4 8.3 5.4 13v11.8a3.2 3.2 0 0 1-3.2 3.2h-4.4a3.2 3.2 0 0 1-3.2-3.2V15.5c0-4.7 1.8-9.4 5.4-13z" fill="${fill}" stroke="#fff" stroke-width="1.8"/>
           <line x1="17" y1="9" x2="17" y2="21" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>
-          <rect x="13.6" y="22.6" width="6.8" height="4.6" rx="1.2" fill="#fff" opacity=".95"/></svg>` }),
+          <circle cx="17" cy="25.3" r="2.7" fill="${status}" stroke="#fff" stroke-width="1"/></svg>` }),
     };
   }
 

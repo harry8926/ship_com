@@ -8,6 +8,8 @@
     "start": "node --watch src/server.js",
     "dev": "node --watch src/server.js --dev",
     "build:win": "node installer/windows/build-server.js --arch all",
+    "build:win:x86": "node installer/windows/build-server.js --arch x86",
+    "build:win:x64": "node installer/windows/build-server.js --arch x64",
     "keygen": "node installer/keygen/cli.js",
     "keygen:web": "node installer/keygen/web.js"
   },

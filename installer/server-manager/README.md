@@ -2,6 +2,8 @@
 
 Server Setup installs everything offline. Choose `ShipDevOps-Server-Setup-<version>-ia32.exe` for 32-bit Windows 10 or `ShipDevOps-Server-Setup-<version>-x64.exe` for 64-bit Windows 10, Windows 11, or Windows Server 2016 and later.
 
+The control panel uses Electron 22.3.27, which supports Windows 7 and 10. The full server installer targets Windows 10 or later for its standalone Node.js 18.20.8 runtime and Windows service setup.
+
 - **MySQL 5.5.62** with its own `my.ini` and data folder (`C:\ProgramData\ShipDevOps\mysql-data`), as the Windows service **ShipDevOpsMySQL**. It listens on port 3315, on this computer only.
 - **The web server** (backend and frontend, Node.js 18.20.8) as the Windows service **ShipDevOps**, on port 3000.
 - **The control panel** with a **tray icon**. The icon is green when both services run, orange when one runs and red when both are stopped. The panel can start, stop and restart each service or both, show the logs, open Ship DevOps and its license page, and open the data and log folders.
@@ -16,6 +18,8 @@ set "ELECTRON_BUILDER_CACHE=%CD%\dist\.cache\electron-builder"
 npm run deps:install
 cd installer\server-manager
 npm run dist:win          rem Free mode offered on the license page
+npm run dist:win:x86      rem 32-bit installer
+npm run dist:win:x64      rem 64-bit installer
 npm run dist:win:nofree   rem license key only
 ```
 
@@ -30,7 +34,7 @@ Both EXEs are written to `installer\server-manager\dist`. The client and keygen 
 
 ### Prepare a fresh Windows checkout offline
 
-Extract `ShipDevOps-Windows-Offline-Dev.zip` at the repository root. Use your existing Node.js installation or unpack the included Node.js 18.20.8 ZIP for your Windows architecture from `dist\.cache` and add its directory to `PATH`. From the repository root in Command Prompt:
+Use the local `dist/.cache` from a completed build. On a fresh checkout, copy that cache from a build machine or extract an offline developer ZIP at the repository root. Use your existing Node.js installation or unpack the Node.js 18.20.8 ZIP for your Windows architecture from `dist\.cache` and add its directory to `PATH`. From the repository root in Command Prompt:
 
 ```bat
 set "ELECTRON_CACHE=%CD%\dist\.cache\electron"

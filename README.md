@@ -361,6 +361,8 @@ From a source checkout, run `npm run deps:install` at the repository root before
 - **Desktop client:** run `npm run dist:win` (or `dist:linux`, `dist:mac`) in `installer/client`. See [installer/client/README.md](installer/client/README.md).
 - **Keygen:** run `npm run dist:win` in `installer/keygen` (portable exe), or use `node installer/keygen/cli.js`. See [installer/keygen/README.md](installer/keygen/README.md).
 
+For a single Windows architecture, use `npm run build:win:x86` or `npm run build:win:x64` from the repository root for the server ZIP. For EXEs, use `npm run dist:win:x86` or `npm run dist:win:x64` in the relevant installer project.
+
 Every installer prints the address to open, for example `http://192.168.1.10:3000`. Activate the server there.
 
 ### 3.2 Manual installation

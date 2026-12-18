@@ -13,13 +13,17 @@
     "sync": "node ../../license/sync.js",
     "start": "node ../../license/sync.js && electron .",
     "dist:win": "npm run sync && npm run pack:win",
+    "dist:win:x86": "npm run sync && npm run pack:win:x86 --",
+    "dist:win:x64": "npm run sync && npm run pack:win:x64 --",
     "dist:win:nofree": "npm run sync -- --no-free && npm run pack:win",
-    "pack:win": "electron-builder --win nsis --ia32 && electron-builder --win nsis --x64",
+    "pack:win": "npm run pack:win:x86 && npm run pack:win:x64 --",
+    "pack:win:x86": "electron-builder --win nsis --ia32",
+    "pack:win:x64": "electron-builder --win nsis --x64",
     "dist:linux": "node ../../license/sync.js && electron-builder --linux AppImage deb --x64",
     "dist:mac": "node ../../license/sync.js && electron-builder --mac dmg"
   },
   "devDependencies": {
-    "electron": "^35.0.0",
+    "electron": "22.3.27",
     "electron-builder": "~25.1.8"
   },
   "build": {

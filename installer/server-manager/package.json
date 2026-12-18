@@ -11,13 +11,19 @@
   "scripts": {
     "start": "electron .",
     "bundle": "node ../windows/build-server.js --bundle --arch all",
+    "bundle:x86": "node ../windows/build-server.js --bundle --arch x86",
+    "bundle:x64": "node ../windows/build-server.js --bundle --arch x64",
     "bundle:nofree": "npm run bundle -- --no-free",
     "dist:win": "npm run bundle && npm run pack:win",
+    "dist:win:x86": "npm run bundle:x86 && npm run pack:win:x86 --",
+    "dist:win:x64": "npm run bundle:x64 && npm run pack:win:x64 --",
     "dist:win:nofree": "npm run bundle:nofree && npm run pack:win",
-    "pack:win": "electron-builder --win nsis --ia32 && electron-builder --win nsis --x64"
+    "pack:win": "npm run pack:win:x86 && npm run pack:win:x64 --",
+    "pack:win:x86": "electron-builder --win nsis --ia32",
+    "pack:win:x64": "electron-builder --win nsis --x64"
   },
   "devDependencies": {
-    "electron": "^35.0.0",
+    "electron": "22.3.27",
     "electron-builder": "~25.1.8"
   },
   "build": {

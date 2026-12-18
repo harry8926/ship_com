@@ -29,11 +29,30 @@ function normalize(u) {
 }
 const serverOrigin = () => { try { return config.server ? new URL(config.server).origin : null; } catch { return null; } };
 
+function get(url, credentials = 'omit', headers = {}) {
+  return new Promise((resolve, reject) => {
+    const request = net.request({ url, session: session.defaultSession, credentials });
+    request.setHeader('Cache-Control', 'no-cache, no-store');
+    for (const [name, value] of Object.entries(headers)) request.setHeader(name, value);
+    request.once('error', reject);
+    request.once('response', (response) => {
+      const chunks = [];
+      response.once('error', reject);
+      response.once('aborted', () => reject(new Error('The server closed the response')));
+      response.once('end', () => {
+        const status = response.statusCode;
+        resolve({ status, ok: status >= 200 && status < 300, body: Buffer.concat(chunks).toString('utf8') });
+      });
+      response.on('data', (chunk) => chunks.push(chunk));
+    });
+    request.end();
+  });
+}
+
 async function checkServer(origin) {
-  const r = await net.fetch(origin + '/login.html', { method: 'GET', cache: 'no-store' });
+  const r = await get(origin + '/login.html');
   if (!r.ok) throw new Error(`The server answered ${r.status}`);
-  const t = await r.text();
-  if (!/Ship DevOps/i.test(t)) throw new Error('This address does not look like a Ship DevOps server');
+  if (!/Ship DevOps/i.test(r.body)) throw new Error('This address does not look like a Ship DevOps server');
 }
 
 // ---------------------------------------------------------------- licence: a key for this computer, or Free mode (trial)
@@ -168,10 +187,10 @@ async function poll() {
   polling = true;
   try {
     // the request carries the window's login cookie
-    const r = await session.defaultSession.fetch(o + '/api/notify', { cache: 'no-store', headers: { Accept: 'application/json' } });
+    const r = await get(o + '/api/notify', 'include', { Accept: 'application/json' });
     if (r.status === 401 || r.status === 403) { status = { loggedIn: false, unread: 0, expired: 0, soon: 0, user: '' }; seenMail = null; lastCertKey = ''; return; }
     if (!r.ok) return;
-    const d = await r.json();
+    const d = JSON.parse(r.body);
     const alerts = config.alerts !== false;
     // mail: announce every unread mail not announced before (after start or login: one summary)
     const ids = new Set((d.mail.latest || []).map((m) => m.id));
@@ -220,8 +239,8 @@ function buildMenu() {
     ] },
     { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
     { label: 'View', submenu: [
-      { label: 'Back', accelerator: 'Alt+Left', click: () => win && win.webContents.navigationHistory.canGoBack() && win.webContents.navigationHistory.goBack() },
-      { label: 'Forward', accelerator: 'Alt+Right', click: () => win && win.webContents.navigationHistory.canGoForward() && win.webContents.navigationHistory.goForward() },
+      { label: 'Back', accelerator: 'Alt+Left', click: () => win && win.webContents.canGoBack() && win.webContents.goBack() },
+      { label: 'Forward', accelerator: 'Alt+Right', click: () => win && win.webContents.canGoForward() && win.webContents.goForward() },
       // Ctrl+R refreshes the table on the page, so the window reloads with F5
       { role: 'reload', accelerator: 'F5' }, { type: 'separator' },
       { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' },

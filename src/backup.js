@@ -15,6 +15,8 @@ const path = require('path');
 const crypto = require('crypto');
 const readline = require('readline');
 const { Readable } = require('stream');
+const { pipeline } = require('stream/promises');
+const { setTimeout: delay } = require('timers/promises');
 const express = require('express');
 const multer = require('multer');
 const archiver = require('archiver'); // archiver 7: CommonJS, Node 18
@@ -64,10 +66,15 @@ function startJob(kind, fn) {
 const q = (s) => '`' + String(s).replace(/`/g, '``') + '`';
 async function dumpConnection() {
   const c = await mysql.createConnection({ ...db.config(), charset: 'utf8mb4', dateStrings: true, supportBigNumbers: true, bigNumberStrings: true, decimalNumbers: false });
-  await c.query("SET time_zone = '+00:00'");
-  await c.query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-  await c.query('START TRANSACTION WITH CONSISTENT SNAPSHOT');
-  return c;
+  try {
+    await c.query("SET time_zone = '+00:00'");
+    await c.query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    await c.query('START TRANSACTION WITH CONSISTENT SNAPSHOT');
+    return c;
+  } catch (error) {
+    await c.end().catch(() => {});
+    throw error;
+  }
 }
 // the SQL text, streamed table by table; counts[] gets the rows per table
 function sqlStream(counts) {
@@ -102,39 +109,64 @@ function sqlStream(counts) {
 }
 
 // ---------------------------------------------------------------- write a backup zip to a stream
-function writeZip(out, onStep = () => {}) {
-  return new Promise((resolve, reject) => {
-    const zip = archiver('zip', { zlib: { level: 6 } });
-    const counts = {};
-    let files = 0, bytes = 0;
-    zip.on('warning', (e) => { if (e.code !== 'ENOENT') reject(e); });
-    zip.on('error', reject);
-    zip.on('entry', (e) => { if (e.name.startsWith('uploads/') && e.type === 'file') { files++; bytes += e.stats ? e.stats.size : 0; } });
-    out.on('error', reject);
-    out.on('close', () => resolve({ counts, files, bytes }));
-    zip.pipe(out);
+async function writeZip(out, onStep = () => {}) {
+  const zip = archiver('zip', { zlib: { level: 6 } });
+  const counts = {};
+  const sql = sqlStream(counts);
+  const completed = pipeline(zip, out);
+  const fail = (error) => zip.destroy(error);
+  zip.on('warning', (error) => { if (error.code !== 'ENOENT') fail(error); });
+  sql.on('error', fail);
+  // The manifest needs the final row counts.
+  sql.once('end', () => {
+    if (zip.destroyed) return;
+    zip.append(JSON.stringify({ app: APP, format: FORMAT, version: VERSION, created: new Date().toISOString(), database: db.config().database, tables: counts }, null, 2), { name: 'backup.json' });
+    zip.finalize().catch(fail);
+  });
+  try {
     onStep('Database');
-    const sql = sqlStream(counts);
-    sql.on('error', (e) => { zip.abort(); reject(e); });
     zip.append(sql, { name: 'database.sql' });
     onStep('Uploaded files');
     const skip = skipNames();
     if (fs.existsSync(UPLOAD_DIR)) zip.glob('**/*', { cwd: UPLOAD_DIR, dot: true, skip: [...skip].flatMap((s) => [s, s + '/**']), ignore: [...skip].flatMap((s) => [s, s + '/**']) }, { prefix: 'uploads/' });
-    // backup.json last: it knows the row counts
-    sql.on('end', () => {
-      zip.append(JSON.stringify({ app: APP, format: FORMAT, version: VERSION, created: new Date().toISOString(), database: db.config().database, tables: counts }, null, 2), { name: 'backup.json' });
-      zip.finalize();
-    });
-  });
+  } catch (error) {
+    fail(error);
+  }
+  try {
+    await completed;
+  } finally {
+    if (!out.writableFinished) zip.abort();
+    sql.destroy();
+  }
 }
-const stamp = () => new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+const stamp = () => new Date().toISOString().slice(0, 23).replace(/[-:]/g, '').replace(/[T.]/g, '-');
+
+async function retryBusy(operation) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await operation(); }
+    catch (error) {
+      if (attempt === 4 || !['EBUSY', 'EPERM', 'EACCES'].includes(error.code)) throw error;
+      await delay(100 * (attempt + 1));
+    }
+  }
+}
+
 async function saveOnServer(note, j) {
   const name = `ship-devops-${stamp()}${note ? '-' + note : ''}.zip`;
-  const part = path.join(BACKUP_DIR, name + '.part');
+  const part = path.join(BACKUP_DIR, `${name}.${crypto.randomUUID()}.part`);
+  const out = (await fs.promises.open(part, 'wx')).createWriteStream();
+  const closed = new Promise((resolve) => out.once('close', resolve));
   try {
-    await writeZip(fs.createWriteStream(part), (s) => { if (j) j.step = (note ? 'Backup of the current data: ' : '') + s; });
-    fs.renameSync(part, path.join(BACKUP_DIR, name));
-  } catch (e) { fs.rmSync(part, { force: true }); throw e; }
+    await writeZip(out, (s) => { if (j) j.step = (note ? 'Backup of the current data: ' : '') + s; });
+    await closed;
+    await retryBusy(() => fs.promises.rename(part, path.join(BACKUP_DIR, name)));
+  } catch (error) {
+    out.destroy();
+    await closed;
+    try { await retryBusy(() => fs.promises.rm(part, { force: true })); }
+    catch (cleanupError) { console.warn('Could not remove incomplete backup:', cleanupError); }
+    throw error;
+  }
   return name;
 }
 

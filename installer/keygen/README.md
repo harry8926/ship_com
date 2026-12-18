@@ -10,11 +10,15 @@ Issues license keys for the Ship DevOps **server** and **client**. Keep this pro
 
 ## Windows program
 
+The portable Windows build uses Electron 22.3.27, which supports Windows 7 and Windows 10.
+
 ```bat
 npm run deps:install
 cd installer\keygen
 npm start                 rem run it
 npm run dist:win          rem build separate portable Windows x86 (ia32) and x64 EXEs in dist
+npm run dist:win:x86      rem 32-bit portable EXE
+npm run dist:win:x64      rem 64-bit portable EXE
 ```
 
 The program has four tabs:

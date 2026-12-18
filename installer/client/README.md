@@ -11,6 +11,8 @@ npm run deps:install
 cd installer/client
 npm start               # try it without building
 npm run dist:win        # separate Windows x86 (ia32) and x64 installers in dist/
+npm run dist:win:x86    # 32-bit Windows installer
+npm run dist:win:x64    # 64-bit Windows installer
 npm run dist:linux      # Linux:              dist/Ship DevOps-1.0.0.AppImage and dist/ship-devops-client_1.0.0_amd64.deb
 npm run dist:mac        # macOS (build on a Mac): dist/Ship DevOps-1.0.0.dmg
 ```
@@ -38,6 +40,8 @@ npm run dist:mac        # macOS (build on a Mac): dist/Ship DevOps-1.0.0.dmg
 ## Building with Node 18
 
 The client uses electron-builder 25, which runs on Node 18. The root setup installs it into the shared `node_repo/electron` folder.
+
+The Windows builds use Electron 22.3.27 for Windows 7 and Windows 10 compatibility. Electron 22 has reached end of support.
 
 `npm start`, `npm run dist:win` and the other build scripts first copy the license code and the public key from `../../license` (`license/sync.js`).
 

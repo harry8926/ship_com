@@ -44,7 +44,30 @@
           <button id="ffit" class="iconbtn" title="Show all ships">${App.icon('map')}</button>
         </div>
         <div id="smap" class="sailing-map"></div>
-        <div id="flist" class="sailing-fleet"></div>
+        <div id="flist" class="sailing-fleet">
+          <table class="g" style="width: 100%">
+            <thead><tr><th>Ship</th><th>State</th><th>Position</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <nav class="bar" aria-label="Ship state table pagination">
+          <label>Rows per page
+            <select id="fleet-page-size">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="20">20</option>
+              <option value="custom">Custom</option>
+            </select>
+          </label>
+          <form id="fleet-custom-size" class="hidden">
+            <input id="fleet-custom-rows" aria-label="Custom rows per page" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" value="10" required style="width: 90px">
+            <button type="submit">Apply</button>
+          </form>
+          <span class="sp"></span>
+          <span id="fleet-range" class="muted" role="status"></span>
+          <button type="button" id="fleet-prev" disabled>Previous</button>
+          <button type="button" id="fleet-next" disabled>Next</button>
+        </nav>
       </div>
     </div>
 
@@ -103,6 +126,15 @@
   // ------------------------------------------------------------ ship state
   let smap = null;
   let slay = null;
+  const fleetPageSize = m.querySelector('#fleet-page-size');
+  const fleetCustomSize = m.querySelector('#fleet-custom-size');
+  const fleetCustomRows = m.querySelector('#fleet-custom-rows');
+  const fleetRows = m.querySelector('#flist tbody');
+  const fleetRange = m.querySelector('#fleet-range');
+  const fleetPrev = m.querySelector('#fleet-prev');
+  const fleetNext = m.querySelector('#fleet-next');
+  let rowsPerPage = Number(fleetPageSize.value);
+  let fleetPage = 0;
 
   async function loadStates() {
     try {
@@ -167,8 +199,13 @@
     return h < 48 ? Math.round(h) + ' h ago' : Math.round(h / 24) + ' days ago';
   }
 
-  function showFleet(fit) {
-    const rows = lk.ships
+  function showFleetRows() {
+    const total = lk.ships.length;
+    const lastPage = Math.max(0, Math.ceil(total / rowsPerPage) - 1);
+    fleetPage = Math.max(0, Math.min(fleetPage, lastPage));
+    const start = fleetPage * rowsPerPage;
+    const end = Math.min(start + rowsPerPage, total);
+    fleetRows.innerHTML = lk.ships.slice(start, end)
       .map((sh) => {
         const s = latest.find((x) => x.ship_id === sh.id) || {};
         const pos =
@@ -186,12 +223,13 @@
           </tr>`;
       })
       .join('');
-    m.querySelector('#flist').innerHTML = `
-      <table class="g" style="width: 100%">
-        <thead><tr><th>Ship</th><th>State</th><th>Position</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>`;
+    fleetRange.textContent = total ? `${start + 1}–${end} of ${total} ships` : 'No ships';
+    fleetPrev.disabled = fleetPage === 0;
+    fleetNext.disabled = fleetPage === lastPage;
+  }
 
+  function showFleet(fit) {
+    showFleetRows();
     const map = m.querySelector('#smap');
     if (!window.L) {
       map.classList.add('hidden');
@@ -232,6 +270,32 @@
   m.querySelector('#flist').addEventListener('click', (e) => {
     const tr = e.target.closest('tr[data-id]');
     if (tr) selectShip(Number(tr.dataset.id)).then(panToShip);
+  });
+  function setRowsPerPage(size) {
+    rowsPerPage = size;
+    fleetPage = 0;
+    showFleetRows();
+  }
+  fleetPageSize.addEventListener('change', () => {
+    const custom = fleetPageSize.value === 'custom';
+    fleetCustomSize.classList.toggle('hidden', !custom);
+    if (custom) {
+      fleetCustomRows.focus();
+    } else {
+      setRowsPerPage(Number(fleetPageSize.value));
+    }
+  });
+  fleetCustomSize.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (fleetCustomRows.reportValidity()) setRowsPerPage(fleetCustomRows.valueAsNumber);
+  });
+  fleetPrev.addEventListener('click', () => {
+    fleetPage -= 1;
+    showFleetRows();
+  });
+  fleetNext.addEventListener('click', () => {
+    fleetPage += 1;
+    showFleetRows();
   });
   m.querySelector('#ftracks').addEventListener('change', () => showFleet(false));
   m.querySelector('#ffit').addEventListener('click', () => showFleet(true));
