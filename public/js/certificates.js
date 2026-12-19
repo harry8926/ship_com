@@ -189,11 +189,40 @@
     const ownerOpts = kind === 'ship' ? App.opts(lk.ships) : App.opts(lk.employees);
     const ownerName = (r) => (ownerOpts.find((o) => o.v === r[ownerKey]) || {}).l || '';
     const typeName = (r) => (types.find((c) => c.id === r.type_id) || {}).name || '';
+    const initBtn = document.createElement('button');
+    initBtn.innerHTML = `${App.icon('plus')}Init`;
+    initBtn.title = `Add missing certificate types for the selected ${kind}`;
+    initBtn.onclick = async () => {
+      const owner = Number(fv()[ownerKey] || p.grid.selected()?.[ownerKey]);
+      if (!owner) {
+        App.toast(`Select a ${kind} in the filter or select a certificate row first`);
+        fbar.querySelector(`[data-f="${ownerKey}"]`).focus();
+        return;
+      }
+      if (!types.length) { App.toast(`No ${kind} certificate types defined in Settings`); return; }
+      initBtn.disabled = true;
+      try {
+        // Type and expiry filters can hide certificates already on file.
+        const existing = await App.api(`/api/r/${resource}?${App.qs({ [ownerKey]: owner })}`);
+        const present = new Set(existing.map((r) => r.type_id));
+        for (const row of p.grid.rows) {
+          if (row[ownerKey] === owner) present.add(row.type_id);
+        }
+        const missing = types.filter((type) => !present.has(type.id));
+        if (!missing.length) { App.toast('All certificate types are already present'); return; }
+        p.grid.appendRows(missing.map((type) => ({
+          [ownerKey]: owner, type_id: type.id, name: type.name, sort_order: type.sort_order ?? 0,
+        })));
+        tiles();
+        App.toast(`Added ${missing.length} certificate(s) for ${ownerName({ [ownerKey]: owner })}. Click Save to keep them.`, 'ok');
+      } catch (e) { App.fail(e); }
+      finally { initBtn.disabled = false; }
+    };
     const photoBtn = document.createElement('button');
     photoBtn.innerHTML = `${App.icon('image')} Images / details`;
     photoBtn.onclick = () => { const r = p.grid.selected(); if (r) open(r); else App.toast('Select a row'); };
     const p = new TablePanel({
-      host, resource, module: 'certificates', export: ['xlsx', 'docx'], extra: photoBtn,
+      host, resource, module: 'certificates', export: ['xlsx', 'docx'], extra: App.can('certificates', true) ? [initBtn, photoBtn] : photoBtn,
       params: fv, onDblClick: (r) => open(r), rowClass: expCls,
       exportTitle: () => (kind === 'ship' ? 'Ship certificates' : 'Marine certificates'),
       newRow: () => { const f = fv(); return kind === 'ship' ? { ship_id: f.ship_id ? Number(f.ship_id) : null } : { employee_id: f.employee_id ? Number(f.employee_id) : null }; },

@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS transaction_crew (     -- crew organisation + salary 
 CREATE TABLE IF NOT EXISTS transaction_budget (
   id INT AUTO_INCREMENT PRIMARY KEY,
   transaction_id INT NOT NULL, direction ENUM('in','out') NOT NULL DEFAULT 'out',
-  subject_id INT NULL, item VARCHAR(150), planned_amount DECIMAL(18,2), note VARCHAR(255),
+  subject_id INT NULL, item VARCHAR(150), planned_amount DECIMAL(18,2), note VARCHAR(255), sort_order INT DEFAULT 0,
   FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE,
   FOREIGN KEY (subject_id) REFERENCES subject_modes(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;

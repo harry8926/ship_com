@@ -54,7 +54,7 @@ async function summary(id) {
     db.q('SELECT COALESCE(SUM(amount),0) salary, COUNT(*) crew FROM transaction_crew WHERE transaction_id = ?', [id]),
     db.q(`SELECT COALESCE(SUM(CASE WHEN direction='in' THEN cash END),0) fee_in, COALESCE(SUM(CASE WHEN direction='out' THEN cash END),0) fee_out
           FROM fees WHERE transaction_id = ?`, [id]),
-    db.q(`SELECT b.*, s.name subject FROM transaction_budget b LEFT JOIN subject_modes s ON s.id = b.subject_id WHERE b.transaction_id = ? ORDER BY b.direction, b.id`, [id]),
+    db.q(`SELECT b.*, s.name subject FROM transaction_budget b LEFT JOIN subject_modes s ON s.id = b.subject_id WHERE b.transaction_id = ? ORDER BY b.sort_order, b.direction, b.id`, [id]),
     db.q(`SELECT subject_id, direction, SUM(cash) actual FROM transaction_items WHERE transaction_id = ? GROUP BY subject_id, direction`, [id]),
   ]);
   const actualOf = (sid, dir) => r2((actualBySubject.find((a) => a.subject_id === sid && a.direction === dir) || {}).actual);

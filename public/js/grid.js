@@ -38,21 +38,66 @@ class Grid {
     this.render();
   }
 
-  isDirty() { return this.deleted.length > 0 || this.rows.some((r) => r._st); }
+  isDirty() { return this.deleted.length > 0 || this.rows.some((r) => r._st || r._orderChanged); }
 
   getChanges() {
     const strip = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => !k.startsWith('_') && !k.endsWith('__label')));
-    return { rows: this.rows.filter((r) => r._st).map(strip), deleted: [...this.deleted] };
+    // Moving a saved row only needs to update its position.
+    const key = this.o.orderKey;
+    const rows = this.rows.filter((r) => r._st || r._orderChanged)
+      .map((r) => r._st ? strip(r) : { id: r.id, [key]: r[key] });
+    return { rows, deleted: [...this.deleted] };
   }
 
   addRow(focus = true, at) {
     const row = { ...(this.o.newRow ? this.o.newRow() : {}), _k: ++this.seq, _st: 'new' };
     const idx = at === undefined ? this.rows.length : at;
+    const key = this.o.orderKey;
+    if (key && at === undefined) row[key] = this.rows.reduce((max, r) => Math.max(max, Number(r[key]) || 0), 0) + 1;
     this.rows.splice(idx, 0, row);
+    if (key && at !== undefined) this.renumberRows();
     this.render();
     this.select(row);
     if (focus) this.focusCell(idx, this.firstEditable());
     return row;
+  }
+
+  renumberRows() {
+    const key = this.o.orderKey;
+    this.rows.forEach((row, i) => {
+      if (Number(row[key]) === i + 1) return;
+      row[key] = i + 1;
+      row._orderChanged = true;
+    });
+  }
+
+  insertSelected(after) {
+    const selected = this.selectedRows();
+    if (!selected.length) { App.toast('Select a row first'); return; }
+    const anchor = after ? selected[selected.length - 1] : selected[0];
+    this.addRow(true, this.rows.indexOf(anchor) + (after ? 1 : 0));
+  }
+
+  moveSelected(step) {
+    if (!this.sel.size) { App.toast('Select a row first'); return; }
+    // Visit the leading edge first so each selected group moves one place in order.
+    const rows = this.rows;
+    let firstMoved;
+    for (let i = step < 0 ? 1 : rows.length - 2; i >= 0 && i < rows.length; i -= step) {
+      const j = i + step;
+      if (!this.sel.has(rows[i]._k) || this.sel.has(rows[j]._k)) continue;
+      firstMoved ??= rows[i];
+      [rows[i], rows[j]] = [rows[j], rows[i]];
+    }
+    if (!firstMoved) return;
+    this.renumberRows();
+    this.render();
+    this.table.querySelector(`tr[data-k="${firstMoved._k}"]`)?.scrollIntoView({ block: 'nearest' });
+  }
+
+  appendRows(rows) {
+    for (const row of rows) this.rows.push({ ...row, _k: ++this.seq, _st: 'new' });
+    this.render();
   }
 
   deleteSelected() {
@@ -72,7 +117,25 @@ class Grid {
   select(row, add) {
     if (!add) this.sel.clear();
     if (row) { if (add && this.sel.has(row._k)) this.sel.delete(row._k); else this.sel.add(row._k); }
-    this.table.querySelectorAll('tbody tr').forEach((tr) => tr.classList.toggle('sel', this.sel.has(Number(tr.dataset.k))));
+    this.syncSelection();
+    this.selectionChanged(row);
+  }
+
+  syncSelection() {
+    this.table.querySelectorAll('tbody tr').forEach((tr) => {
+      const selected = this.sel.has(Number(tr.dataset.k));
+      tr.classList.toggle('sel', selected);
+      if (this.o.rowCheckboxes) tr.querySelector('.row-selector').checked = selected;
+    });
+    if (this.o.rowCheckboxes) {
+      const all = this.table.querySelector('thead .row-selector');
+      all.disabled = !this.rows.length;
+      all.checked = this.rows.length > 0 && this.sel.size === this.rows.length;
+      all.indeterminate = this.sel.size > 0 && !all.checked;
+    }
+  }
+
+  selectionChanged(row) {
     if (this.o.sumSelection) this.renderFoot();
     if (this.o.onSelect) this.o.onSelect(row);
   }
@@ -168,10 +231,12 @@ class Grid {
   render() {
     this.closeSuggest();
     const cols = this.columns;
-    const head = `<thead><tr><th class="rn">#</th>${cols.map((c) => `<th${c.width ? ` class="sized-column" style="--column-width:${c.width}px"` : ''}${c.tip ? ` title="${App.esc(c.tip)}"` : ''}>${App.esc(c.title)}</th>`).join('')}</tr></thead>`;
-    const body = this.rows.map((r, i) => `<tr data-k="${r._k}" class="${r._st}${this.sel.has(r._k) ? ' sel' : ''} ${this.o.rowClass ? this.o.rowClass(r) || '' : ''}">
-      <td class="rn">${i + 1}</td>${cols.map((c) => `<td>${this.cellHtml(c, r)}</td>`).join('')}</tr>`).join('');
+    const selector = (label) => this.o.rowCheckboxes ? `<input type="checkbox" class="row-selector" aria-label="${label}">` : '';
+    const head = `<thead><tr><th class="rn">${selector('Select all rows')}#</th>${cols.map((c) => `<th${c.width ? ` class="sized-column" style="--column-width:${c.width}px"` : ''}${c.tip ? ` title="${App.esc(c.tip)}"` : ''}>${App.esc(c.title)}</th>`).join('')}</tr></thead>`;
+    const body = this.rows.map((r, i) => `<tr data-k="${r._k}" class="${r._st || (r._orderChanged ? 'dirty' : '')}${this.sel.has(r._k) ? ' sel' : ''} ${this.o.rowClass ? this.o.rowClass(r) || '' : ''}">
+      <td class="rn">${selector('Select row ' + (i + 1))}${i + 1}</td>${cols.map((c) => `<td>${this.cellHtml(c, r)}</td>`).join('')}</tr>`).join('');
     this.table.innerHTML = `${head}<tbody>${body}</tbody><tfoot></tfoot>`;
+    if (this.o.rowCheckboxes) this.syncSelection();
     App.dateFields(this.table);
     this.renderFoot();
   }
@@ -324,7 +389,7 @@ class Grid {
     const t = this.table;
     const change = (e) => {
       const el = e.target;
-      if (!el.matches('input,select')) return;
+      if (!el.matches('input,select') || el.matches('.row-selector')) return;
       const row = this.rowOf(el);
       const ci = [...el.closest('tr').children].indexOf(el.closest('td')) - 1;
       const c = this.columns[ci];
@@ -366,10 +431,19 @@ class Grid {
       const ok = el.dataset.num === 'int' ? /^[0-9,\s-]+$/ : /^[0-9.,\s-]+$/;
       if (!ok.test(e.data)) e.preventDefault();
     });
-    t.addEventListener('focusin', (e) => { const r = this.rowOf(e.target); if (r && !this.sel.has(r._k)) this.select(r); Grid.active = this.panel || Grid.active; });
+    t.addEventListener('focusin', (e) => { const r = this.rowOf(e.target); if (r && !e.target.matches('.row-selector') && !this.sel.has(r._k)) this.select(r); Grid.active = this.panel || Grid.active; });
     t.addEventListener('click', (e) => {
       const r = this.rowOf(e.target);
       Grid.active = this.panel || Grid.active;
+      if (e.target.matches('.row-selector')) {
+        if (r) this.select(r, true);
+        else {
+          this.sel = new Set(e.target.checked ? this.rows.map((row) => row._k) : []);
+          this.syncSelection();
+          this.selectionChanged(null);
+        }
+        return;
+      }
       if (r && e.target.closest('td.rn')) this.select(r, e.ctrlKey || e.metaKey);
       else if (r && !e.target.matches('input,select')) this.select(r);
       if (r && e.target.closest('td') && !e.target.matches('input,select') && this.o.onCellClick) {
@@ -380,7 +454,7 @@ class Grid {
     t.addEventListener('dblclick', (e) => { const r = this.rowOf(e.target); if (r && this.o.onDblClick && (e.target.closest('td.rn') || !e.target.matches('input,select'))) this.o.onDblClick(r); });
     t.addEventListener('keydown', (e) => {
       const el = e.target;
-      if (!el.matches('input,select')) return;
+      if (!el.matches('input,select') || el.matches('.row-selector')) return;
       const row = this.rowOf(el);
       const ci = [...el.closest('tr').children].indexOf(el.closest('td')) - 1;
       if (e.key === 'Tab' || (e.key === 'Enter' && !e.ctrlKey && !e.altKey)) {
@@ -448,6 +522,10 @@ class TablePanel {
     bar.className = 'bar';
     bar.innerHTML = `${o.title ? `<h2 class="table-panel-title">${App.esc(o.title)}</h2>` : ''}
       ${canEdit ? `<button data-a="add" title="Add row (Ctrl+I)">${App.icon('plus')}Add</button>
+      ${o.orderKey ? `<button data-a="before" title="Insert before the first selected row">${App.icon('plus')}Insert before</button>
+      <button data-a="after" title="Insert after the last selected row">${App.icon('plus')}Insert after</button>
+      <button data-a="up" title="Move selected rows up">${App.icon('up')}Move up</button>
+      <button data-a="down" title="Move selected rows down">${App.icon('down')}Move down</button>` : ''}
       <button data-a="del" class="danger" title="Delete selected row (Ctrl+D)">${App.icon('trash')}Delete</button>
       <button data-a="save" class="pri" title="Save (Ctrl+S)">${App.icon('save')}Save</button>` : ''}
       <button data-a="reload" class="iconbtn" title="Refresh (Ctrl+R)">${App.icon('refresh')}</button>
@@ -460,7 +538,10 @@ class TablePanel {
       const b = e.target.closest('button[data-a]');
       if (!b) return;
       Grid.active = this;
-      ({ add: () => this.add(), del: () => this.del(), save: () => this.save(), reload: () => this.load(true), exp: () => this.exportAs(b.dataset.f) })[b.dataset.a]();
+      ({
+        before: () => this.grid.insertSelected(false), after: () => this.grid.insertSelected(true),
+        up: () => this.grid.moveSelected(-1), down: () => this.grid.moveSelected(1),
+        add: () => this.add(), del: () => this.del(), save: () => this.save(), reload: () => this.load(true), exp: () => this.exportAs(b.dataset.f) })[b.dataset.a]();
     });
     this.grid = new Grid(this.host, { ...o, readOnly: !canEdit });
     this.grid.panel = this;

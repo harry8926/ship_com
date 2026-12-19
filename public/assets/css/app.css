@@ -132,6 +132,8 @@ table.g th { position: sticky; top: 0; background: var(--gh); color: var(--gh-te
 table.g td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 0; height: 32px; vertical-align: middle; }
 table.g td:last-child { border-right: none; }
 table.g td.rn { background: var(--card2); color: var(--muted); text-align: right; padding: 0 8px; width: 46px; cursor: pointer; user-select: none; font-size: 12px; position: sticky; left: 0; z-index: 1; }
+table.g .rn:has(.row-selector) { min-width: 64px; white-space: nowrap; }
+table.g .rn input.row-selector { float: left; width: 15px; height: 15px; margin: 0 6px 0 0; cursor: pointer; accent-color: var(--acc); }
 table.g th.rn { left: 0; z-index: 3; }
 table.g tbody tr:hover td { background: var(--card2); }
 table.g tr.sel td { background: var(--sel) !important; }

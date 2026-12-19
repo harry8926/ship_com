@@ -74,6 +74,8 @@ async function migrate() {
   const txCols = await q("SELECT COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'transactions'");
   const missing = Array.from({ length: 8 }, (_, i) => 'metadata' + (i + 1)).filter((key) => !txCols.some((col) => col.c === key));
   if (missing.length) await q('ALTER TABLE transactions ' + missing.map((key) => 'ADD COLUMN ' + key + ' TEXT').join(', '));
+  const budgetOrder = await one("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'transaction_budget' AND COLUMN_NAME = 'sort_order'");
+  if (!budgetOrder) await q('ALTER TABLE transaction_budget ADD COLUMN sort_order INT DEFAULT 0');
   // prices with 4 decimal places (fee per ton etc.)
   for (const t of ['transaction_items', 'material_moves']) {
     const c = await one(`SELECT NUMERIC_SCALE s FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'price'`, [t]);

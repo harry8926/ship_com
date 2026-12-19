@@ -12,7 +12,7 @@
   m.innerHTML = `<div class="bar"><a href="/sailing.html?ship=${t.ship_id}&year=${t.year}">← Sailing</a>
     <h1 class="transaction-title">${E(t.ship_name)} · Sailing no. ${E(t.sailing_no)}</h1>
     <span class="muted">${t.year} · ${t.status} · ${App.fd(t.begin_date) || '?'} – ${App.fd(t.end_date) || '?'} · ${E(t.origin || '')} → ${E(t.destination || '')} ${t.cargo ? '· ' + E(t.cargo) : ''}</span>
-    <span class="sp"></span><button id="print-transaction">Print</button></div>
+    <span class="sp"></span><button id="print-transaction" class="iconbtn" title="Print (Ctrl+P)" aria-label="Print" aria-keyshortcuts="Control+P Meta+P">${App.icon('printer')}</button></div>
     <div class="tabs" id="tabs"><button data-tab="items">Goods &amp; cash</button><button data-tab="crew">Crew &amp; salary</button>
       <button data-tab="budget">Budget</button><button data-tab="profit">Profit</button><button data-tab="port">Port-entry documents</button><button data-tab="track">Track</button></div>
     <div id="transaction-metadata" class="card transaction-metadata" role="group" aria-label="Transaction metadata"></div>
@@ -40,6 +40,12 @@
   report.className = 'transaction-report';
   document.body.appendChild(report);
   printButton.onclick = () => window.print();
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'p') return;
+    if (printButton.classList.contains('hidden') || document.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    if (!e.repeat) printButton.click();
+  });
   window.addEventListener('beforeprint', () => {
     const tab = m.querySelector('#tabs .on');
     const panel = panels[tab.dataset.tab];
@@ -60,7 +66,7 @@
 
   // ---------------- goods & cash
   const items = new TablePanel({
-    host: '#tab-items', resource: 'transaction_items', module: 'sailing', parentKey: 'transaction_id', parent, metadata, sumSelection: true,
+    host: '#tab-items', resource: 'transaction_items', orderKey: 'seq', module: 'sailing', parentKey: 'transaction_id', parent, metadata, sumSelection: true, rowCheckboxes: true,
     exportTitle: () => `Transaction ${t.ship_name} ${t.sailing_no}`,
     columns: [
       { key: 'seq', title: 'No.', type: 'int', width: 45 }, { key: 'good_name', title: 'Name of good', width: 150, suggest: Grid.goods({ name: 'good_name', standard: 'standard', unit: 'unit', price: 'price' }) },
@@ -75,7 +81,7 @@
     ],
     newRow: () => {
       const rows = items.grid.rows, last = rows[rows.length - 1] || {};
-      return { seq: rows.reduce((a, r) => Math.max(a, Number(r.seq) || 0), 0) + 1, item_date: last.item_date || t.begin_date || App.today(),
+      return { item_date: last.item_date || t.begin_date || App.today(),
         unit: last.unit || 't', direction: last.direction || 'in', settlement_id: last.settlement_id ?? null, business_id: last.business_id ?? null, subject_id: last.subject_id ?? null };
     },
     onChange: (row, key) => {
@@ -103,7 +109,7 @@
   const copyBtn = Object.assign(document.createElement('button'), { innerHTML: `${App.icon('copy')}Use older transaction…`, onclick: () => copyCrew() });
   const certBtn = Object.assign(document.createElement('a'), { className: 'btn', innerHTML: `${App.icon('certificates')}Certificates of crew`, href: `/certificates.html?transaction_id=${id}#marine` });
   const crew = new TablePanel({
-    host: '#tab-crew', resource: 'transaction_crew', module: 'sailing', parentKey: 'transaction_id', parent, metadata, sumSelection: true, extra: App.can('sailing', true) ? [addBtn, copyBtn, certBtn] : [certBtn],
+    host: '#tab-crew', resource: 'transaction_crew', orderKey: 'sort_order', module: 'sailing', parentKey: 'transaction_id', parent, metadata, sumSelection: true, rowCheckboxes: true, extra: App.can('sailing', true) ? [addBtn, copyBtn, certBtn] : [certBtn],
     exportTitle: () => `Crew salary ${t.ship_name} ${t.sailing_no}`,
     columns: [
       { key: 'employee_id', title: 'Marine', type: 'select', options: sel(lk.employees), width: 150 },
@@ -172,7 +178,7 @@
 
   // ---------------- budget
   const budget = new TablePanel({
-    host: '#tab-budget', resource: 'transaction_budget', module: 'sailing', parentKey: 'transaction_id', parent, metadata, sumSelection: true,
+    host: '#tab-budget', resource: 'transaction_budget', orderKey: 'sort_order', module: 'sailing', parentKey: 'transaction_id', parent, metadata, sumSelection: true, rowCheckboxes: true,
     exportTitle: () => `Budget ${t.ship_name} ${t.sailing_no}`,
     columns: [
       { key: 'direction', title: 'Income / expense', type: 'select', options: [{ v: 'in', l: 'income' }, { v: 'out', l: 'expense' }], width: 100 },

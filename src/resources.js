@@ -149,8 +149,9 @@ R.transaction_crew = {
   },
 };
 R.transaction_budget = {
-  table: 'transaction_budget', module: 'sailing', title: 'Budget of the transaction', parent: 'transaction_id', beforeSave: saveTransactionHeader, order: 't.direction, t.id',
+  table: 'transaction_budget', module: 'sailing', title: 'Budget of the transaction', parent: 'transaction_id', beforeSave: saveTransactionHeader, order: 't.sort_order, t.direction, t.id',
   cols: {
+    sort_order: { t: 'int', export: false },
     direction: { t: 'enum', values: ['in', 'out'], h: 'Income/Expense', w: 10 }, subject_id: { t: 'int', ref: ref('subject_modes'), h: 'Subject', w: 15 },
     item: { t: 'str', h: 'Budget item', w: 22 }, planned_amount: { t: 'num', h: 'Planned amount', w: 14, sum: true, fmt: '#,##0.00' }, note: { t: 'str', h: 'Note', w: 20 },
   },
