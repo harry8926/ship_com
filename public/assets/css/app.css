@@ -577,6 +577,10 @@ table.g td .certificate-thumb { margin: 0; }
 #yearbox { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 0 auto; padding: 0; border: 0; }
 #yearbox select { height: 34px; min-width: 76px; }
 .settings-help { margin-top: 0; }
+.ship-colors label { display: inline-flex; gap: 10px; align-items: center; }
+.ship-colors input[type=color] { width: 52px; height: 32px; padding: 2px; }
+.ship-colors input[type=color]:enabled { cursor: pointer; }
+.ship-colors output { font-family: monospace; }
 .tracking-option { display: inline-flex; gap: 6px; align-items: center; }
 #fb { margin-top: 12px; }
 #cur { overflow: auto; max-height: 460px; }
@@ -670,3 +674,15 @@ table.g td .certificate-thumb { margin: 0; }
 .chart-tip-row { display: flex; align-items: center; gap: 8px; }
 .chart-tip-row i { width: 12px; height: 2px; }
 .chart-tip-row b { margin-right: auto; }
+
+/* Oil consumption row actions */
+.oil-more { padding: 2px 8px; letter-spacing: 2px; border: 0; background: transparent; }
+.oil-more:hover, .oil-more[aria-expanded=true] { color: var(--acc); background: var(--acc-soft); }
+.oil-menu { position: fixed; z-index: 1100; min-width: 132px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.oil-menu button { width: 100%; display: flex; border: none; }
+.oil-menu button:hover, .oil-menu button:focus-visible { background: var(--card2); }
+.oil-edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.oil-edit label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.oil-edit :is(input, select) { min-width: 0; width: 100%; }
+.oil-edit label:last-of-type, .oil-edit [role=alert] { grid-column: 1 / -1; }
+@media (max-width: 520px) { .oil-edit { grid-template-columns: minmax(0, 1fr); } }

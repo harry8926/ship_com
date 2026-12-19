@@ -47,27 +47,37 @@
   async function shipColors() {
     const { ships } = await App.lookups(true);
     const host = m.querySelector('#tab-ship-colors');
-    const form = document.createElement('form');
-    form.className = 'card bar';
-    form.innerHTML = `<label>Ship <select name="ship">${ships.map((ship) => `<option value="${ship.id}">${App.esc(ship.name)}</option>`).join('')}</select></label>
-      <label>Marker color <input name="color" type="color" ${canEdit ? '' : 'disabled'}></label>
-      ${canEdit ? '<button class="pri" type="submit">Save color</button>' : ''}`;
-    host.appendChild(form);
-    const { ship, color } = form.elements;
-    const sync = () => { color.value = ships.find((item) => item.id === Number(ship.value))?.map_color || '#475569'; };
-    ship.onchange = sync;
-    sync();
-    form.onsubmit = async (event) => {
-      event.preventDefault();
-      const selected = ships.find((item) => item.id === Number(ship.value));
-      if (!canEdit || !selected) return;
-      const value = color.value;
-      try {
-        await App.api('/api/settings/ship-colors/' + selected.id, { method: 'PUT', body: { color: value } });
-        selected.map_color = value;
-        App.toast('Ship color saved', 'ok');
-      } catch (error) { App.fail(error); }
-    };
+    const wrapper = host.querySelector('.grid2');
+    wrapper.className = 'card table-scroll';
+    wrapper.innerHTML = `<table class="simple ship-colors" aria-label="Ship colors">
+      <thead><tr><th>Ship</th><th>IMO</th><th>Marker color</th>${canEdit ? '<th class="num">Action</th>' : ''}</tr></thead>
+      <tbody></tbody></table>`;
+    const body = wrapper.querySelector('tbody');
+    if (!ships.length) body.innerHTML = `<tr><td class="muted" colspan="${canEdit ? 4 : 3}">No ships</td></tr>`;
+    for (const ship of ships) {
+      const row = body.insertRow();
+      const name = App.esc(ship.name);
+      row.innerHTML = `<td>${name}</td><td>${App.esc(ship.imo || '—')}</td>
+        <td><label><input type="color" aria-label="Marker color for ${name}" ${canEdit ? '' : 'disabled'}><output></output></label></td>
+        ${canEdit ? `<td class="num"><button class="pri" aria-label="Save color for ${name}">${App.icon('save')}Save</button></td>` : ''}`;
+      const color = row.querySelector('input');
+      const code = row.querySelector('output');
+      color.value = ship.map_color || '#475569';
+      code.value = color.value;
+      if (!canEdit) continue;
+      const save = row.querySelector('button');
+      color.oninput = () => { code.value = color.value; };
+      save.onclick = async () => {
+        const value = color.value;
+        save.disabled = color.disabled = true;
+        try {
+          await App.api('/api/settings/ship-colors/' + ship.id, { method: 'PUT', body: { color: value } });
+          ship.map_color = value;
+          App.toast('Ship color saved', 'ok');
+        } catch (error) { App.fail(error); }
+        finally { save.disabled = color.disabled = false; }
+      };
+    }
   }
   App.tabs(m.querySelector('#tabs'), (n) => {
     Grid.active = panels[n][0] || null;
