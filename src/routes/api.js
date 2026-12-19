@@ -7,6 +7,7 @@ const db = require('../db');
 const license = require('../license');
 const R = require('../resources');
 const crud = require('../crud');
+const calendar = require('../calendar-events');
 const { sendXlsx, sendDocx, columnsOf } = require('../export');
 const { ASSIGNABLE_MODULES, need, can } = require('../auth');
 const { hashPassword } = require('../auth-util');
@@ -18,7 +19,7 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 function resource(req) {
   const r = R[req.params.name];
   if (!r) throw new crud.HttpError(404, 'Unknown table ' + req.params.name);
-  return r;
+  return r === R.calendar_events ? calendar.forUser(r, req.user) : r;
 }
 const needRes = (edit) => (req, res, next) => {
   const r = R[req.params.name];
@@ -31,7 +32,7 @@ router.get('/me', (req, res) => res.json({ user: req.user, modules: ASSIGNABLE_M
 // small master lists used by drop-downs on every page
 router.get('/lookups', wrap(async (req, res) => {
   const [ships, roles, settlement, business, subject, feeTypes, certTypes, locations, employees, transactions, departments, specItems] = await Promise.all([
-    db.q('SELECT id, name, imo FROM ships ORDER BY sort_order, id'),
+    db.q('SELECT id, name, imo, map_color FROM ships ORDER BY sort_order, id'),
     db.q('SELECT id, name, monthly_salary FROM marine_roles ORDER BY sort_order, id'),
     db.q('SELECT id, code, name FROM settlement_modes ORDER BY sort_order, id'),
     db.q('SELECT id, code, name FROM business_modes ORDER BY sort_order, id'),
@@ -47,8 +48,23 @@ router.get('/lookups', wrap(async (req, res) => {
   res.json({ ships, roles, settlement, business, subject, feeTypes, certTypes, locations, employees, transactions, departments, specItems });
 }));
 
+router.put('/settings/ship-colors/:id', need('settings', true), express.json(), wrap(async (req, res) => {
+  const color = req.body?.color;
+  if (typeof color !== 'string' || !/^#[\da-f]{6}$/i.test(color)) throw new crud.HttpError(400, 'Choose a valid ship color.');
+  const result = await db.q('UPDATE ships SET map_color = ? WHERE id = ?', [color.toLowerCase(), req.params.id]);
+  if (!result.affectedRows) throw new crud.HttpError(404, 'Ship not found.');
+  res.json({ ok: true });
+}));
+
 // ---------------------------------------------------------------- generic tables
-router.get('/r/:name', needRes(false), wrap(async (req, res) => res.json(await crud.list(resource(req), req.query))));
+router.get('/calendar/schedule', wrap(async (req, res) => {
+  res.json(await calendar.schedule(calendar.forUser(R.calendar_events, req.user), req.query.now, req.user));
+}));
+
+router.get('/r/:name', needRes(false), wrap(async (req, res) => {
+  const r = resource(req);
+  res.json(await (r.table === 'calendar_events' ? calendar.list(r, req.query, req.user) : crud.list(r, req.query)));
+}));
 
 router.put('/r/:name', needRes(true), express.json({ limit: '10mb' }), wrap(async (req, res) => {
   const r = resource(req);

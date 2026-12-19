@@ -1,23 +1,21 @@
 // Materials: buy, move between stores, out, consume (store → ship), stock, stores.
-/* global App, Util, TablePanel, Grid, Charts */
+/* global App, Util, TablePanel, Grid, Charts, mountMaterialWallet, Constants */
 (async () => {
+  const { MATERIAL_KINDS: KINDS } = Constants;
   await App.init('materials');
+  const currencies = await App.api('/api/materials/currencies');
   let lk = await App.lookups();
+  const currencyOptions = (codes) => codes.map((code) => ({ v: code, l: code === 'CNY' ? 'CNY (RMB)' : code }));
   const E = App.esc, F = App.fmt;
   const tableNumber = (value, maxDecimals = 2) => F(value, 0, { maxDecimals });
   const m = document.getElementById('main');
   const { from: first, to: lastDay } = Util.monthRange();
-  const KINDS = {
-    buy: { title: 'Buy', from: false, to: 'Store / ship', seller: 'Seller', help: 'Bought material is added to the selected store or ship.' },
-    move: { title: 'Move', from: 'From', to: 'To', seller: false, help: 'Material is moved from one store (or ship) to another.' },
-    out: { title: 'Out', from: 'From', to: false, seller: 'Buyer / receiver', help: 'Material that leaves the company (sold, given away, written off) is taken from the store.' },
-    consume: { title: 'Consume', from: 'From store', to: 'To ship', seller: false, help: 'Material taken from the store and consumed on a ship.' },
-  };
   m.innerHTML = `<h1>Materials</h1><div class="tabs" id="tabs">${Object.entries(KINDS).map(([k, v]) => `<button data-tab="${k}">${v.title}</button>`).join('')}
-    <button data-tab="analysis">Analysis</button><button data-tab="stock">Stock</button><button data-tab="stores">Stores</button></div>
+    <button data-tab="analysis">Analysis</button><button data-tab="stock">Stock</button><button data-tab="stores">Stores</button>
+    <button data-tab="rates">Daily currency</button><button data-tab="wallet">Wallet</button></div>
     <div class="card bar" id="fb"><label>From <input type="date" data-f="from" value="${first}"></label><label>To <input type="date" data-f="to" value="${lastDay}"></label>
       <label>Material <input data-f="material" size="12"></label><label>Store / ship <select data-f="loc_id" class="locsel"></select></label></div>
-    ${Object.keys(KINDS).map((k) => `<div id="tab-${k}"></div>`).join('')}<div id="tab-analysis"></div><div id="tab-stock"></div><div id="tab-stores"></div>`;
+    ${[...Object.keys(KINDS), 'analysis', 'stock', 'stores', 'rates', 'wallet'].map((k) => `<div id="tab-${k}"></div>`).join('')}`;
   const fb = m.querySelector('#fb');
   const locOpts = () => lk.locations.map((l) => ({ v: l.id, l: (l.kind === 'ship' ? 'Ship · ' : 'Store · ') + l.name }));
   const locationOptions = () => '<option value="">All</option>' + locOpts().map((o) => `<option value="${o.v}">${E(o.l)}</option>`).join('');
@@ -38,14 +36,26 @@
     const host = document.getElementById('tab-' + kind);
     const ships = () => locOpts().filter((o) => lk.locations.find((l) => l.id === o.v).kind === 'ship');
     const stores = () => locOpts().filter((o) => lk.locations.find((l) => l.id === o.v).kind === 'store');
+    const catalog = Grid.goods({ name: 'material', standard: 'standard', unit: 'unit', price: 'price' });
+    const suggest = { ...catalog, pick: (good, row) => {
+      const values = catalog.pick(good);
+      if (row.currency && row.currency !== 'USD') delete values.price;
+      return values;
+    } };
     const cols = [
-      { key: 'move_date', title: 'Date', type: 'date' }, { key: 'material', title: 'Material name', width: 160, suggest: Grid.goods({ name: 'material', standard: 'standard', unit: 'unit', price: 'price' }) }, { key: 'standard', title: 'Standard', width: 100 },
+      { key: 'move_date', title: 'Date', type: 'date' }, { key: 'material', title: 'Material name', width: 160, suggest }, { key: 'standard', title: 'Standard', width: 100 },
       { key: 'unit', title: 'Unit', width: 55 }, { key: 'quantity', title: 'Quantity', type: 'number', decimals: 3, trimZeros: true, sum: true, width: 90 },
-      { key: 'price', title: 'Price', type: 'number', trimZeros: true, width: 90 }, { key: 'cash', title: 'Cash', type: 'number', trimZeros: true, sum: true, width: 110 },
+      { key: 'price', title: 'Price', type: 'number', trimZeros: true, width: 90 }, { key: 'cash', title: 'Cash', type: 'number', trimZeros: true, sum: kind === 'consume', width: 110 },
     ];
+    if (kind !== 'consume') cols.push(
+      { key: 'currency', title: 'Currency', type: 'select', options: currencyOptions(currencies), width: 95 },
+      { key: 'exchange_rate', title: 'Saved USD rate', type: 'number', decimals: 8, trimZeros: true, readOnly: true, width: 110 },
+    );
     if (K.seller) cols.push({ key: 'seller', title: K.seller, width: 130 });
     if (K.from) cols.push({ key: 'from_loc_id', title: K.from, type: 'select', options: () => (kind === 'consume' ? stores() : locOpts()), width: 130 });
     if (K.to) cols.push({ key: 'to_loc_id', title: K.to, type: 'select', options: () => (kind === 'consume' ? ships() : locOpts()), width: 130 });
+    if (kind === 'buy' || kind === 'out') cols.push({ key: 'wallet_id', title: 'Wallet', type: 'readonly', width: 100,
+      render: (row) => row.wallet_id ? `Posted #${E(row.wallet_id)}` : '–' });
     cols.push({ key: 'note', title: 'Note', width: 180 });
     panels[kind] = new TablePanel({
       host, resource: 'material_moves', module: 'materials', canEdit,
@@ -55,7 +65,7 @@
       newRow: () => {
         const rows = panels[kind].grid.rows, last = rows[rows.length - 1] || {};
         const def = stores()[0]?.v ?? null;
-        return { move_date: last.move_date || App.today(), unit: last.unit || null, seller: last.seller || null,
+        return { move_date: last.move_date || App.today(), unit: last.unit || null, seller: last.seller || null, currency: last.currency || 'USD',
           from_loc_id: K.from ? last.from_loc_id ?? def : null, to_loc_id: K.to ? last.to_loc_id ?? (kind === 'move' || kind === 'consume' ? null : def) : null };
       },
       onChange: (row, key) => {
@@ -177,7 +187,7 @@
     <label>Store / ship <select id="al" class="locsel"></select></label><label>Material <input id="aq" size="12" placeholder="filter"></label>
     <button class="pri" id="ago">${App.icon('chart')} Analyse</button><span class="sp"></span><button id="ax">${App.icon('download')} xlsx</button></div>
     <div id="ares"></div>
-    <p class="muted">Previous remain = stock before the start date. In = bought (and moved in, when one store or ship is selected). Out = out + consumed (and moved away, when one store or ship is selected).
+    <p class="muted">Cash values are in USD. Previous remain = stock before the start date. In = bought (and moved in, when one store or ship is selected). Out = out + consumed (and moved away, when one store or ship is selected).
     Current remain = previous remain + in − out, at the end date. Grouped by material, standard and unit.
     Movements without a cash amount (moves, out, consume) are valued at the average purchase price of the material. Empty cell = 0.</p>`;
   fillLoc();
@@ -242,16 +252,38 @@
     columns: [{ key: 'name', title: 'Store', width: 200 }, { key: 'note', title: 'Note', width: 300 }],
   });
   panels.stores = stores;
+  const rateHost = m.querySelector('#tab-rates');
+  rateHost.innerHTML = '<p class="muted">Enter the number of USD per unit of foreign currency. Each saved movement keeps the rate for its date.</p>';
+  panels.rates = new TablePanel({
+    host: rateHost, resource: 'material_exchange_rates', module: 'materials',
+    newRow: () => ({ rate_date: App.today() }),
+    columns: [
+      { key: 'rate_date', title: 'Date', type: 'date' },
+      { key: 'currency', title: 'Currency', type: 'select', options: currencyOptions(currencies.filter((code) => code !== 'USD')) },
+      { key: 'usd_rate', title: 'USD per currency unit', type: 'number', decimals: 8, trimZeros: true },
+    ],
+  });
 
   let cur = null;
+  let wallet;
   const loaded = new Set();
   fb.addEventListener('change', () => { if (panels[cur] && cur !== 'stores') panels[cur].load(true); else if (cur === 'stock') stock().catch(App.fail); loaded.clear(); loaded.add(cur); });
   App.tabs(m.querySelector('#tabs'), (n) => {
     cur = n;
-    fb.classList.toggle('hidden', n === 'stores' || n === 'analysis');
+    fb.classList.toggle('hidden', ['stores', 'analysis', 'rates', 'wallet'].includes(n));
     Grid.active = panels[n] || null;
     if (n === 'stock') stock().catch(App.fail);
     else if (n === 'analysis') analysis().catch(App.fail);
+    else if (n === 'wallet') {
+      wallet ||= mountMaterialWallet(m.querySelector('#tab-wallet'), {
+        from: first, to: lastDay, canEdit,
+        movementRow(direction, id) {
+          const grid = panels[direction === 'in' ? 'out' : 'buy'].grid;
+          return { grid, row: grid.rows.find((row) => row.id === id) };
+        },
+      });
+      wallet.refresh().catch(App.fail);
+    }
     else if (!loaded.has(n)) { loaded.add(n); panels[n].load(); }
   });
 })().catch((e) => e.message !== 'no privilege' && App.fail(e));

@@ -76,6 +76,16 @@ async function migrate() {
     const c = await one(`SELECT NUMERIC_SCALE s FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'price'`, [t]);
     if (c && c.s < 4) await q(`ALTER TABLE ${t} MODIFY price DECIMAL(18,4)`);
   }
+  const movementCols = (await q(`SELECT COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'material_moves'`)).map((row) => row.c);
+  if (!movementCols.includes('currency')) await q("ALTER TABLE material_moves ADD COLUMN currency CHAR(3) NOT NULL DEFAULT 'USD'");
+  if (!movementCols.includes('exchange_rate')) await q('ALTER TABLE material_moves ADD COLUMN exchange_rate DECIMAL(18,8) NOT NULL DEFAULT 1');
+  const eventCols = (await q("SELECT COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'calendar_events'")).map((row) => row.c);
+  if (!eventCols.includes('visibility')) await q("ALTER TABLE calendar_events ADD COLUMN visibility ENUM('public','private') NOT NULL DEFAULT 'public'");
+  if (!eventCols.includes('recurrence')) await q("ALTER TABLE calendar_events ADD COLUMN recurrence ENUM('once','daily','weekly','monthly','yearly') NOT NULL DEFAULT 'once'");
+  if (!eventCols.includes('reminder_minutes')) await q('ALTER TABLE calendar_events ADD COLUMN reminder_minutes INT NULL');
+  if (!eventCols.includes('created_by')) {
+    await q('ALTER TABLE calendar_events ADD COLUMN created_by INT NULL, ADD CONSTRAINT fk_calendar_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL');
+  }
   const { n } = await one(`SELECT COUNT(*) n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'employees' AND COLUMN_NAME = 'department_id'`);
   if (!n) {
     await q('ALTER TABLE employees ADD COLUMN department_id INT NULL AFTER department, ADD CONSTRAINT fk_emp_dept FOREIGN KEY (department_id) REFERENCES departments(id)');
@@ -96,6 +106,7 @@ async function migrate() {
   // ship technical specification as JSON text (specs) instead of one column per item.
   // The values of the old columns are copied once; the old columns stay, unused.
   const shipCols = (await q(`SELECT COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ships'`)).map((x) => x.c);
+  if (!shipCols.includes('map_color')) await q('ALTER TABLE ships ADD COLUMN map_color CHAR(7) NULL');
   if (!shipCols.includes('specs')) {
     await q('ALTER TABLE ships ADD COLUMN specs TEXT NULL AFTER port_of_registry');
     const { SEED } = require('./specs'); // required here: specs.js needs crud.js, which needs this module
@@ -171,9 +182,10 @@ async function syncGoods(table, ids) {
   const col = GOODS_SOURCES[table];
   if (!col || (ids && !ids.length)) return;
   const only = ids ? 'AND id IN (?)' : '';
+  const price = table === 'material_moves' ? 's.price * s.exchange_rate' : 's.price';
   await q(
     `INSERT INTO goods (name, standard, unit, price)
-     SELECT TRIM(s.${col}), s.standard, s.unit, s.price
+     SELECT TRIM(s.${col}), s.standard, s.unit, ${price}
      FROM ${table} s
      JOIN (
        SELECT MAX(id) id FROM ${table}

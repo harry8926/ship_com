@@ -1,11 +1,11 @@
 // Settings: settlement & business modes, subject modes, ship / marine certificate types, ship specification items, departments, normal salary by marine role.
-/* global App, TablePanel, Grid */
+/* global App, TablePanel, Grid, Constants */
 (async () => {
+  const { MODE_COLUMNS: modeCols, CERTIFICATE_TYPE_COLUMNS: certCols } = Constants;
   await App.init('settings');
   const m = document.getElementById('main');
-  const modeCols = [{ key: 'code', title: 'ID / code', width: 90 }, { key: 'name', title: 'Name', width: 200 }, { key: 'sort_order', title: 'Order', type: 'int', width: 55 }, { key: 'note', title: 'Note', width: 260 }];
-  const certCols = [{ key: 'name', title: 'Certificate type', width: 280 }, { key: 'sort_order', title: 'Showing order', type: 'int', width: 90 }, { key: 'note', title: 'Note', width: 260 }];
   const afterSave = () => App.lookups(true);
+  const canEdit = App.can('settings', true);
   // each tab holds one or more tables
   const TABS = [
     { key: 'modes', title: 'Settlement & business modes', icon: 'fees', help: 'Settlement and business modes are the drop-downs of the goods & cash table of a sailing transaction.',
@@ -26,6 +26,7 @@
           { key: 'grp', title: 'Group', width: 120 }, { key: 'sort_order', title: 'Order', type: 'int', width: 55 }, { key: 'note', title: 'Note', width: 200 }] }] },
     { key: 'dept', title: 'Departments', icon: 'employees', help: 'Departments are the drop-down of the employee profile and the employee search. A department that is still used by an employee cannot be deleted.',
       tables: [{ resource: 'departments', title: 'Departments', columns: modeCols }] },
+    { key: 'ship-colors', title: 'Ship colors', icon: 'ship', help: 'Choose a marker color for each ship on the map.', tables: [] },
     { key: 'roles', title: 'Marine roles & salary', icon: 'dollar', module: 'sailing', help: 'The monthly salary is used when a marine is added to a sailing (daily salary = monthly / 30).',
       tables: [{ resource: 'marine_roles', title: 'Normal salary by marine role', module: 'sailing',
         columns: [{ key: 'name', title: 'Marine role', width: 180 }, { key: 'monthly_salary', title: 'Monthly salary', type: 'number', width: 130 },
@@ -43,8 +44,36 @@
     });
   }
   const loaded = new Set();
+  async function shipColors() {
+    const { ships } = await App.lookups(true);
+    const host = m.querySelector('#tab-ship-colors');
+    const form = document.createElement('form');
+    form.className = 'card bar';
+    form.innerHTML = `<label>Ship <select name="ship">${ships.map((ship) => `<option value="${ship.id}">${App.esc(ship.name)}</option>`).join('')}</select></label>
+      <label>Marker color <input name="color" type="color" ${canEdit ? '' : 'disabled'}></label>
+      ${canEdit ? '<button class="pri" type="submit">Save color</button>' : ''}`;
+    host.appendChild(form);
+    const { ship, color } = form.elements;
+    const sync = () => { color.value = ships.find((item) => item.id === Number(ship.value))?.map_color || '#475569'; };
+    ship.onchange = sync;
+    sync();
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const selected = ships.find((item) => item.id === Number(ship.value));
+      if (!canEdit || !selected) return;
+      const value = color.value;
+      try {
+        await App.api('/api/settings/ship-colors/' + selected.id, { method: 'PUT', body: { color: value } });
+        selected.map_color = value;
+        App.toast('Ship color saved', 'ok');
+      } catch (error) { App.fail(error); }
+    };
+  }
   App.tabs(m.querySelector('#tabs'), (n) => {
-    Grid.active = panels[n][0];
-    if (!loaded.has(n)) { loaded.add(n); panels[n].forEach((p) => p.load()); }
+    Grid.active = panels[n][0] || null;
+    if (loaded.has(n)) return;
+    loaded.add(n);
+    if (n === 'ship-colors') shipColors().catch(App.fail);
+    else panels[n].forEach((p) => p.load());
   });
 })().catch((e) => e.message !== 'no privilege' && App.fail(e));

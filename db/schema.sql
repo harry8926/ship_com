@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS ships (
   name VARCHAR(100) NOT NULL,
   imo VARCHAR(20), call_sign VARCHAR(20), mmsi VARCHAR(20), flag VARCHAR(50), port_of_registry VARCHAR(100),
   specs TEXT NULL,                                -- technical specification: JSON keyed by spec_items.abbrev
+  map_color CHAR(7) NULL,
   sort_order INT DEFAULT 0, note VARCHAR(500)
 ) ENGINE=InnoDB;
 
@@ -189,10 +190,31 @@ CREATE TABLE IF NOT EXISTS material_moves (
   kind ENUM('buy','move','out','consume') NOT NULL, move_date DATE,
   material VARCHAR(150), standard VARCHAR(100), unit VARCHAR(20),
   quantity DECIMAL(18,3), price DECIMAL(18,4), cash DECIMAL(18,2), seller VARCHAR(150),
+  currency CHAR(3) NOT NULL DEFAULT 'USD', exchange_rate DECIMAL(18,8) NOT NULL DEFAULT 1,
   from_loc_id INT NULL, to_loc_id INT NULL, note VARCHAR(255),
   FOREIGN KEY (from_loc_id) REFERENCES locations(id) ON DELETE SET NULL,
   FOREIGN KEY (to_loc_id) REFERENCES locations(id) ON DELETE SET NULL,
   KEY k_mm (kind, move_date)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS material_exchange_rates (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  rate_date DATE NOT NULL, currency CHAR(3) NOT NULL, usd_rate DECIMAL(18,8) NOT NULL,
+  UNIQUE KEY uq_material_rate (rate_date, currency)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS material_clients (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(150) NOT NULL UNIQUE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS material_wallet (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  move_id INT NOT NULL UNIQUE, client_id INT NOT NULL, paid_on DATE NOT NULL,
+  paid_usd DECIMAL(18,2) NOT NULL, note VARCHAR(255),
+  FOREIGN KEY (move_id) REFERENCES material_moves(id),
+  FOREIGN KEY (client_id) REFERENCES material_clients(id),
+  KEY k_wallet_date (paid_on, id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS oil_consumption (
@@ -248,11 +270,16 @@ CREATE TABLE IF NOT EXISTS calendar_events (
   start_time DATETIME NOT NULL,
   end_time DATETIME NULL,
   all_day TINYINT(1) NOT NULL DEFAULT 0,
+  visibility ENUM('public','private') NOT NULL DEFAULT 'public',
+  recurrence ENUM('once','daily','weekly','monthly','yearly') NOT NULL DEFAULT 'once',
+  reminder_minutes INT NULL,
+  created_by INT NULL,
   ship_id INT NULL,
   location VARCHAR(200),
   note VARCHAR(1000),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   KEY (start_time),
+  CONSTRAINT fk_calendar_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
   FOREIGN KEY (ship_id) REFERENCES ships(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 

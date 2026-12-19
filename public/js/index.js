@@ -1,7 +1,7 @@
 // Dashboard: KPI cards, certificate alarm, profit chart, ship-state donut, current sailings, cash balances, fleet list, portal.
-/* global App, Charts */
-const STATE = { sail_to_target: ['Sailing to target', 's1'], loading: ['Loading', 's2'], landing: ['Landing', 's3'], arrived_target: ['Arrived at target', 's4'], sail_to_origin: ['Sailing to origin', 's5'] };
+/* global App, Charts, CalendarSchedule, Constants */
 (async () => {
+  const { SHIP_STATES: STATE } = Constants;
   const me = await App.init('dashboard');
   const E = App.esc, F = App.fmt, I = App.icon;
   const m = document.getElementById('main');
@@ -12,7 +12,11 @@ const STATE = { sail_to_target: ['Sailing to target', 's1'], loading: ['Loading'
       <p>${App.fd(App.today())} · ${new Date().toLocaleDateString('en-GB', { weekday: 'long' })} · here is your fleet today</p></div><span class="spacer sp"></span>
       <label class="muted">Year <input id="yr" type="number" value="${year}" class="year-field"></label>
       <label class="muted">Alarm <select id="days"><option value="30">1 month</option><option value="60">2 months</option><option value="90">3 months</option></select></label></div>
-    <div class="kpis" id="kpi"></div><div id="alarm"></div><div class="dash" id="blocks"></div>`;
+    <div class="kpis" id="kpi"></div><div id="alarm"></div><div id="event-schedule"></div><div class="dash" id="blocks"></div>`;
+  CalendarSchedule.watch(me, ({ events, alarms }) => {
+    m.querySelector('#event-schedule').innerHTML = (alarms.length ? CalendarSchedule.card('Event reminders', alarms, { alarm: true }) : '') +
+      CalendarSchedule.card('Upcoming schedule', events);
+  });
   const columns = (el, d) => Charts.columns(el, d, { label: 'Profit by ship' });
   const hbars = (el, d) => Charts.hbars(el, d, { labelWidth: 110 });
   const donut = (el, parts) => Charts.donut(el, parts.map((p) => ({ ...p, tip: `<b>${E(p.label)}</b><br>${p.n} ship(s)${p.ships.length ? ': ' + E(p.ships.join(', ')) : ''}` })), { label: 'Ship states', unit: 'ships' });

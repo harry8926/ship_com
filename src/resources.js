@@ -2,6 +2,7 @@
 // Column types: str, text, int, num, date, datetime, bool, enum.  ref = lookup table for labels in exports.
 const R = {};
 const specs = require('./specs');
+const materialLedger = require('./material-ledger');
 const ref = (table, label = 'name') => ({ table, label });
 
 R.employees = {
@@ -194,16 +195,29 @@ R.tax_plans = {
 // ---------------------------------------------------------------- materials, oil, ship states
 R.material_moves = {
   table: 'material_moves', module: 'materials', title: 'Materials', parent: 'kind', parentType: 'str', order: 't.move_date, t.id',
+  beforeSave: materialLedger.prepareMovements,
+  extraSelect: ['(SELECT w.id FROM material_wallet w WHERE w.move_id = t.id) AS wallet_id'],
   cols: {
     move_date: { t: 'date', h: 'Date', w: 11 }, material: { t: 'str', h: 'Material', w: 20 }, standard: { t: 'str', h: 'Standard', w: 12 },
     unit: { t: 'str', h: 'Unit', w: 7 }, quantity: { t: 'num', h: 'Quantity', w: 11, sum: true, fmt: '#,##0.000' },
-    price: { t: 'num', h: 'Price', w: 11, fmt: '#,##0.00##' }, cash: { t: 'num', h: 'Cash', w: 13, sum: true, fmt: '#,##0.00' },
+    price: { t: 'num', h: 'Price', w: 11, fmt: '#,##0.00##' }, cash: { t: 'num', h: 'Cash', w: 13, fmt: '#,##0.00' },
     seller: { t: 'str', h: 'Seller / buyer', w: 16 },
+    currency: { t: 'enum', values: materialLedger.CURRENCIES, h: 'Currency', w: 10 },
+    exchange_rate: { t: 'num', h: 'USD per unit', w: 13, fmt: '0.00000000' },
     from_loc_id: { t: 'int', ref: ref('locations'), h: 'From', w: 14 }, to_loc_id: { t: 'int', ref: ref('locations'), h: 'To', w: 14 },
     note: { t: 'str', h: 'Note', w: 18 },
   },
   filters: { from: { op: 'gte', cols: ['t.move_date'] }, to: { op: 'lte', cols: ['t.move_date'] }, material: { op: 'like', cols: ['t.material'] },
     loc_id: { op: 'sql', sql: '(t.from_loc_id = ? OR t.to_loc_id = ?)', n: 2 } },
+};
+R.material_exchange_rates = {
+  table: 'material_exchange_rates', module: 'materials', title: 'Daily currency rates → USD',
+  order: 't.rate_date DESC, t.currency', beforeSave: materialLedger.validateRates,
+  cols: {
+    rate_date: { t: 'date', h: 'Date' },
+    currency: { t: 'enum', values: materialLedger.CURRENCIES.slice(1), h: 'Currency' },
+    usd_rate: { t: 'num', h: 'USD per currency unit', fmt: '0.00000000' },
+  },
 };
 R.oil_consumption = {
   table: 'oil_consumption', module: 'oil', title: 'Oil consumption', order: 't.log_date, t.id', required: ['ship_id'],
@@ -240,13 +254,17 @@ R.calendar_events = {
     start_time: { t: 'datetime', h: 'Start', w: 17 },
     end_time: { t: 'datetime', h: 'End', w: 17 },
     all_day: { t: 'bool', h: 'All day', w: 8 },
+    visibility: { t: 'enum', values: ['public', 'private'], h: 'Visibility' },
+    recurrence: { t: 'enum', values: ['once', 'daily', 'weekly', 'monthly', 'yearly'], h: 'Repeats' },
+    reminder_minutes: { t: 'int', h: 'Reminder (min)' },
+    created_by: { t: 'int', export: false },
     ship_id: { t: 'int', ref: ref('ships'), h: 'Ship', w: 12 },
     location: { t: 'str', max: 200, h: 'Location', w: 16 },
     note: { t: 'str', max: 1000, h: 'Note', w: 30 },
   },
   filters: {
     // events that overlap the period [from, to]
-    from: { op: 'sql', sql: 'COALESCE(t.end_time, t.start_time) >= ?' },
+    from: { op: 'sql', sql: "(t.recurrence <> 'once' OR COALESCE(t.end_time, t.start_time) >= ?)" },
     to: { op: 'sql', sql: 't.start_time < DATE_ADD(?, INTERVAL 1 DAY)' },
     ship_id: { op: 'eq', cols: ['t.ship_id'] },
     kind: { op: 'eq', cols: ['t.kind'] },

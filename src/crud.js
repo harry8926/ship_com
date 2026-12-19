@@ -26,7 +26,7 @@ function clean(col, v, key) {
 
 function where(res, query) {
   const w = [], p = [];
-  if (res.where) w.push(res.where);
+  if (res.where) { w.push(res.where); p.push(...(res.whereParams || [])); }
   if (res.parent) {
     const pv = query[res.parent];
     if (pv === undefined || pv === '') throw new HttpError(400, `${res.parent} is required`);
@@ -74,7 +74,7 @@ async function save(res, body = {}) {
   const ids = [];
   await db.tx(async (conn) => {
     // a resource can check or change the rows first, inside the same transaction
-    if (typeof res.beforeSave === 'function') await res.beforeSave(conn, { rows, deleted });
+    if (typeof res.beforeSave === 'function') await res.beforeSave(conn, { rows, deleted, parent: parentVal });
     for (const id of deleted) {
       const [r] = await conn.query(`DELETE FROM ${res.table} WHERE id = ?${res.parent ? ` AND ${res.parent} = ?` : ''}`, res.parent ? [id, parentVal] : [id]);
       if (!r.affectedRows) throw new HttpError(404, `row ${id} not found`);

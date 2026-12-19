@@ -1,7 +1,8 @@
 // Sailing: choose a ship (or all ships) and a year, edit the transactions (identified by sailing number);
 // normal salary by marine role.
-/* global App, TablePanel, Grid, Charts, L */
+/* global App, Constants, TablePanel, Grid, Charts, L */
 (async () => {
+  const { FLEET_PAGE_SIZES, FLEET_DEFAULT_PAGE_SIZE } = Constants;
   await App.init('sailing');
   const lk = await App.lookups();
   const m = document.getElementById('main');
@@ -56,14 +57,12 @@
         <nav class="bar" aria-label="Ship state table pagination">
           <label>Rows per page
             <select id="fleet-page-size">
-              <option value="5">5</option>
-              <option value="10" selected>10</option>
-              <option value="20">20</option>
+              ${FLEET_PAGE_SIZES.map((size) => `<option value="${size}"${size === FLEET_DEFAULT_PAGE_SIZE ? ' selected' : ''}>${size}</option>`).join('')}
               <option value="custom">Custom</option>
             </select>
           </label>
           <form id="fleet-custom-size" class="hidden">
-            <input id="fleet-custom-rows" aria-label="Custom rows per page" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" value="10" required>
+            <input id="fleet-custom-rows" aria-label="Custom rows per page" type="number" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" value="${FLEET_DEFAULT_PAGE_SIZE}" required>
             <button type="submit">Apply</button>
           </form>
           <span class="sp"></span>
@@ -437,7 +436,7 @@
   loadStates();
   setInterval(() => {
     if (!document.hidden) loadStates();
-  }, 120000);
+  }, Constants.SHIP_STATE_REFRESH_MS);
 
   // ------------------------------------------------------------ normal salary table
   const sal = new TablePanel({

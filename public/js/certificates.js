@@ -1,6 +1,7 @@
 // Certificates: ship technical specification, ship certificates, marine certificates (list or grid view, photos, zip by type).
-/* global App, TablePanel, Grid */
+/* global App, TablePanel, Grid, Constants */
 (async () => {
+  const { SHIP_IDENTITY_FIELDS: IDENTITY } = Constants;
   await App.init('certificates');
   const lk = await App.lookups();
   const E = App.esc;
@@ -56,9 +57,6 @@
     }
     return Object.keys(o).length ? JSON.stringify(o) : null;
   };
-  const IDENTITY = [
-    ['name', 'Ship name', 120], ['imo', 'IMO'], ['call_sign', 'Call sign'], ['mmsi', 'MMSI'], ['flag', 'Flag'], ['port_of_registry', 'Port of registry', 110],
-  ];
 
   const editBtn = Object.assign(document.createElement('button'), {
     innerHTML: `${App.icon('edit')}Edit ship…`, title: 'Edit the whole specification of the selected ship (or double-click a row)',
@@ -269,7 +267,7 @@
       let cur = 0;
       const f = document.createElement('div');
       f.className = 'gallery';
-      f.innerHTML = `<div><div class="main"></div><div class="thumbs"></div></div>
+      f.innerHTML = `<div><div class="main"></div><p class="muted image-position" role="status"></p><div class="thumbs"></div></div>
         <div class="meta"><dl><dt>${kind === 'ship' ? 'Ship' : 'Marine'}</dt><dd>${E(ownerName(row))}</dd><dt>Type</dt><dd>${E(typeName(row) || '–')}</dd>
         <dt>Name</dt><dd>${E(row.name || '–')}</dd><dt>Number</dt><dd>${E(row.number || '–')}</dd><dt>Issued by</dt><dd>${E(row.issuer || '–')}</dd>
         <dt>Issue date</dt><dd>${E(App.fd(row.issue_date) || '–')}</dd><dt>Expire date</dt><dd class="${expCls(row) ? 'neg' : ''}">${E(App.fd(row.expire_date) || '–')}</dd></dl>
@@ -279,9 +277,11 @@
           <button class="mr" title="Move right">${App.icon('right')}</button><button class="danger del">${App.icon('trash')} Delete image</button></div>
           <p class="muted">The first image is the cover shown in tiles and tables.</p>`}</div>`;
       const mainEl = f.querySelector('.main'), th = f.querySelector('.thumbs');
+      const position = f.querySelector('.image-position');
       function show() {
         cur = Math.max(0, Math.min(cur, list.length - 1));
         const im = list[cur];
+        position.textContent = im ? `Image ${cur + 1} of ${list.length}` : '';
         mainEl.innerHTML = !im ? `<div class="certificate-empty muted">${App.icon('image')}<br>No images yet</div>` : isImg(im.file)
           ? `<a href="${url(im.file)}" target="_blank" title="Open full size"><img src="${url(im.file)}" alt=""></a>`
           : `<a class="btn" href="${url(im.file)}" target="_blank">${App.icon('file')} Open PDF ${E(im.orig_name || '')}</a>`;

@@ -5,6 +5,7 @@ const express = require('express');
 const archiver = require('archiver'); // archiver 7: CommonJS, runs on Node 18
 const db = require('../db');
 const portdocs = require('../portdocs');
+const materialLedger = require('../material-ledger');
 const { HttpError } = require('../crud');
 const { need, can } = require('../auth');
 const { sendXlsx, fd } = require('../export');
@@ -16,7 +17,7 @@ const daysBetween = (a, b) => (a && b ? Math.round((Date.parse(b) - Date.parse(a
 const salary = (monthly, days, bonus, ded) => r2((Number(monthly) || 0) / 30 * (Number(days) || 0) + (Number(bonus) || 0) - (Number(ded) || 0));
 
 async function getTx(id) {
-  const t = await db.one(`SELECT t.*, s.name ship_name, s.imo, s.flag, s.call_sign, s.port_of_registry
+  const t = await db.one(`SELECT t.*, s.name ship_name, s.imo, s.flag, s.call_sign, s.port_of_registry, s.map_color
                           FROM transactions t JOIN ships s ON s.id = t.ship_id WHERE t.id = ?`, [id]);
   if (!t) throw new HttpError(404, 'Transaction not found');
   return t;
@@ -174,6 +175,18 @@ router.get('/certs/zip', need('certificates'), wrap(async (req, res) => {
 }));
 
 // ---------------------------------------------------------------- materials stock
+router.get('/materials/currencies', need('materials'), (_req, res) => res.json(materialLedger.CURRENCIES));
+router.get('/materials/wallet/movements', need('materials'), wrap(async (req, res) => {
+  if (!['in', 'out'].includes(req.query.direction)) throw new HttpError(400, 'Select In or Out.');
+  res.json(await materialLedger.candidates(req.query.direction === 'in' ? 'out' : 'buy'));
+}));
+router.get('/materials/wallet', need('materials'), wrap(async (req, res) => {
+  res.json(await materialLedger.report(req.query.from, req.query.to));
+}));
+router.post('/materials/wallet', need('materials', true), express.json(), wrap(async (req, res) => {
+  res.status(201).json(await materialLedger.post(req.body));
+}));
+
 router.get('/materials/stock', need('materials'), wrap(async (req, res) => {
   const rows = await db.q(`
     SELECT l.id loc_id, l.name location, l.kind, m.material, m.standard, m.unit, SUM(m.q) quantity
@@ -197,7 +210,8 @@ router.get('/materials/analysis', need('materials'), wrap(async (req, res) => {
   const from = okDate(req.query.from), to = okDate(req.query.to) || new Date().toISOString().slice(0, 10);
   if (from && from > to) throw new HttpError(400, 'Start date is after end date');
   const loc = Number(req.query.loc_id) || null;
-  const moves = await db.q(`SELECT m.kind, COALESCE(m.move_date, '1900-01-01') d, m.material, m.standard, m.unit, m.quantity, m.price, m.cash, m.from_loc_id, m.to_loc_id,
+  const moves = await db.q(`SELECT m.kind, COALESCE(m.move_date, '1900-01-01') d, m.material, m.standard, m.unit, m.quantity,
+                              m.price * m.exchange_rate price, m.cash * m.exchange_rate cash, m.from_loc_id, m.to_loc_id,
                               tl.kind to_kind, tl.name to_name, tl.ship_id to_ship
                             FROM material_moves m LEFT JOIN locations tl ON tl.id = m.to_loc_id
                             WHERE m.move_date IS NULL OR m.move_date <= ? ORDER BY d, m.id`, [to]);
@@ -264,7 +278,7 @@ router.get('/materials/analysis', need('materials'), wrap(async (req, res) => {
   if (req.query.fmt === 'xlsx') {
     const locName = loc ? (await db.one('SELECT name FROM locations WHERE id = ?', [loc]))?.name : 'all stores and ships';
     const Q = (key, h) => ({ key, h, t: 'num', fmt: '#,##0.000', w: 13 }), C = (key, h) => ({ key, h, t: 'num', fmt: '#,##0.00', w: 14, sum: true });
-    return sendXlsx(res, { title: 'Material analysis', info: [`Period: ${from || 'beginning'} – ${to}   Location: ${locName}`, 'Movements without a cash amount are valued at the average purchase price.'],
+    return sendXlsx(res, { title: 'Material analysis (USD)', info: [`Period: ${from || 'beginning'} – ${to}   Location: ${locName}`, 'Movements without a cash amount are valued at the average purchase price in USD.'],
       columns: [{ key: 'material', h: 'Material', w: 22 }, { key: 'standard', h: 'Standard', w: 14 }, { key: 'unit', h: 'Unit', w: 8 },
         Q('prev_qty', 'Previous qty'), C('prev_cash', 'Previous cash'), Q('in_qty', 'In qty'), C('in_cash', 'In cash'),
         Q('out_qty', 'Out qty'), C('out_cash', 'Out cash'), Q('remain_qty', 'Current qty'), C('remain_cash', 'Current cash')], rows });
@@ -293,7 +307,7 @@ router.get('/materials/analysis', need('materials'), wrap(async (req, res) => {
 
 // ---------------------------------------------------------------- ship positions and dashboard
 async function latestStates() {
-  return db.q(`SELECT s.id ship_id, s.name ship, st.state, st.state_time, st.lat, st.lon, st.speed_kn, st.course, st.port, st.note
+  return db.q(`SELECT s.id ship_id, s.name ship, s.map_color, st.state, st.state_time, st.lat, st.lon, st.speed_kn, st.course, st.port, st.note
                FROM ships s LEFT JOIN ship_states st ON st.id = (SELECT id FROM ship_states x WHERE x.ship_id = s.id ORDER BY state_time DESC, id DESC LIMIT 1)
                ORDER BY s.sort_order, s.id`);
 }

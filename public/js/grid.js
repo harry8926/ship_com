@@ -19,7 +19,7 @@ class Grid {
     this.table = document.createElement('table');
     this.table.className = 'g';
     this.table.tabIndex = -1;     // holds the focus after a row is finished with Enter
-    this.finished = null;         // row whose last cell was confirmed with Enter; the next Enter adds a row
+    this.finished = null;         // row whose last cell was confirmed with Enter
     this.wrap.appendChild(this.table);
     this.host.appendChild(this.wrap);
     this.bind();
@@ -380,7 +380,7 @@ class Grid {
         e.preventDefault();
         if (el.tagName === 'INPUT' && el.type !== 'checkbox') change({ target: el });
         const ed = this.columns.map((c, i) => (this.editable(c) ? i : -1)).filter((i) => i >= 0);
-        // Enter on the last cell finishes the row: editing stops, the row stays selected, the next Enter adds a row
+        // Enter on the last cell finishes editing; the following Enter advances to the next row.
         if (e.key === 'Enter' && !e.shiftKey && ci === ed[ed.length - 1]) { this.finishRow(row); return; }
         this.move(row, ci, e.shiftKey ? -1 : 1);
       } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.altKey && el.tagName === 'INPUT' && !['date', 'datetime-local'].includes(el.type)) {
@@ -396,7 +396,9 @@ class Grid {
         e.preventDefault();
         if (this.o.readOnly) return;
         this.finished = null;
-        this.addRow(true, row ? this.rows.indexOf(row) + 1 : undefined);
+        const next = row ? this.rows.indexOf(row) + 1 : this.rows.length;
+        if (next < this.rows.length) this.focusCell(next, this.firstEditable());
+        else this.addRow();
       } else if (e.key === 'F2' && row) {
         // back into editing the selected row
         e.preventDefault(); this.finished = null; this.focusCell(this.rows.indexOf(row), this.firstEditable());

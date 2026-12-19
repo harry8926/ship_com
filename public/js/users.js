@@ -1,6 +1,7 @@
 // Users of the site: their photo and their privileges per module (view / edit).
-/* global App, Grid */
+/* global App, Grid, Constants */
 (async () => {
+  const { USER_COLUMNS: columns } = Constants;
   await App.init('users');
   const { modules, user: me } = await App.api('/api/me');
   const canEdit = App.can('users', true);
@@ -28,15 +29,6 @@
       Admin users have every privilege. Save a new user before uploading the photo.
     </p>`;
 
-  const columns = [
-    { key: 'photo', title: 'Photo', type: 'image', width: 40 },
-    { key: 'username', title: 'User name', width: 120 },
-    { key: 'full_name', title: 'Full name', width: 150 },
-    { key: 'password', title: 'New password', width: 110 },
-    { key: 'is_admin', title: 'Admin', type: 'check', width: 50 },
-    { key: 'active', title: 'Active', type: 'check', width: 50 },
-    { key: 'note', title: 'Note', width: 150 },
-  ];
 
   const grid = new Grid(m.querySelector('#ug'), {
     readOnly: !canEdit,

@@ -80,7 +80,7 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
 | **Ctrl+S** or 💾 Save | Save all changes |
 | **Ctrl+O** or ⬇ xlsx | Export the table (with the current search) |
 | **Enter** | Next cell. On the last cell of a row, editing finishes and the row stays selected (outlined). |
-| **Enter** again | On a finished row: add a new row below it and edit its first cell |
+| **Enter** again | Edit the first cell of the next existing row, or add a row at the end |
 | **↑ / ↓**, **F2**, **Esc** | On a finished row: select the row above or below, edit the row again, or leave the table |
 | **Tab** / Shift+Tab | Next / previous cell. After the last cell of the last row, a new row is added. |
 | ↑ / ↓ while editing | The cell above or below |
@@ -97,6 +97,8 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
    - **To** (main recipients) and **Cc** (copy, for information): type part of a full name or user name and pick the user from the list (↓ ↑ Enter, or click; ↓ in an empty field lists everybody). Up to 10 attachments of 25 MB each (drag and drop), reply, reply all and forward. A ✓ shows who has read a message.
    - Attachments are only sent to the sender and the recipients. Mail is not sent to outside addresses.
    - **Calendar**: the schedule (meetings, maintenance, inspections, crew changes, holidays) in a month view or a list. Click a day to add an event, click an event to edit or delete it. Events can belong to a ship; the ship drop-down filters them. Sailing transactions of the month are shown dashed (click to open). Needs the *Calendar* privilege.
+     - Public events appear on every dashboard. Private events appear only for their creator. In the event editor, choose a one-time, daily, weekly, monthly or yearly event and an optional in-app reminder.
+     - Editing a repeating event updates the series. Monthly and yearly events use the last valid day when the original day is unavailable.
 3. **Sailing**
    - The **Ship** drop-down (All ships, Ship 1, Ship 2, …; each with its last state) selects the ship for both tabs.
    - **Transactions**: the transactions of the selected ship (or all ships) and year, and the profit chart; click a column to open that transaction. The **Ship** column sets or changes the ship of a transaction.
@@ -117,7 +119,7 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
    - The *Normal salary by marine role* tab holds the monthly salary for each role.
 4. **Ship states**
    - States: landing, sailing to target, sailing to origin, arrived at target and loading. Each report has position, speed, course and port.
-   - **Map:** ships are coloured by state, and the track of the current transaction is drawn too.
+   - Choose a marker color under **Settings → Ship colors**. The status dot still shows the ship's state.
      - **Ship icon** (toolbar): *Ship shape* (turned to the course), *Map pin* (the point of the pin is the position) or *Direction arrow* (turned to the course; a dot when there is no course).
      - The choice is kept in the browser and used by every map (Ship states, Sailing, transaction Track). The label shows the course in degrees.
    - **Region:** *Edit region* limits the map to a sea area. Draw a rectangle, choose a preset (Bohai, Yellow Sea, East China Sea, Sea of Japan, South China Sea, East Asia coast) or type N/S/W/E. An admin can save it for all users.
@@ -127,7 +129,10 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
    - ROB start, received, consumed and ROB end per ship and sailing, with running hours and distance.
 6. **Materials**
    - *Buy*, *Move*, *Out* and *Consume* between stores and ships.
-   - *Analysis* per material between two dates: previous, in, out and current, each as quantity and cash.
+   - Set exchange rates under **Daily currency** as USD per unit of foreign currency. Buy, Out and Move use the rate for the movement date and preserve it when saved. Existing movements default to USD.
+   - In **Wallet**, post one USD payment per saved movement. In receives money for an Out row. Out pays for a Buy row. Post zero to record an unpaid balance. Posting adds the client to the list and locks the linked movement.
+   - The wallet shows the difference between the movement total and payment, cumulative cash, amounts owed to us and amounts we owe. Client charts and the table use the selected interval.
+   - *Analysis* shows quantities and USD values for previous stock, incoming goods, outgoing goods and remaining stock.
    - Charts: the 10 most consumed materials, and consumption cash per ship over time.
    - *Stock* and *Stores*.
    - Typing a material name (and the *Name of good* of a sailing transaction) shows the 5 most similar goods of the catalogue, found by name, standard or price, with their standard, unit and price. ↓ ↑ and Enter, or a click, fills name, standard, unit and price; cash is recalculated.
@@ -435,7 +440,7 @@ node installer/keygen/cli.js init    # once: signing key + license/public-key.js
 node installer/keygen/cli.js issue --product server --customer Dev --machine any
 ```
 
-Both `npm start` and `npm run dev` use Nodemon to restart the server when JavaScript or JSON files in `src` or `license` change. Rerun `npm run deps:install` after updating a checkout to install Nodemon into the shared dependencies.
+Both `npm start` and `npm run dev` launch Nodemon through Node and restart the server when JavaScript or JSON files in `src` or `license` change. If Nodemon is missing, run `npm run deps:install` from the repository root to install it into the shared dependencies.
 
 The setup stores the server dependencies in `node_repo/server` and a single copy of the Electron build dependencies in `node_repo/electron`. The usual `node_modules` paths link to those folders. Rerun setup after changing a dependency lockfile or moving a checkout with Windows junctions. Linux and Windows server packages copy the locked server dependencies into their own application folder so each installer is self-contained.
 

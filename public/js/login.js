@@ -1,11 +1,11 @@
 // Login page: sign in, show password, theme switcher.
+/* global Constants */
 (function () {
   const f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
-  const T = [['light', 'Light'], ['dark', 'Dark'], ['blue', 'Blue'], ['cobalt', 'Cobalt']];
   const box = document.getElementById('themes');
   const draw = () => {
     const cur = document.documentElement.getAttribute('data-theme');
-    box.innerHTML = T.map(([k, l]) => `<button type="button" data-t="${k}" class="${k === cur ? 'on' : ''}"><i></i>${l}</button>`).join('');
+    box.innerHTML = Constants.THEMES.map(([k, l]) => `<button type="button" data-t="${k}" class="${k === cur ? 'on' : ''}"><i></i>${l}</button>`).join('');
   };
   box.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-t]');

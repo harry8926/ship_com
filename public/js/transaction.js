@@ -1,6 +1,7 @@
 // One sailing transaction: goods & cash, crew & salary, budget, profit, port-entry documents, track.
-/* global App, Util, TablePanel, Grid */
+/* global App, Util, TablePanel, Grid, Constants */
 (async () => {
+  const { PORT_FIELDS } = Constants;
   await App.init('sailing');
   const id = Number(new URLSearchParams(location.search).get('id'));
   const m = document.getElementById('main');
@@ -166,31 +167,6 @@
   // ---------------- port-entry documents (China / Russia), see src/portdocs.js and docs/port-entry-examples
   const po = document.getElementById('tab-port');
   const PORT_KEY = `portdocs.${id}`;
-  const PORT_FIELDS = [
-    // [name, label, type, countries ('' = both)]
-    ['direction', 'Arrival / departure', 'direction', ''],
-    ['port', 'Port of arrival', 'text', ''],
-    ['eta', 'Arrival (ETA)', 'datetime-local', ''],
-    ['etd', 'Departure (ETD)', 'datetime-local', ''],
-    ['last_port', 'Last port of call', 'text', ''],
-    ['via', 'Ports passed', 'text', ''],
-    ['next_port', 'Next port of call', 'text', ''],
-    ['berth', 'Berth / anchorage', 'text', ''],
-    ['agent', "Ship's agent (name, phone)", 'text', ''],
-    ['master', 'Master', 'text', ''],
-    ['passengers', 'Passengers', 'number', ''],
-    ['cargo', 'Cargo description', 'text', ''],
-    ['registry_no', 'Registry certificate no.', 'text', ''],
-    ['registry_date', 'Registry certificate date', 'date', ''],
-    ['name_cn', 'Ship name in Chinese', 'text', 'cn'],
-    ['draft_fore', 'Arrival draft fore (m)', 'number', 'cn'],
-    ['draft_aft', 'Arrival draft aft (m)', 'number', 'cn'],
-    ['draft_out', 'Max. departure draft (m)', 'number', 'cn'],
-    ['air_draft', 'Max. height above water (m)', 'number', 'cn'],
-    ['dangerous', 'Cargo is dangerous goods', 'checkbox', 'cn'],
-    ['remarks', 'Remarks', 'text', ''],
-    ['sign_date', 'Date of signing', 'date', ''],
-  ];
   const DOC_HINT = {
     entry: () => 'MSA form',
     gd: () => 'ship, voyage, attached documents',
@@ -353,7 +329,7 @@
     }
     tmap.invalidateSize();
     const last = pts[pts.length - 1];
-    const drawn = App.drawFleet(tmap._lay, { tracks: tr ? [tr] : [], states: last ? [{ ship_id: t.ship_id, ship: t.ship_name, ...last }] : [] });
+    const drawn = App.drawFleet(tmap._lay, { tracks: tr ? [tr] : [], states: last ? [{ ...last, ship_id: t.ship_id, ship: t.ship_name, map_color: t.map_color }] : [] });
     if (drawn.length) tmap.fitBounds(drawn, { padding: [40, 40], maxZoom: 9 });
     tk.querySelector('#tlist').innerHTML = pts.slice().reverse().map((p) => `<div class="tx-item"><span class="ic">${App.icon('nav')}</span><div><b>${E(App.fdt(p.state_time))}</b>
       <small>${E((App.STATES[p.state] || [''])[0])}${p.port ? ' · ' + E(p.port) : ''}</small><small>${p.lat}, ${p.lon}${p.speed_kn != null ? ' · ' + p.speed_kn + ' kn' : ''}</small></div></div>`).join('')

@@ -1,15 +1,12 @@
 // Ship states: map of current positions (viewport and ship icon style are saved), state log.
-/* global App, TablePanel, L */
+/* global App, TablePanel, L, Constants */
 const STATES = App.STATES;
 (async () => {
+  const { MAP_REGION_PRESETS: PRESETS } = Constants;
   await App.init('ships');
   const lk = await App.lookups();
   const E = App.esc;
   const m = document.getElementById('main');
-  const PRESETS = [
-    ['Bohai Sea', 41.2, 37, 122.6, 117.5], ['Yellow Sea', 41, 33, 127, 119], ['East China Sea', 34, 24, 131, 117],
-    ['Sea of Japan', 52, 33, 142, 127], ['South China Sea', 24, 0, 122, 99], ['East Asia coast', 46, 18, 145, 105],
-  ];
   m.innerHTML = `<div class="bar"><h1 class="page-bar-title">Ship states</h1><span class="sp"></span>
     <button id="sv">${App.icon('save')}Save map view</button>${App.me.is_admin ? '<button id="svg">Save view for all users</button>' : ''}
     <label class="tracking-option muted">Ship icon <span id="mkSel"></span></label>

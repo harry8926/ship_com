@@ -26,14 +26,14 @@ app.use(backup.guard);
 
 // public: licence page, then (with a licence or in Free mode) the login page and its assets
 app.use('/api', license.router(auth.optionalUser));
-['/license.html', '/js/license.js'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
+['/license.html', '/js/license.js', '/js/constants.js'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
 app.use(license.gate);
 app.use('/api/auth', auth.router);
 ['/login.html', '/js/login.js', '/js/theme.js'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
 
 // everything else needs a session
 app.use(auth.authenticate);
-app.use('/vendor/leaflet', express.static(path.join(__dirname, '..', 'node_modules', 'leaflet', 'dist')));
+app.use('/vendor/leaflet', express.static(path.dirname(require.resolve('leaflet/dist/leaflet.css'))));
 // never serve dot-folders of the upload folder: .mail (attachments, only through /api/mail/att), .backups, .restore-tmp
 app.use('/uploads', (req, res, next) => {
   let p; try { p = decodeURIComponent(req.path); } catch { return res.status(400).end(); }

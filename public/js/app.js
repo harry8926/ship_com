@@ -1,25 +1,15 @@
 // Shared page framework: API calls, navigation, lookups, dialogs, shortcuts, downloads.
-/* global Grid, Util */
+/* global Grid, Util, Constants */
 const App = (() => {
+  const { NAV, THEMES, SHIP_STATES: STATES, SHIP_MARKERS: MARKERS } = Constants;
   const {
     escapeHtml: esc, formatNumber: fmt, formatDate: fd, formatDateTime: fdt,
     parseDate, parseDateTime, today, queryString: qs,
   } = Util;
   const icon = (name, cls = '') => {
-    const id = { sailing: 'ship', ships: 'map' }[name] || name;
+    const id = Constants.ICON_ALIASES[name] || name;
     return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/svg/icons.svg#${esc(id)}"/></svg>`;
   };
-  const NAV = [
-    ['dashboard', '/', 'Dashboard', 'Overview', 'Overview of the fleet'], ['mail', '/mail.html', 'Mail', 'Overview', 'Messages between users'],
-    ['calendar', '/calendar.html', 'Calendar', 'Overview', 'Schedule and events'],
-    ['sailing', '/sailing.html', 'Sailing', 'Operations', 'Transactions, crew, profit'], ['ships', '/ships.html', 'Ship states', 'Operations', 'Positions on the map'],
-    ['oil', '/oil.html', 'Oil', 'Operations', 'Oil consumption'], ['materials', '/materials.html', 'Materials', 'Operations', 'Buy, move, stock'],
-    ['goods', '/goods.html', 'Goods & categories', 'Operations', 'Classify goods'],
-    ['employees', '/employees.html', 'Employees', 'People & documents', 'Profiles and photos'], ['certificates', '/certificates.html', 'Certificates', 'People & documents', 'Ship and marine'],
-    ['fees', '/fees.html', 'Fees', 'Finance', 'Fees and balances'], ['tax', '/tax.html', 'Tax', 'Finance', 'Payments and plan'],
-    ['settings', '/settings.html', 'Settings', 'Administration', 'Modes and types'], ['users', '/users.html', 'Users', 'Administration', 'Users and privileges'],
-  ];
-  const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['blue', 'Blue'], ['cobalt', 'Cobalt']];
   function setTheme(t, save = true) {
     document.documentElement.setAttribute('data-theme', t);
     localStorage.setItem('theme', t);
@@ -125,7 +115,7 @@ const App = (() => {
       } catch { /* ignore */ }
     };
     unread();
-    setInterval(unread, 60000);
+    setInterval(unread, Constants.MAIL_REFRESH_MS);
     App.refreshMail = unread;
     // Free mode or a licence close to its end: a banner on every page; administrators get a License link in the menu
     if (me.is_admin) aside.querySelector('nav').insertAdjacentHTML('beforeend', `<div class="sec">Server</div><a href="/backup.html" title="Backup and restore"${page === 'backup' ? ' class="on"' : ''}>${icon('backup')}<span class="txt">Backup</span></a>`
@@ -304,7 +294,6 @@ const App = (() => {
     return b;
   }
   // ---------------------------------------------------------------- fleet on a map: ship markers (top view, turned to the course) and tracks
-  const STATES = { sail_to_target: ['Sailing to target', 's1'], loading: ['Loading', 's2'], landing: ['Landing', 's3'], arrived_target: ['Arrived at target', 's4'], sail_to_origin: ['Sailing to origin', 's5'] };
   const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const bearing = (a, b) => {
     const r = Math.PI / 180, y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r);
@@ -313,19 +302,18 @@ const App = (() => {
   };
   // ship markers on the maps: 'ship' (ship shape turned to the course), 'pin' (map pin), 'arrow' (direction arrow).
   // The choice is kept per browser and used by every map (Ship states, Sailing, transaction track).
-  const MARKERS = { ship: 'Ship shape', pin: 'Map pin', arrow: 'Direction arrow' };
   const markerStyle = (v) => {
     if (v && MARKERS[v]) localStorage.setItem('map.marker', v);
     const cur = localStorage.getItem('map.marker');
     return MARKERS[cur] ? cur : 'ship';
   };
   // icon of a ship; returns the Leaflet icon and the tooltip offset that fits it
-  function shipIcon(state, course, style = markerStyle()) {
+  function shipIcon(state, course, style = markerStyle(), color) {
     const status = (STATES[state] || [0, 's1'])[1];
     const deg = Number(course) || 0;
     const hasCourse = course !== null && course !== undefined && course !== '';
     const marker = (name, width, height, rotation = 0) =>
-      `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true" style="--ship-heading:${rotation}deg;--ship-status:var(--${status}, #257de0)"><use href="/assets/svg/ship-markers.svg#${name}"/></svg>`;
+      `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true" style="--ship-heading:${rotation}deg;--ship-status:var(--${status}, #257de0);${/^#[\da-f]{6}$/i.test(color) ? `--ship-color:${color}` : ''}"><use href="/assets/svg/ship-markers.svg#${name}"/></svg>`;
     if (style === 'pin') {
       return {
         offset: [12, -24],
@@ -379,7 +367,7 @@ const App = (() => {
       let course = s.course;
       if (course == null && tr && tr.points.length > 1) { const p = tr.points; course = bearing([p[p.length - 2].lat, p[p.length - 2].lon], [p[p.length - 1].lat, p[p.length - 1].lon]); }
       pts.push([s.lat, s.lon]);
-      const ic = shipIcon(s.state, course, o.marker);
+      const ic = shipIcon(s.state, course, o.marker, s.map_color);
       const mk = L.marker([s.lat, s.lon], { icon: ic.icon, zIndexOffset: o.selected === s.ship_id ? 2000 : 1000 }).addTo(layer);
       if (o.onClick) mk.on('click', () => o.onClick(s));
       const head = course != null && course !== '' ? ` · ${Math.round(Number(course))}°` : '';
@@ -437,7 +425,7 @@ const App = (() => {
   // latitude / longitude grid with degree labels at the left and bottom edge
   function graticule(map) {
     const group = L.layerGroup();
-    const steps = [30, 20, 10, 10, 5, 5, 2, 1, 0.5, 0.25, 0.1, 0.05, 0.02];
+    const steps = Constants.MAP_GRID_STEPS;
     const draw = () => {
       if (!map.hasLayer(group)) return;
       group.clearLayers();

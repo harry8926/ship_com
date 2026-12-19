@@ -1,6 +1,7 @@
 // Mail between users of the site: folders, message list, reading pane, compose with recipients and attachments.
-/* global App */
+/* global App, Constants */
 (async () => {
+  const { MAIL_FOLDERS: FOLDERS } = Constants;
   const me = await App.init('mail');
   const E = App.esc, I = App.icon;
   const m = document.getElementById('main');
@@ -13,7 +14,6 @@
     if (d.toDateString() === now.toDateString()) return d.toTimeString().slice(0, 5);
     return App.fd(t);
   };
-  const FOLDERS = [['inbox', 'Inbox', 'inbox'], ['starred', 'Starred', 'star'], ['sent', 'Sent', 'send'], ['trash', 'Trash', 'trash']];
   let box = location.hash.slice(1) || 'inbox', cur = null, list = [];
   if (!FOLDERS.some((f) => f[0] === box)) box = 'inbox';
   m.innerHTML = `<div class="mail">
@@ -276,5 +276,5 @@
   if (qp.get('to')) compose({ to: qp.get('to').split(',').map(Number) });
   await load();
   if (Number(qp.get('id'))) open(Number(qp.get('id'))).catch(App.fail);
-  setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 60000);
+  setInterval(() => { if (!document.hidden) load().catch(() => {}); }, Constants.MAIL_REFRESH_MS);
 })().catch((e) => e.message !== 'no privilege' && App.fail(e));

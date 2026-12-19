@@ -415,7 +415,7 @@ table.g.an td:nth-child(4), table.g.an td:nth-child(6), table.g.an td:nth-child(
 .leaflet-tooltip.ship-label.sel::before { border-right-color: var(--acc); }
 #flist table.g td { padding: 6px 8px; vertical-align: top; }
 #flist tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--acc); }
-/* a row finished with Enter: no cell in edit, the next Enter adds a row */
+/* A finished row remains selected until editing resumes. */
 table.g:focus { outline: none; }
 table.g:focus tr.sel td { box-shadow: inset 0 1px 0 var(--acc), inset 0 -1px 0 var(--acc); }
 table.g:focus tr.sel td.rn { box-shadow: inset 3px 0 0 var(--acc), inset 0 1px 0 var(--acc), inset 0 -1px 0 var(--acc); }
@@ -498,6 +498,8 @@ a.btn.disabled { pointer-events: none; opacity: .5; }
 .agenda .dhd { font-weight: 700; margin: 14px 0 6px; }
 .agenda .row { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .agenda .row:hover { background: var(--acc-soft); }
+.calendar-schedule { margin-bottom: 12px; }
+.cal .ev svg.i { width: 12px; height: 12px; }
 .ev-form { display: grid; grid-template-columns: 110px 1fr 1fr; gap: 8px 10px; align-items: center; }
 .ev-form .full { grid-column: 2 / 4; }
 .ev-form textarea { min-height: 70px; resize: vertical; }
