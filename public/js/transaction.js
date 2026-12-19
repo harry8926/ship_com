@@ -11,16 +11,56 @@
   const { numberOrZero, roundTo } = Util;
   m.innerHTML = `<div class="bar"><a href="/sailing.html?ship=${t.ship_id}&year=${t.year}">← Sailing</a>
     <h1 class="transaction-title">${E(t.ship_name)} · Sailing no. ${E(t.sailing_no)}</h1>
-    <span class="muted">${t.year} · ${t.status} · ${App.fd(t.begin_date) || '?'} – ${App.fd(t.end_date) || '?'} · ${E(t.origin || '')} → ${E(t.destination || '')} ${t.cargo ? '· ' + E(t.cargo) : ''}</span></div>
+    <span class="muted">${t.year} · ${t.status} · ${App.fd(t.begin_date) || '?'} – ${App.fd(t.end_date) || '?'} · ${E(t.origin || '')} → ${E(t.destination || '')} ${t.cargo ? '· ' + E(t.cargo) : ''}</span>
+    <span class="sp"></span><button id="print-transaction">Print</button></div>
     <div class="tabs" id="tabs"><button data-tab="items">Goods &amp; cash</button><button data-tab="crew">Crew &amp; salary</button>
       <button data-tab="budget">Budget</button><button data-tab="profit">Profit</button><button data-tab="port">Port-entry documents</button><button data-tab="track">Track</button></div>
+    <div id="transaction-metadata" class="card transaction-metadata" role="group" aria-label="Transaction metadata"></div>
     <div id="tab-items"></div><div id="tab-crew"></div><div id="tab-budget"></div><div id="tab-profit"></div><div id="tab-port"></div><div id="tab-track"></div>`;
   const parent = () => id;
   const sel = (list, label) => App.opts(list, label);
 
+  // All three grids share the same transaction header.
+  const header = m.querySelector('#transaction-metadata');
+  const keys = Array.from({ length: 8 }, (_, i) => 'metadata' + (i + 1));
+  const canEdit = App.can('sailing', true);
+  header.innerHTML = keys.map((key) => `<label>${key}<input type="text" name="${key}" maxlength="500" ${canEdit ? '' : 'readonly'}></label>`).join('');
+  const fields = [...header.querySelectorAll('input')];
+  fields.forEach((field) => { field.value = t[field.name] ?? ''; });
+  const changed = (field) => field.value !== (t[field.name] ?? '');
+  const metadata = {
+    isDirty: () => fields.some(changed),
+    changes: () => Object.fromEntries(fields.filter(changed).map((field) => [field.name, field.value])),
+    saved: (values) => Object.assign(t, values),
+  };
+
+  // Render plain text so print can wrap long values and include rows outside the scroll area.
+  const printButton = m.querySelector('#print-transaction');
+  const report = document.createElement('section');
+  report.className = 'transaction-report';
+  document.body.appendChild(report);
+  printButton.onclick = () => window.print();
+  window.addEventListener('beforeprint', () => {
+    const tab = m.querySelector('#tabs .on');
+    const panel = panels[tab.dataset.tab];
+    if (!panel) return;
+    const grid = panel.grid;
+    const sums = grid.sums();
+    report.innerHTML = `<h1>${E(t.ship_name)} · ${E(t.sailing_no)} · ${E(tab.textContent)}</h1>
+      <div class="transaction-metadata">${fields.map((field) => `<div><b>${field.name}</b> ${E(field.value)}</div>`).join('')}</div>
+      <table><thead><tr>${grid.columns.map((c) => `<th>${E(c.title)}</th>`).join('')}</tr></thead>
+      <tbody>${grid.rows.map((row) => `<tr>${grid.columns.map((c) => `<td>${grid.display(c, row)}</td>`).join('')}</tr>`).join('')}
+      <tr>${grid.columns.map((c, i) => `<th>${c.sum ? grid.formatNumber(c, sums[c.key]) : i === 0 ? 'Total' : ''}</th>`).join('')}</tr></tbody></table>`;
+    document.body.classList.add('printing-transaction');
+  });
+  window.addEventListener('afterprint', () => {
+    document.body.classList.remove('printing-transaction');
+    report.replaceChildren();
+  });
+
   // ---------------- goods & cash
   const items = new TablePanel({
-    host: '#tab-items', resource: 'transaction_items', module: 'sailing', parentKey: 'transaction_id', parent,
+    host: '#tab-items', resource: 'transaction_items', module: 'sailing', parentKey: 'transaction_id', parent, metadata, sumSelection: true,
     exportTitle: () => `Transaction ${t.ship_name} ${t.sailing_no}`,
     columns: [
       { key: 'seq', title: 'No.', type: 'int', width: 45 }, { key: 'good_name', title: 'Name of good', width: 150, suggest: Grid.goods({ name: 'good_name', standard: 'standard', unit: 'unit', price: 'price' }) },
@@ -44,14 +84,15 @@
       }
       inOut();
     },
-    onLoad: () => inOut(),
+    onLoad: inOut,
+    onSelect: inOut,
   });
   const io = document.createElement('div');
   io.className = 'muted transaction-io';
   document.getElementById('tab-items').appendChild(io);
   function inOut() {
     let i = 0, o = 0;
-    items.grid.rows.forEach((r) => { if (r.direction === 'out') o += numberOrZero(r.cash); else if (r.direction === 'in') i += numberOrZero(r.cash); });
+    items.grid.footerRows().forEach((r) => { if (r.direction === 'out') o += numberOrZero(r.cash); else if (r.direction === 'in') i += numberOrZero(r.cash); });
     io.innerHTML = `Cash in: <b class="pos">${F(i)}</b> &nbsp; Cash out: <b class="neg">${F(o)}</b> &nbsp; Net: <b>${F(i - o)}</b> &nbsp;·&nbsp; Quantity × price = cash is calculated automatically. Tab / Enter → next cell; after the last cell a new row is added.`;
   }
 
@@ -62,7 +103,7 @@
   const copyBtn = Object.assign(document.createElement('button'), { innerHTML: `${App.icon('copy')}Use older transaction…`, onclick: () => copyCrew() });
   const certBtn = Object.assign(document.createElement('a'), { className: 'btn', innerHTML: `${App.icon('certificates')}Certificates of crew`, href: `/certificates.html?transaction_id=${id}#marine` });
   const crew = new TablePanel({
-    host: '#tab-crew', resource: 'transaction_crew', module: 'sailing', parentKey: 'transaction_id', parent, extra: App.can('sailing', true) ? [addBtn, copyBtn, certBtn] : [certBtn],
+    host: '#tab-crew', resource: 'transaction_crew', module: 'sailing', parentKey: 'transaction_id', parent, metadata, sumSelection: true, extra: App.can('sailing', true) ? [addBtn, copyBtn, certBtn] : [certBtn],
     exportTitle: () => `Crew salary ${t.ship_name} ${t.sailing_no}`,
     columns: [
       { key: 'employee_id', title: 'Marine', type: 'select', options: sel(lk.employees), width: 150 },
@@ -131,7 +172,7 @@
 
   // ---------------- budget
   const budget = new TablePanel({
-    host: '#tab-budget', resource: 'transaction_budget', module: 'sailing', parentKey: 'transaction_id', parent,
+    host: '#tab-budget', resource: 'transaction_budget', module: 'sailing', parentKey: 'transaction_id', parent, metadata, sumSelection: true,
     exportTitle: () => `Budget ${t.ship_name} ${t.sailing_no}`,
     columns: [
       { key: 'direction', title: 'Income / expense', type: 'select', options: [{ v: 'in', l: 'income' }, { v: 'out', l: 'expense' }], width: 100 },
@@ -340,6 +381,8 @@
   const loaded = new Set();
   App.tabs(m.querySelector('#tabs'), (name) => {
     Grid.active = panels[name] || null;
+    header.classList.toggle('hidden', !panels[name]);
+    printButton.classList.toggle('hidden', !panels[name]);
     if (panels[name] && !loaded.has(name)) { loaded.add(name); panels[name].load(); }
     if (name === 'profit') profit().catch(App.fail);
     if (name === 'track') track().catch(App.fail);

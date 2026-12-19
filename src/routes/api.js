@@ -89,15 +89,17 @@ router.get('/r/:name/export', needRes(false), wrap(async (req, res) => {
   let columns = columnsOf(r, only);
   if (r.exportExtra) ({ columns, rows } = await r.exportExtra(columns, rows, db));
   const info = [];
+  let metadata;
   if (r.parent === 'transaction_id') {
     const t = await db.one('SELECT t.*, s.name ship FROM transactions t JOIN ships s ON s.id = t.ship_id WHERE t.id = ?', [req.query.transaction_id]);
+    metadata = t;
     if (t) info.push(`Ship: ${t.ship}   Sailing no.: ${t.sailing_no}   Year: ${t.year}`, `Period: ${t.begin_date || ''} – ${t.end_date || ''}   ${t.origin || ''} → ${t.destination || ''}`);
   }
   const filt = Object.entries(req.query).filter(([k, v]) => v !== '' && r.filters && r.filters[k]).map(([k, v]) => `${k}=${v}`);
   if (filt.length) info.push('Search: ' + filt.join(', '));
   const title = req.query.title || r.title;
   const send = req.query.fmt === 'docx' ? sendDocx : sendXlsx;
-  await send(res, { title, info, columns, rows, filename: title });
+  await send(res, { title, info, metadata, columns, rows, filename: title });
 }));
 
 // ---------------------------------------------------------------- goods suggestions

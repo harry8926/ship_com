@@ -1,6 +1,7 @@
 // Declarative table resources. One definition drives list/search, bulk save, xlsx and docx export.
 // Column types: str, text, int, num, date, datetime, bool, enum.  ref = lookup table for labels in exports.
 const R = {};
+const { HttpError } = require('./crud');
 const specs = require('./specs');
 const materialLedger = require('./material-ledger');
 const ref = (table, label = 'name') => ({ table, label });
@@ -112,8 +113,22 @@ R.transactions = {
   },
   filters: { ship_id: { op: 'eq', cols: ['t.ship_id'] }, year: { op: 'eq', cols: ['t.year'] }, status: { op: 'eq', cols: ['t.status'] } },
 };
+// Save only changed header fields, in the same transaction as the active grid.
+async function saveTransactionHeader(conn, { parent, metadata }) {
+  if (metadata === undefined) return;
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) throw new HttpError(400, 'Invalid transaction details');
+  const keys = Object.keys(metadata);
+  if (!keys.length) return;
+  if (keys.some((key) => !/^metadata[1-8]$/.test(key) || typeof metadata[key] !== 'string' || metadata[key].length > 500)) {
+    throw new HttpError(400, 'Expected metadata1 through metadata8 with up to 500 characters each');
+  }
+  const values = keys.map((key) => metadata[key] || null);
+  const [result] = await conn.query(`UPDATE transactions SET ${keys.map((key) => key + ' = ?').join(', ')} WHERE id = ?`, [...values, parent]);
+  if (!result.affectedRows) throw new HttpError(404, 'Transaction not found');
+}
+
 R.transaction_items = {
-  table: 'transaction_items', module: 'sailing', title: 'Transaction – goods and cash', parent: 'transaction_id', order: 't.seq, t.id',
+  table: 'transaction_items', module: 'sailing', title: 'Transaction – goods and cash', parent: 'transaction_id', beforeSave: saveTransactionHeader, order: 't.seq, t.id',
   cols: {
     seq: { t: 'int', h: 'No.', w: 5 }, good_name: { t: 'str', h: 'Name of good', w: 18 }, item_date: { t: 'date', h: 'Date', w: 11 },
     unit: { t: 'str', h: 'Unit', w: 7 }, standard: { t: 'str', h: 'Standard', w: 12 },
@@ -124,7 +139,7 @@ R.transaction_items = {
   },
 };
 R.transaction_crew = {
-  table: 'transaction_crew', module: 'sailing', title: 'Crew and salary of the sailing', parent: 'transaction_id', order: 't.sort_order, t.id', required: ['employee_id'],
+  table: 'transaction_crew', module: 'sailing', title: 'Crew and salary of the sailing', parent: 'transaction_id', beforeSave: saveTransactionHeader, order: 't.sort_order, t.id', required: ['employee_id'],
   cols: {
     employee_id: { t: 'int', ref: ref('employees'), h: 'Marine', w: 18 }, role_id: { t: 'int', ref: ref('marine_roles'), h: 'Role', w: 15 },
     begin_date: { t: 'date', h: 'Begin', w: 11 }, end_date: { t: 'date', h: 'End', w: 11 }, days: { t: 'int', h: 'Days', w: 6, sum: true },
@@ -134,7 +149,7 @@ R.transaction_crew = {
   },
 };
 R.transaction_budget = {
-  table: 'transaction_budget', module: 'sailing', title: 'Budget of the transaction', parent: 'transaction_id', order: 't.direction, t.id',
+  table: 'transaction_budget', module: 'sailing', title: 'Budget of the transaction', parent: 'transaction_id', beforeSave: saveTransactionHeader, order: 't.direction, t.id',
   cols: {
     direction: { t: 'enum', values: ['in', 'out'], h: 'Income/Expense', w: 10 }, subject_id: { t: 'int', ref: ref('subject_modes'), h: 'Subject', w: 15 },
     item: { t: 'str', h: 'Budget item', w: 22 }, planned_amount: { t: 'num', h: 'Planned amount', w: 14, sum: true, fmt: '#,##0.00' }, note: { t: 'str', h: 'Note', w: 20 },

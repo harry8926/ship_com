@@ -26,7 +26,7 @@ class Grid {
     this.render();
   }
 
-  static anyDirty() { return [...Grid.all].some((g) => g.host.isConnected && g.isDirty()); }
+  static anyDirty() { return [...Grid.all].some((g) => g.host.isConnected && (g.isDirty() || g.o.metadata?.isDirty())); }
 
   editable(c) { return !this.o.readOnly && !c.readOnly && !['readonly', 'image'].includes(c.type); }
   options(c, row) { return typeof c.options === 'function' ? c.options(row) : c.options || []; }
@@ -73,6 +73,7 @@ class Grid {
     if (!add) this.sel.clear();
     if (row) { if (add && this.sel.has(row._k)) this.sel.delete(row._k); else this.sel.add(row._k); }
     this.table.querySelectorAll('tbody tr').forEach((tr) => tr.classList.toggle('sel', this.sel.has(Number(tr.dataset.k))));
+    if (this.o.sumSelection) this.renderFoot();
     if (this.o.onSelect) this.o.onSelect(row);
   }
 
@@ -175,18 +176,24 @@ class Grid {
     this.renderFoot();
   }
 
-  sums() {
+  footerRows() {
+    return this.o.sumSelection && this.sel.size ? this.selectedRows() : this.rows;
+  }
+
+  sums(rows = this.rows) {
     const s = {};
-    this.columns.filter((c) => c.sum).forEach((c) => { s[c.key] = this.rows.reduce((a, r) => a + (Number(this.numRaw(r[c.key])) || 0), 0); });
+    this.columns.filter((c) => c.sum).forEach((c) => { s[c.key] = rows.reduce((a, r) => a + (Number(this.numRaw(r[c.key])) || 0), 0); });
     return s;
   }
 
   renderFoot() {
     const foot = this.table.querySelector('tfoot');
     if (!this.columns.some((c) => c.sum)) { foot.innerHTML = this.rows.length ? '' : `<tr><td colspan="${this.columns.length + 1}" class="muted">No rows</td></tr>`; return; }
-    const s = this.sums();
+    const rows = this.footerRows();
+    const s = this.sums(rows);
+    const count = rows === this.rows ? `${rows.length} rows` : `${rows.length}/${this.rows.length}`;
     foot.innerHTML = `<tr><td class="rn">Σ</td>${this.columns.map((c, i) => `<td class="num">${c.sum ? this.formatNumber(c, s[c.key])
-      : i === 0 ? `<span class="muted">${this.rows.length} rows</span>` : ''}</td>`).join('')}</tr>`;
+      : i === 0 ? `<span class="muted">${count}</span>` : ''}</td>`).join('')}</tr>`;
   }
 
   rowOf(el) { const tr = el.closest('tr[data-k]'); return tr ? this.rows.find((r) => r._k === Number(tr.dataset.k)) : null; }
@@ -485,20 +492,23 @@ class TablePanel {
   async save() {
     if (!this.canEdit) return false;
     const ch = this.grid.getChanges();
-    if (!ch.rows.length && !ch.deleted.length) { App.toast('Nothing to save'); return true; }
+    if (this.o.metadata?.isDirty()) ch.metadata = this.o.metadata.changes();
+    const gridChanged = ch.rows.length || ch.deleted.length;
+    if (!gridChanged && !ch.metadata) { App.toast('Nothing to save'); return true; }
     if (this.o.beforeSave) this.o.beforeSave(ch);
     if (this.o.parentKey) ch.parent = this.o.parent();
     try {
       const r = await App.api(`/api/r/${this.o.resource}`, { method: 'PUT', body: ch });
-      App.toast(`Saved (${ch.rows.length} changed, ${ch.deleted.length} deleted)`, 'ok');
-      await this.load();
+      if (ch.metadata) this.o.metadata.saved(ch.metadata);
+      App.toast(gridChanged ? `Saved (${ch.rows.length} changed, ${ch.deleted.length} deleted)` : 'Metadata saved', 'ok');
+      if (gridChanged) await this.load();
       if (this.o.afterSave) this.o.afterSave(r);
       return true;
     } catch (e) { App.fail(e); return false; }
   }
 
   exportAs(fmt) {
-    if (this.grid.isDirty()) App.toast('Note: unsaved changes are not in the export. Save first.');
+    if (this.grid.isDirty() || this.o.metadata?.isDirty()) App.toast('Note: unsaved changes are not in the export. Save first.');
     const p = { ...this.params(), fmt, title: this.o.exportTitle ? this.o.exportTitle() : '' };
     App.download(`/api/r/${this.o.resource}/export?${App.qs(p)}`);
   }

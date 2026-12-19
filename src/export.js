@@ -32,13 +32,38 @@ function columnsOf(res, only) {
 
 const safe = (s) => String(s || 'export').replace(/[^\w.\- ]+/g, '_').trim() || 'export';
 
-async function sendXlsx(res, { title, info = [], columns, rows, filename }) {
+function writeMetadata(ws, start, columns, metadata) {
+  const columnCount = Math.max(columns.length, 3);
+  let index = 1;
+  for (const [offset, count] of [3, 2, 3].entries()) {
+    const row = start + offset;
+    let lines = 1;
+    for (let i = 0; i < count; i++) {
+      const first = Math.round(i * columnCount / 3);
+      const end = i === count - 1 ? columnCount : Math.round((i + 1) * columnCount / 3);
+      if (end > first + 1) ws.mergeCells(row, first + 1, row, end);
+      const cell = ws.getCell(row, first + 1);
+      const key = 'metadata' + index++;
+      cell.value = `${key}: ${metadata[key] || ''}`;
+      cell.alignment = { vertical: 'top', wrapText: true };
+      const width = columns.slice(first, end).reduce((n, c) => n + (c.w || 14), 0) || 9;
+      lines = Math.max(lines, Math.ceil(cell.value.length / (width * 0.8)));
+    }
+    ws.getRow(row).height = Math.min(409, lines * 16);
+  }
+}
+
+async function sendXlsx(res, { title, info = [], metadata, columns, rows, filename }) {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Ship DevOps';
   const ws = wb.addWorksheet(safe(title).slice(0, 31));
   let r = 1;
   ws.getCell(r, 1).value = title; ws.getCell(r, 1).font = { bold: true, size: 14 }; r++;
   for (const line of info) { ws.getCell(r, 1).value = line; r++; }
+  if (metadata) {
+    writeMetadata(ws, r, columns, metadata);
+    r += 3;
+  }
   if (info.length || title) r++;
   const head = ws.getRow(r);
   columns.forEach((c, i) => {

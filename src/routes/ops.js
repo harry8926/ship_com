@@ -83,6 +83,7 @@ router.get('/sailing/:id/summary/export', need('sailing'), wrap(async (req, res)
     ...s.budget.rows.map((b) => ({ k: `  ${b.direction === 'in' ? 'Income' : 'Expense'}: ${b.item || b.subject || ''}`, v: b.planned_amount, a: b.actual, d: b.variance })),
   ];
   await sendXlsx(res, {
+    metadata: t,
     title: `Profit and budget – ${t.ship_name} ${t.sailing_no}`,
     info: [`Ship: ${t.ship_name}   Sailing no.: ${t.sailing_no}   ${fd(t.begin_date)} – ${fd(t.end_date)}`],
     columns: [{ key: 'k', h: 'Item', w: 40 }, { key: 'v', h: 'Amount / planned', t: 'num', w: 18 }, { key: 'a', h: 'Actual', t: 'num', w: 16 }, { key: 'd', h: 'Variance', t: 'num', w: 16 }],

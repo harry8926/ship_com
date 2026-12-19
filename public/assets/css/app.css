@@ -603,6 +603,33 @@ table.g td .certificate-thumb { margin: 0; }
 .crew-options { columns: 2; min-height: 200px; }
 .crew-option { display: block; }
 .transaction-title { margin: 0 12px; }
+.transaction-metadata { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 18px; }
+.transaction-metadata > :nth-child(5) { grid-column: span 2; }
+.transaction-metadata label { display: grid; grid-template-columns: 6em minmax(0, 1fr); align-items: center; font-size: 13px; color: var(--muted); }
+.transaction-metadata input { width: 100%; min-width: 0; }
+#transaction-metadata { padding: 12px 16px; }
+#transaction-metadata ~ div .gwrap { max-height: max(240px, calc(100vh - 400px)); }
+@media screen and (max-width: 1000px) {
+  .transaction-metadata label { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+@media screen and (max-width: 560px) {
+  .transaction-metadata { gap: 8px; }
+  .transaction-metadata label { font-size: 12px; }
+  #transaction-metadata { padding: 8px; }
+}
+.transaction-report { display: none; }
+@page transaction { size: landscape; margin: 10mm; }
+@media print {
+  body.printing-transaction { page: transaction; display: block; min-height: 0; background: white; }
+  body.printing-transaction > :not(.transaction-report) { display: none !important; }
+  .transaction-report { display: block; color: black; font-size: 10pt; overflow-wrap: anywhere; }
+  .transaction-report h1 { font-size: 15pt; color: black; }
+  .transaction-report .transaction-metadata { margin-bottom: 12pt; break-inside: avoid; white-space: pre-wrap; }
+  .transaction-report table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+  .transaction-report th { white-space: nowrap; }
+  .transaction-report tr { break-inside: avoid; }
+  .transaction-report :is(th, td) { border: 1px solid #999; padding: 3pt; text-align: left; vertical-align: top; }
+}
 .users-columns { grid-template-columns: 3fr 2fr; }
 
 [data-t="light"] > i, [data-theme="light"] .tcur > i { background: #fff; }

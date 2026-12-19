@@ -102,6 +102,9 @@ CREATE TABLE IF NOT EXISTS transactions (
   ship_id INT NOT NULL, year INT NOT NULL, sailing_no VARCHAR(50) NOT NULL,
   status ENUM('planned','sailing','finished') NOT NULL DEFAULT 'planned',
   begin_date DATE, end_date DATE, origin VARCHAR(100), destination VARCHAR(100), cargo VARCHAR(100), note VARCHAR(500),
+  metadata1 TEXT, metadata2 TEXT, metadata3 TEXT,
+  metadata4 TEXT, metadata5 TEXT,
+  metadata6 TEXT, metadata7 TEXT, metadata8 TEXT,
   UNIQUE KEY uq_sailing (ship_id, sailing_no),
   FOREIGN KEY (ship_id) REFERENCES ships(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;

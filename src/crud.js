@@ -74,7 +74,7 @@ async function save(res, body = {}) {
   const ids = [];
   await db.tx(async (conn) => {
     // a resource can check or change the rows first, inside the same transaction
-    if (typeof res.beforeSave === 'function') await res.beforeSave(conn, { rows, deleted, parent: parentVal });
+    if (typeof res.beforeSave === 'function') await res.beforeSave(conn, { rows, deleted, parent: parentVal, metadata: body.metadata });
     for (const id of deleted) {
       const [r] = await conn.query(`DELETE FROM ${res.table} WHERE id = ?${res.parent ? ` AND ${res.parent} = ?` : ''}`, res.parent ? [id, parentVal] : [id]);
       if (!r.affectedRows) throw new HttpError(404, `row ${id} not found`);
