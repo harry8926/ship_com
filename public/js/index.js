@@ -13,11 +13,20 @@
       <label class="muted">Year <input id="yr" type="number" value="${year}" class="year-field"></label>
       <label class="muted">Alarm <select id="days"><option value="30">1 month</option><option value="60">2 months</option><option value="90">3 months</option></select></label></div>
     <div class="kpis" id="kpi"></div><div id="alarm"></div><div id="event-schedule"></div><div class="dash" id="blocks"></div>`;
+  const schedule = m.querySelector('#event-schedule');
   CalendarSchedule.watch(me, ({ events, alarms }) => {
-    m.querySelector('#event-schedule').innerHTML = (alarms.length ? CalendarSchedule.card('Event reminders', alarms, { alarm: true }) : '') +
+    const html = (alarms.length ? CalendarSchedule.card('Event reminders', alarms, { alarm: true }) : '') +
       CalendarSchedule.card('Upcoming schedule', events);
+    // Keep each list's reading position across automatic schedule refreshes.
+    const positions = new Map([...schedule.querySelectorAll('.schedule-list')].map((list) => [list.ariaLabel, list.scrollTop]));
+    schedule.innerHTML = html;
+    schedule.querySelectorAll('.schedule-list').forEach((list) => { list.scrollTop = positions.get(list.ariaLabel) || 0; });
   });
-  const columns = (el, d) => Charts.columns(el, d, { label: 'Profit by ship' });
+  function profitChart(el, rows, label) {
+    const rotate = rows.length > 8 || rows.length * 86 + 60 > el.parentElement.clientWidth;
+    el.style.minWidth = Math.max(300, 60 + rows.length * (rotate ? 52 : 86)) + 'px';
+    Charts.columns(el, rows, { label, rotate, height: 280 });
+  }
   const hbars = (el, d) => Charts.hbars(el, d, { labelWidth: 110 });
   const donut = (el, parts) => Charts.donut(el, parts.map((p) => ({ ...p, tip: `<b>${E(p.label)}</b><br>${p.n} ship(s)${p.ships.length ? ': ' + E(p.ships.join(', ')) : ''}` })), { label: 'Ship states', unit: 'ships' });
 
@@ -44,8 +53,8 @@
       <span class="d ${x.days_left < 0 ? 'neg' : ''}">${x.days_left < 0 ? 'expired<br>' + -x.days_left + ' d ago' : x.days_left + ' days<br><small>left</small>'}</span></div>`).join('')}</div></div>` : '';
 
     const b = [];
-    if (d.profits) b.push(`<div class="card w8"><div class="card-h"><h2>Profit by ship · ${d.year}</h2><span class="sp"></span><span class="muted">income − expense − salary − fees</span></div><div id="pchart"></div></div>`);
-    if (d.profits) b.push(`<div class="card w12"><div class="card-h"><h2>Profit by sailing transaction · ${d.year}</h2><span class="sp"></span><span class="muted">click a column to open the transaction</span></div><div id="txchart"></div></div>`);
+    if (d.profits) b.push(`<div class="card profit-panel"><div class="card-h"><h2>Profit by ship · ${d.year}</h2><span class="sp"></span><span class="muted">income − expense − salary − fees</span></div><div class="profit-scroll"><div id="pchart"></div></div></div>`);
+    if (d.profits) b.push(`<div class="card profit-panel"><div class="card-h"><h2>Profit by sailing transaction · ${d.year}</h2><span class="sp"></span><span class="muted">click a column to open the transaction</span></div><div class="profit-scroll"><div id="txchart"></div></div></div>`);
     if (d.states) b.push(`<div class="card w4"><div class="card-h"><h2>State of ships</h2><span class="sp"></span><a href="/ships.html">Map →</a></div><div id="donut"></div></div>`);
     if (d.current) b.push(`<div class="card"><div class="card-h"><h2>Current transactions</h2><span class="sp"></span><a href="/sailing.html">All →</a></div>
       ${d.current.map((t) => `<a class="tx-item" href="/transaction.html?id=${t.id}"><span class="ic">${I('ship')}</span><div><b>${E(t.ship)} · ${E(t.sailing_no)}</b>
@@ -64,13 +73,13 @@
   function draw() {
     const d = data;
     const tc = document.getElementById('txchart');
-    if (tc) Charts.columns(tc, txp.map((t) => ({ label: `${t.ship} ${t.sailing_no}`, value: t.profit, href: `/transaction.html?id=${t.id}`,
+    if (tc && txp.length) profitChart(tc, txp.map((t) => ({ label: `${t.ship} ${t.sailing_no}`, value: t.profit, href: `/transaction.html?id=${t.id}`,
       tip: `<b>${E(t.ship)} · ${E(t.sailing_no)}</b><br>${E(App.fd(t.begin_date))} – ${E(App.fd(t.end_date))}<br>Income ${F(t.income + t.fee_in)}<br>Expense ${F(t.expense)}<br>Salary ${F(t.salary)}<br>Fees ${F(t.fee_out)}<br><b>Profit ${F(t.profit)}</b>` })),
-      { label: 'Profit by sailing transaction', rotate: txp.length > 8, height: 280 });
+      'Profit by sailing transaction');
     if (tc && !txp.length) tc.innerHTML = '<p class="muted">No sailing transactions this year</p>';
     const pc = document.getElementById('pchart');
-    if (pc) columns(pc, d.profits.map((p) => ({ label: p.ship, value: Number(p.profit),
-      tip: `<b>${E(p.ship)}</b> · ${p.sailings} sailing(s)<br>Income ${F(p.income)}<br>Expense ${F(p.expense)}<br>Salary ${F(p.salary)}<br>Fees ${F(p.fees)}<br><b>Profit ${F(p.profit)}</b>` })));
+    if (pc) profitChart(pc, d.profits.map((p) => ({ label: p.ship, value: Number(p.profit),
+      tip: `<b>${E(p.ship)}</b> · ${p.sailings} sailing(s)<br>Income ${F(p.income)}<br>Expense ${F(p.expense)}<br>Salary ${F(p.salary)}<br>Fees ${F(p.fees)}<br><b>Profit ${F(p.profit)}</b>` })), 'Profit by ship');
     const dn = document.getElementById('donut');
     if (dn) donut(dn, [...Object.entries(STATE).map(([k, [label, c]]) => ({ label, c, ships: d.states.filter((s) => s.state === k).map((s) => s.ship) })),
       { label: 'No report', c: 'line', ships: d.states.filter((s) => !s.state).map((s) => s.ship) }].map((p) => ({ ...p, n: p.ships.length })));

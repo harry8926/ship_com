@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Line icon in the style of Feather (MIT). -->
+  <g id="icon">
+    <ellipse cx="11" cy="5" rx="7" ry="3"/>
+    <path d="M4 5v6c0 1.66 3.13 3 7 3 1 0 1.95-.09 2.8-.25"/>
+    <path d="M4 11v6c0 1.66 3.13 3 7 3"/>
+    <path d="M18 5v5"/>
+    <path d="M15 17l3 3 3-3"/>
+    <path d="M18 13v7"/>
+  </g>
+</svg>

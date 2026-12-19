@@ -198,6 +198,9 @@ table.simple th.num, table.simple td.num { text-align: right; }
 .dash > .card { grid-column: span 6; min-width: 0; }
 .dash > .card.w4 { grid-column: span 4; } .dash > .card.w8 { grid-column: span 8; } .dash > .card.w12 { grid-column: span 12; }
 @media (max-width: 1200px) { .dash > .card, .dash > .card.w4, .dash > .card.w8 { grid-column: span 12; } }
+.dash > .card.profit-panel { grid-column: span 6; display: flex; flex-direction: column; }
+.profit-panel .card-h { flex-wrap: wrap; overflow-wrap: anywhere; }
+.profit-scroll { overflow-x: auto; margin-top: auto; min-height: 280px; }
 .card-h { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .card-h h2 { margin: 0; font-size: 15px; }
 .card-h .sp { flex: 1; }
@@ -501,6 +504,9 @@ a.btn.disabled { pointer-events: none; opacity: .5; }
 .agenda .row { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .agenda .row:hover { background: var(--acc-soft); }
 .calendar-schedule { margin-bottom: 12px; }
+#event-schedule { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; }
+#event-schedule .calendar-schedule { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 260px; overflow-wrap: anywhere; }
+#event-schedule .schedule-list { overflow-y: auto; scrollbar-gutter: stable; }
 .cal .ev svg.i { width: 12px; height: 12px; }
 .ev-form { display: grid; grid-template-columns: 110px 1fr 1fr; gap: 8px 10px; align-items: center; }
 .ev-form .full { grid-column: 2 / 4; }

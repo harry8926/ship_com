@@ -8,7 +8,7 @@ const App = (() => {
   } = Util;
   const icon = (name, cls = '') => {
     const id = Constants.ICON_ALIASES[name] || name;
-    return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/svg/icons.svg#${esc(id)}"/></svg>`;
+    return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/svg/${esc(id)}.svg#icon"/></svg>`;
   };
   function setTheme(t, save = true) {
     document.documentElement.setAttribute('data-theme', t);

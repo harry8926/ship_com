@@ -32,14 +32,14 @@ const CalendarSchedule = (() => {
     const E = App.esc;
     const canOpen = App.can('calendar');
     return `<div class="card calendar-schedule"><div class="card-h"><h2>${alarm ? App.icon('alert') + ' ' : ''}${E(title)}</h2></div>
-      ${events.map((event) => {
+      <div class="schedule-list" aria-label="${E(title)}" role="region" tabindex="0">${events.map((event) => {
         const day = event.start_time.slice(0, 10);
         const when = event.all_day ? App.fd(day) + ' · All day' : App.fdt(event.start_time);
         const detail = [when, event.ship, event.visibility === 'private' ? 'Private' : ''].filter(Boolean).map(E).join(' · ');
         const content = `<div><b>${E(event.title)}</b><small>${detail}</small></div>`;
         return canOpen ? `<a class="tx-item" href="/calendar.html?month=${day.slice(0, 7)}">${content}</a>`
           : `<div class="tx-item">${content}</div>`;
-      }).join('') || '<p class="muted">No upcoming events in the next 30 days.</p>'}
+      }).join('') || '<p class="muted">No upcoming events in the next 30 days.</p>'}</div>
     </div>`;
   }
   return { watch, card };
