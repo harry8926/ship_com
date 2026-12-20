@@ -26,10 +26,10 @@ app.use(backup.guard);
 
 // public: licence page, then (with a licence or in Free mode) the login page and its assets
 app.use('/api', license.router(auth.optionalUser));
-['/license.html', '/js/license.js', '/js/constants.js'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
+['/license.html', '/js/auth/license.js', '/js/core/constants.js'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
 app.use(license.gate);
 app.use('/api/auth', auth.router);
-['/login.html', '/js/login.js', '/js/theme.js'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
+['/login.html', '/js/auth/login.js', '/js/core/theme.js'].forEach((p) => app.get(p, (req, res) => res.sendFile(path.join(PUB, p))));
 
 // everything else needs a session
 app.use(auth.authenticate);

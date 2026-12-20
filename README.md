@@ -261,7 +261,7 @@ Each API route checks the module privilege with `need(module, edit)`.
 | `GET /api/r/:name/export?fmt=xlsx\|docx` | export the current search (`src/export.js`) |
 | `GET /api/lookups` | drop-down lists (ships, roles, modes, types, employees, …) |
 
-On the page, `TablePanel` (`public/js/grid.js`) shows such a resource as an editable spreadsheet with toolbar, keys, totals and export, so a typical page is a few column definitions.
+On the page, `TablePanel` (`public/js/grid/table-panel.js`) shows such a resource as an editable spreadsheet with toolbar, keys, totals and export, so a typical page is a few column definitions.
 
 ### 2.4 Special routes
 
@@ -303,17 +303,18 @@ When an existing database is upgraded to the JSON specification, the migration a
 
 ### 2.6 Frontend (`public/`)
 
-- **Pages:** plain HTML with one script per page (`public/js/<page>.js`). There is no framework and no build step.
-- **`app.js`** is the shared framework:
-  - the API helper, which redirects on 401 and 402;
-  - the sidebar, top bar, themes, icons, dialogs and toasts;
-  - the date fields: every `<input type=date|datetime-local>` becomes a yyyy.m.d text field whose `.value` stays ISO;
-  - the map helpers (`setupMap`, `drawFleet`, region lock) and the offline base map built from `public/geo/*.json`.
-- **`grid.js`:** the spreadsheet grid (`Grid`) and the table panel with toolbar (`TablePanel`).
-- **`charts.js`:** SVG charts (columns, horizontal bars, donut, multi-series line) with tooltips and legends.
-- **`theme.js`:** applies the saved theme before the page paints, so it never flashes.
-- **Map:** Leaflet is served from `node_modules` at `/vendor/leaflet`.
-- **Themes:** CSS variables per theme in `public/assets/css/app.css`.
+Each HTML page loads a native module from `public/js/<feature>/index.js`. The dashboard uses `dashboard/index.js`. Login and license use the public scripts in `auth/`. No build step is required.
+
+Start with a feature’s `index.js` to see how its views and actions fit together. For example, `materials/index.js` connects the filters and tabs to `movements.js`, `stock.js`, `stock-picker.js`, `analysis.js` and `wallet.js`.
+
+| Folder under `public/js/` | Responsibility |
+| --- | --- |
+| `core/` | The app shell, API requests, dialogs, dates and utilities. The HTML head loads `constants.js` and `theme.js` before the page paints. |
+| `grid/` | `grid.js` manages rows and selection. `table-panel.js` manages the toolbar, loading, saving and exports. Cells, events, shortcuts and suggestions have their own files. |
+| `charts/` | SVG charts, scales, tooltips and legends. |
+| `maps/` | Fleet markers, tracks, region limits and the offline base map built from `public/geo/*.json`. Map pages load Leaflet from `/vendor/leaflet`. |
+
+Theme colors are CSS variables in `public/assets/css/app.css`.
 
 ### 2.7 Security
 
@@ -456,7 +457,7 @@ For cached offline builds, use `npm run deps:install -- --offline`. See the [off
 1. Add the table to `db/schema.sql`. Add a migration in `src/db.js` if existing databases need it.
 2. Describe it in `src/resources.js`: table, module, columns, filters and order.
 3. Show it with `new TablePanel({ host, resource, module, columns })` in a page script.
-4. Add the page to `NAV` in `public/js/app.js`, and the module to `MODULES` in `src/auth.js` if it needs its own privilege.
+4. Add the page to `NAV` in `public/js/core/constants.js`, and the module to `MODULES` in `src/auth.js` if it needs its own privilege.
 
 **Project layout**
 
@@ -477,9 +478,12 @@ src/
   backup.js           backup and restore: database as SQL + uploads in one zip; pause during a restore
 db/schema.sql         tables
 docs/port-entry-examples/   official example forms (docx / xlsx) used as reference for the port-entry documents
-public/               pages (*.html), css/app.css, geo/ (offline map), js/:
-  app.js grid.js charts.js theme.js   shared framework, grid, charts, theme
-  <page>.js                           one script per page
+public/               pages (*.html), assets/css/app.css, geo/ (offline map)
+  js/core/            shared app shell, API, dialogs, dates, theme and constants
+  js/grid/            editable grid, cells, events, shortcuts, suggestions and table panel
+  js/charts/, js/maps/   shared charts and map layers
+  js/auth/            login and license scripts
+  js/<feature>/       index.js entry point and feature-specific modules
 license/              license.js (keys, machine id), public-key.js, edition.js, sync.js
 installer/
   server/             Linux install.sh, uninstall.sh, INSTALL.md
