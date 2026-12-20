@@ -1,5 +1,5 @@
 'use strict';
-const crud = require('./crud');
+const crud = require('../resources/crud');
 
 const DAY = 86400000;
 const MINUTE = 60000;

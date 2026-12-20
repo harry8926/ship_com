@@ -5,8 +5,8 @@ const crypto = require('crypto');
 const express = require('express');
 const multer = require('multer');
 const db = require('../db');
-const { HttpError } = require('../crud');
-const { UPLOAD_DIR, wrap } = require('./api');
+const { HttpError } = require('../http/error');
+const { UPLOAD_DIR, wrap } = require('../http/shared');
 
 const router = express.Router();
 // files live in a dot-folder, which the public /uploads route never serves; they are sent only to sender and recipients

@@ -229,36 +229,35 @@ The Windows Setup.exe adds the **Ship DevOps Server** control panel with a tray 
 
 1. **Security headers:** `nosniff`, `SAMEORIGIN` and `same-origin` referrer.
 2. **License API** (`/api/license`, `/api/license/trial`) and the license page: always reachable.
-3. **License gate** (`src/license.js`): without a valid key or running Free mode, pages redirect to `/license.html` and the API answers **402**.
+3. **License gate** (`src/auth/license.js`): without a valid key or running Free mode, pages redirect to `/license.html` and the API answers **402**.
 4. **Login** (`/api/auth/*`, `/login.html`): public.
-5. **Authentication** (`src/auth.js`): checks the signed session cookie and loads the user and their privileges. Otherwise the API answers 401 and pages redirect to the login page.
+5. **Authentication** (`src/auth/index.js`): checks the signed session cookie and loads the user and their privileges. Otherwise the API answers 401 and pages redirect to the login page.
 6. **Static files:** `/vendor/leaflet`, `/uploads` and `public/`.
 7. **API routers:**
-   - `routes/api.js`: generic tables, lookups, uploads, preferences, users.
-   - `routes/ops.js`: business operations.
-   - `routes/mail.js`: internal mail.
+   - `src/routes/index.js` mounts the feature routers under `/api`, including tables, sailing, materials, dashboard and mail.
+   - `src/backup/index.js` handles backup and restore requests.
 8. **Error handler:** JSON `{ error }`. Server errors are logged.
 
 Each API route checks the module privilege with `need(module, edit)`.
 
 ### 2.3 Resource engine: most tables need no route code
 
-`src/resources.js` describes each editable table in one place:
+Each module in `src/resources/` describes a group of editable tables.
 
 - the database table and the module (for privileges);
 - the columns, with type, header, width and references to other tables;
 - the default order, required fields and search filters;
 - extra joins and selects, export formats, and hooks such as `afterSave`.
 
-`src/crud.js` turns that into two operations: **list**, with filters, labels for referenced rows and paging, and **bulk save**, which inserts, updates and deletes in one transaction and checks each value by its type.
+`src/resources/crud.js` turns that into two operations: **list**, with filters, labels for referenced rows and paging, and **bulk save**, which inserts, updates and deletes in one transaction and checks each value by its type.
 
-`routes/api.js` exposes every resource the same way:
+`src/routes/tables.js` exposes every resource the same way:
 
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/r/:name?filters…` | list rows |
 | `PUT /api/r/:name` `{rows, deleted, parent}` | save changes from a grid |
-| `GET /api/r/:name/export?fmt=xlsx\|docx` | export the current search (`src/export.js`) |
+| `GET /api/r/:name/export?fmt=xlsx\|docx` | export the current search (`src/export/`) |
 | `GET /api/lookups` | drop-down lists (ships, roles, modes, types, employees, …) |
 
 On the page, `TablePanel` (`public/js/grid/table-panel.js`) shows such a resource as an editable spreadsheet with toolbar, keys, totals and export, so a typical page is a few column definitions.
@@ -282,7 +281,7 @@ On the page, `TablePanel` (`public/js/grid/table-panel.js`) shows such a resourc
 
 ### 2.5 Data
 
-`db/schema.sql` holds the tables. At start-up, `src/db.js` creates any missing tables, runs migrations (for example the price decimals and the department link), and seeds the starting data.
+`db/schema.sql` holds the tables. At start-up, `src/db/index.js` creates any missing tables, runs migrations (for example the price decimals and the department link), and seeds the starting data.
 When an existing database is upgraded to the JSON specification, the migration adds `ships.specs`, copies the values of the old columns (`gross_tonnage`, `loa`, `main_engine` …) into it once, and leaves the old columns in place, unused.
 
 | Group | Tables |
@@ -318,7 +317,7 @@ Theme colors are CSS variables in `public/assets/css/app.css`.
 
 ### 2.7 Security
 
-- **Passwords:** hashed with **scrypt** and a random salt (`src/auth-util.js`).
+- **Passwords:** hashed with **scrypt** and a random salt (`src/auth/credentials.js`).
 - **Sessions:** HMAC-signed cookies, `HttpOnly` and `SameSite=Lax`, valid for 12 h. They also get `Secure` with `COOKIE_SECURE=1`. The secret is generated once and kept in `app_settings`, or set with `SESSION_SECRET`.
 - **Login:** after 10 failed attempts from one IP, logins from it are refused for 15 minutes.
 - **Privileges:** *view* and *edit* per module, checked on the server for every API call. Administrators have every privilege.
@@ -331,7 +330,7 @@ Theme colors are CSS variables in `public/assets/css/app.css`.
   - The settings and credentials files can be read by root or administrators only.
   - Generated passwords are random.
 
-### 2.8 Licensing (`license/`, `src/license.js`, keygen)
+### 2.8 Licensing (`license/`, `src/auth/license.js`, keygen)
 
 - **Key format:** `SDV1-<payload>.<signature>`. The payload holds the product (server or client), the customer, the Machine ID or `*`, the expiry, the maximum users and the issue date. It is signed with **Ed25519**.
 - **Who holds which key:** the keygen keeps the private key; the server and the client contain only `license/public-key.js`.
@@ -454,28 +453,26 @@ For cached offline builds, use `npm run deps:install -- --offline`. See the [off
 
 **Adding an editable table:**
 
-1. Add the table to `db/schema.sql`. Add a migration in `src/db.js` if existing databases need it.
-2. Describe it in `src/resources.js`: table, module, columns, filters and order.
+1. Add the table to `db/schema.sql`. Add a migration in `src/db/migrations.js` if existing databases need it.
+2. Describe it in a feature module under `src/resources/` and register any new module in `src/resources/index.js`. Include its table, module, columns, filters and order.
 3. Show it with `new TablePanel({ host, resource, module, columns })` in a page script.
-4. Add the page to `NAV` in `public/js/core/constants.js`, and the module to `MODULES` in `src/auth.js` if it needs its own privilege.
+4. Add the page to `NAV` in `public/js/core/constants.js`, and the module to `MODULES` in `src/auth/index.js` if it needs its own privilege.
 
 **Project layout**
 
 ```
 src/
   server.js           Express app: headers, licence gate, auth, static files, routers
-  db.js               MySQL pool, schema creation, migrations, starting records
-  auth.js, auth-util.js   login, sessions (signed cookie, scrypt), privileges
-  license.js          server licence and Free mode, /api/license, gate
-  resources.js        table definitions for the resource engine
-  crud.js             generic list and bulk save
-  export.js           xlsx and docx export, date format
-  routes/api.js       generic table API, lookups, uploads, preferences, users
-  portdocs.js         port-entry documents (China / Russia) as docx or xlsx
-  specs.js            ship specification: starting items, JSON checks, renames and deletes of items
-  routes/ops.js       sailing, crew, port documents, certificate zip, materials, ship states and tracks, dashboard, notify
-  routes/mail.js      internal mail
-  backup.js           backup and restore: database as SQL + uploads in one zip; pause during a restore
+  run-nodemon.js      development launcher
+  auth/               login, signed sessions, passwords, privileges and licence checks
+  db/                 MySQL pool, schema creation, migrations, seed data and synchronization
+  http/               shared request helpers, HTTP errors and certificate upload keys
+  routes/             API routers grouped by feature and mounted in routes/index.js
+  resources/          table definitions grouped by feature and shared CRUD operations
+  services/           calendar, materials, ship positions, specifications and amount rounding
+  export/             table columns and Excel and Word exports
+  portdocs/           Chinese and Russian port-entry forms, data and document renderers
+  backup/             SQL dumps, upload archives, backup inspection and restore
 db/schema.sql         tables
 docs/port-entry-examples/   official example forms (docx / xlsx) used as reference for the port-entry documents
 public/               pages (*.html), assets/css/app.css, geo/ (offline map)

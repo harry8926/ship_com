@@ -3,7 +3,7 @@
 // spec_items (Settings → Specification items) lists the items: abbrev (unique key), name, unit, type, group.
 // ships.specs (TEXT) holds the values of one ship as JSON keyed by abbrev, e.g. {"GT":29500,"LOA":183.2,"ME":"MAN B&W"}.
 // Empty values are left out, numbers are stored as numbers.
-const { HttpError } = require('./crud');
+const { HttpError } = require('../http/error');
 
 const ABBREV_RE = /^[A-Za-z0-9_-]{1,30}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

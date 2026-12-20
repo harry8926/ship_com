@@ -4,7 +4,7 @@ const E = App.esc;
 
 export function createPortDocuments({ id, t }) {
   const { PORT_FIELDS } = Constants;
-  // port-entry documents (China / Russia), see src/portdocs.js and docs/port-entry-examples
+  // port-entry documents (China / Russia), see src/portdocs/ and docs/port-entry-examples
   const po = document.getElementById('tab-port');
   const PORT_KEY = `portdocs.${id}`;
   const DOC_HINT = {

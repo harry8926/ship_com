@@ -1,8 +1,8 @@
 // Login, sessions and per-module privileges.
 const crypto = require('crypto');
 const express = require('express');
-const db = require('./db');
-const { verifyPassword, sign, unsign } = require('./auth-util');
+const db = require('../db');
+const { verifyPassword, sign, unsign } = require('./credentials');
 
 const MODULES = [
   ['dashboard', 'Dashboard'], ['employees', 'Employees'], ['sailing', 'Sailing'], ['certificates', 'Certificates'],

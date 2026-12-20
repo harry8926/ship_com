@@ -5,9 +5,9 @@ require('dotenv').config({ path: process.env.SHIP_ENV_FILE || path.join(__dirnam
 const express = require('express');
 const db = require('./db');
 const auth = require('./auth');
-const { router: api, UPLOAD_DIR } = require('./routes/api');
-const ops = require('./routes/ops');
-const license = require('./license');
+const { UPLOAD_DIR } = require('./http/shared');
+const api = require('./routes');
+const license = require('./auth/license');
 const backup = require('./backup');
 
 const app = express();
@@ -41,8 +41,6 @@ app.use('/uploads', (req, res, next) => {
   next();
 }, express.static(UPLOAD_DIR, { fallthrough: false, dotfiles: 'deny' }));
 app.use('/api', api);
-app.use('/api', ops);
-app.use('/api', require('./routes/mail'));
 app.use('/api', backup.router(UPLOAD_DIR));
 app.use(express.static(PUB));
 

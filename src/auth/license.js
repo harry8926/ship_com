@@ -5,10 +5,10 @@
 // Development: `npm run dev` (--dev) needs no licence, but only from the source tree (edition.dev; builds write false).
 'use strict';
 const express = require('express');
-const db = require('./db');
-const L = require('../license/license');
-const PUBLIC_KEY = require('../license/public-key');
-const EDITION = require('../license/edition');
+const db = require('../db');
+const L = require('../../license/license');
+const PUBLIC_KEY = require('../../license/public-key');
+const EDITION = require('../../license/edition');
 
 const PRODUCT = 'server';
 const DEV = EDITION.dev === true && process.argv.includes('--dev');

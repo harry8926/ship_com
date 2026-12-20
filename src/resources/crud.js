@@ -1,12 +1,9 @@
-// Generic list / bulk-save engine for the resources in resources.js
-const db = require('./db');
+// Generic list / bulk-save engine for the resources in this directory
+const db = require('../db');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DT_RE = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/;
-
-class HttpError extends Error {
-  constructor(status, msg) { super(msg); this.status = status; }
-}
+const { HttpError } = require('../http/error');
 
 function clean(col, v, key) {
   if (v === undefined) return undefined;
