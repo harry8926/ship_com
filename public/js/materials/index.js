@@ -1,3 +1,4 @@
+import { mountTickets } from './tickets.js';
 import { App } from '../core/app.js';
 import { Util } from '../core/util.js';
 import { Grid } from '../grid/grid.js';
@@ -23,11 +24,11 @@ async function start() {
   m.innerHTML = `<h1>Materials</h1><div class="tabs" id="tabs">${Object.entries(KINDS)
     .map(([k, v]) => `<button data-tab="${k}">${v.title}</button>`)
     .join('')}
-    <button data-tab="analysis">Analysis</button><button data-tab="stock">Stock</button><button data-tab="stores">Stores</button>
+    <button data-tab="tickets">Tickets</button><button data-tab="analysis">Analysis</button><button data-tab="stock">Stock</button><button data-tab="stores">Stores</button>
     <button data-tab="rates">Daily currency</button><button data-tab="wallet">Wallet</button></div>
     <div class="card bar" id="fb"><label>From <input type="date" data-f="from" value="${first}"></label><label>To <input type="date" data-f="to" value="${lastDay}"></label>
       <label>Material <input data-f="material" size="12"></label><label>Store / ship <select data-f="loc_id" class="locsel"></select></label></div>
-    ${[...Object.keys(KINDS), 'analysis', 'stock', 'stores', 'rates', 'wallet'].map((k) => `<div id="tab-${k}"></div>`).join('')}`;
+    ${[...Object.keys(KINDS), 'tickets', 'analysis', 'stock', 'stores', 'rates', 'wallet'].map((k) => `<div id="tab-${k}"></div>`).join('')}`;
   const fb = m.querySelector('#fb');
   const locOpts = () => lk.locations.map((l) => ({ v: l.id, l: (l.kind === 'ship' ? 'Ship · ' : 'Store · ') + l.name }));
   const locationOptions = () =>
@@ -90,7 +91,7 @@ async function start() {
   });
 
   let cur = null;
-  let wallet;
+  let wallet, tickets;
   const loaded = new Set();
   fb.addEventListener('change', () => {
     if (panels[cur] && cur !== 'stores') panels[cur].load(true);
@@ -100,9 +101,12 @@ async function start() {
   });
   App.tabs(m.querySelector('#tabs'), (n) => {
     cur = n;
-    fb.classList.toggle('hidden', ['stores', 'analysis', 'rates', 'wallet'].includes(n));
+    fb.classList.toggle('hidden', ['tickets', 'stores', 'analysis', 'rates', 'wallet'].includes(n));
     Grid.active = panels[n] || null;
-    if (n === 'stock') stock().catch(App.fail);
+    if (n === 'tickets') {
+      tickets ||= mountTickets(m.querySelector('#tab-tickets'), canEdit, () => lk);
+      tickets.show();
+    } else if (n === 'stock') stock().catch(App.fail);
     else if (n === 'analysis') analysis().catch(App.fail);
     else if (n === 'wallet') {
       wallet ||= mountMaterialWallet(m.querySelector('#tab-wallet'), {

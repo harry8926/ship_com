@@ -307,3 +307,24 @@ CREATE TABLE IF NOT EXISTS goods (
   KEY k_goods_name (name),
   FOREIGN KEY (category_id) REFERENCES goods_categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS ports (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  longitude DECIMAL(9,6) NOT NULL,
+  latitude DECIMAL(8,6) NOT NULL
+) ENGINE=InnoDB;
+
+-- Each ticket is a single document, independent of posted stock movements.
+CREATE TABLE IF NOT EXISTS material_tickets (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  ticket_month CHAR(7) NOT NULL,
+  ticket_no INT NOT NULL,
+  ticket_date DATE NOT NULL,
+  inner_unit VARCHAR(200) NOT NULL DEFAULT '',
+  outer_unit VARCHAR(200) NOT NULL DEFAULT '',
+  business_type VARCHAR(200) NOT NULL DEFAULT '',
+  note VARCHAR(500) NOT NULL DEFAULT '',
+  items LONGTEXT NOT NULL,
+  UNIQUE KEY monthly_number (ticket_month, ticket_no)
+) ENGINE=InnoDB;

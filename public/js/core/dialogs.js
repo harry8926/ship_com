@@ -38,16 +38,17 @@ function dialog({ title, body, buttons = [{ label: 'Close' }], width }) {
   return { el: d, body: b, close };
 }
 const confirmBox = (msg) =>
-  new Promise((res) =>
-    dialog({
+  new Promise((res) => {
+    const { el } = dialog({
       title: 'Please confirm',
       body: `<p>${esc(msg)}</p>`,
       buttons: [
         { label: 'Cancel', onClick: () => res(false) },
         { label: 'OK', cls: 'pri', onClick: () => res(true) },
       ],
-    }),
-  );
+    });
+    el.addEventListener('cancel', () => res(false), { once: true });
+  });
 
 function changePassword() {
   const f = document.createElement('div');

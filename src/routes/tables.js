@@ -31,7 +31,9 @@ router.get('/calendar/schedule', wrap(async (req, res) => {
 
 router.get('/r/:name', needRes(false), wrap(async (req, res) => {
   const r = resource(req);
-  res.json(await (r.table === 'calendar_events' ? calendar.list(r, req.query, req.user) : crud.list(r, req.query)));
+  if (r.table === 'calendar_events') return res.json(await calendar.list(r, req.query, req.user));
+  const paginate = r.table === 'ship_states' && req.query.page !== undefined;
+  res.json(await crud.list(r, req.query, paginate));
 }));
 
 router.put('/r/:name', needRes(true), express.json({ limit: '10mb' }), wrap(async (req, res) => {

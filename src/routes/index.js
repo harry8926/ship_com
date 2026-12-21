@@ -9,6 +9,7 @@ router.use(require('./users'));
 router.use(require('./sailing'));
 router.use(require('./certificates'));
 router.use(require('./materials'));
+router.use('/materials/tickets', require('./material-tickets'));
 router.use(require('./material-analysis'));
 router.use(require('./ships'));
 router.use(require('./dashboard'));

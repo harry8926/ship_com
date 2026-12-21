@@ -1,3 +1,4 @@
+import { applyFont } from './fonts.js';
 import { createThemeMenu } from './theme-menu.js';
 import { api, toast, fail, download } from './api.js';
 import { dateFields } from './date-fields.js';
@@ -17,7 +18,9 @@ export const App = (() => {
 
   const { setTheme, themeSwitch, bindThemes } = createThemeMenu(icon, () => !!me);
   async function init(page) {
-    me = (await api('/api/me')).user;
+    const [profile, font] = await Promise.all([api('/api/me'), api('/api/prefs/font').catch(() => null)]);
+    me = profile.user;
+    App.font = applyFont(font);
     const main = document.querySelector('main');
     const cur = NAV.find(([k]) => k === page);
     document.body.classList.add('app');

@@ -118,6 +118,9 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
        - *Check before sending* lists missing data, e.g. crew without a passport number or gender.
    - The *Normal salary by marine role* tab holds the monthly salary for each role.
 4. **Ship states**
+   - In **Ship state log**, edit **Date** and **Time** separately, then choose **Save**. The most recent report appears first.
+   - Filter by ship, transaction, or an inclusive date range. Transaction filtering uses the ship and start date from the sailing record. For finished transactions, it includes the entire end date. Reports without coordinates also appear in the log.
+   - Choose 10, 25, 50, or 100 rows per page, or select **Custom**, enter a positive whole number and click **Apply**. **Previous** and **Next** move between pages. The XLSX export includes all saved reports matching the filters.
    - States: landing, sailing to target, sailing to origin, arrived at target and loading. Each report has position, speed, course and port.
    - Choose a marker color under **Settings → Ship colors**. The status dot still shows the ship's state.
      - **Ship icon** (toolbar): *Ship shape* (turned to the course), *Map pin* (the point of the pin is the position) or *Direction arrow* (turned to the course; a dot when there is no course).
@@ -128,6 +131,9 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
 5. **Oil**
    - ROB start, received, consumed and ROB end per ship and sailing, with running hours and distance.
 6. **Materials**
+   - Under **Tickets**, choose a month and select a ticket by number and date. **New** (Ctrl+N) shows the highest number for that month and suggests the next one. Confirm to create the ticket.
+   - Enter the units, business type and note. Add goods and save the ticket with **Save** (Ctrl+S). Changing the date to another month moves the ticket there when saved. Ticket numbers must be unique within each month.
+   - **Print** (Ctrl+P) and **XLSX** include current edits and totals for quantity and cash. Tickets are independent documents and have no effect on stock or wallet balances.
    - *Buy*, *Move*, *Out* and *Consume* between stores and ships.
    - Set exchange rates under **Daily currency** as USD per unit of foreign currency. Buy, Out and Move use the rate for the movement date and preserve it when saved. Existing movements default to USD.
    - In **Wallet**, post one USD payment per saved movement. In receives money for an Out row. Out pays for a Buy row. Post zero to record an unpaid balance. Posting adds the client to the list and locks the linked movement.
@@ -136,7 +142,7 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
    - Charts: the 10 most consumed materials, and consumption cash per ship over time.
    - *Stock* and *Stores*.
    - Typing a material name (and the *Name of good* of a sailing transaction) shows the 5 most similar goods of the catalogue, found by name, standard or price, with their standard, unit and price. ↓ ↑ and Enter, or a click, fills name, standard, unit and price; cash is recalculated.
-   - **Goods & categories** (own menu entry and privilege): the goods catalogue and its categories. Goods typed on the Materials and Sailing pages are added automatically, uncategorised. Classify them in the Category column or with *Move to* for selected rows.
+   - **Goods & categories** (own menu entry and privilege): the goods catalogue and its categories. Goods typed in stock movements and sailing transactions are added automatically, uncategorised. Classify them in the Category column or with *Move to* for selected rows.
 7. **Employees**
    - Profile with photo, department (from Settings), job and marine role, ship, passport data and other fields.
    - Search by any field; export to xlsx or docx.
@@ -156,6 +162,8 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
 10. **Tax**
     - Payments and a yearly plan, with paid and remaining amounts.
 11. **Settings**
+    - **Ports** lets you add, edit and delete map markers. Enter longitude and latitude in decimal degrees, save, then reload any open maps. The server imports `public/geo/ports.json` once and stores subsequent edits in the database.
+    - **Fonts** previews the font family and size for your account. Choose **Save** to keep the selection or **Reset** then **Save** to restore the defaults.
     - Settlement & business modes, subject modes, ship and marine certificate types, departments, and marine roles & salary.
     - **Specification items** of the ship technical specification: abbreviation, name, unit, type (text / number / date), group, order.
       - The abbreviation is the key of the stored values: letters, digits, `_` and `-`, unique (upper case).
@@ -269,6 +277,7 @@ On the page, `TablePanel` (`public/js/grid/table-panel.js`) shows such a resourc
 | Sailing | `/sailing/years`, `/sailing/profits`, `/sailing/:id`, `/sailing/:id/summary[/export]`, `/sailing/:id/crew/add`, `/sailing/:id/crew/copy`, `/sailing/:id/port-doc` (docx) |
 | Ships | `/ships/latest` (last state per ship), `/ships/tracks` (points of the current transaction) |
 | Certificates | `/cert-images/:kind/:id` (list, upload, reorder, delete), `/certs/zip` |
+| Material tickets | `/materials/tickets?month=YYYY-MM`, `/materials/tickets/:id`, `POST /materials/tickets/xlsx` |
 | Materials | `/materials/stock`, `/materials/analysis` (also xlsx) |
 | Goods | `/goods/search?q=&limit=5` (suggestions; needs Goods, Materials or Sailing view), `/r/goods`, `/r/goods_categories` |
 | Dashboard | `/dashboard` (sections only for the modules the user may see), `/notify` (unread mail and certificate alarms for the desktop tray) |

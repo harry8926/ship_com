@@ -1,3 +1,4 @@
+import { fontSettings } from './fonts.js';
 import { App } from '../core/app.js';
 import { Grid } from '../grid/grid.js';
 import { TablePanel } from '../grid/table-panel.js';
@@ -101,6 +102,19 @@ async function start() {
       help: 'Departments are the drop-down of the employee profile and the employee search. A department that is still used by an employee cannot be deleted.',
       tables: [{ resource: 'departments', title: 'Departments', columns: modeCols }],
     },
+    {
+      key: 'ports', title: 'Ports', icon: 'map',
+      help: 'Edit map markers in decimal degrees. Reload open maps after saving.',
+      tables: [{
+        resource: 'ports',
+        columns: [
+          { key: 'name', title: 'Port name', width: 260 },
+          { key: 'longitude', title: 'Longitude', type: 'number', decimals: 6, trimZeros: true, width: 140 },
+          { key: 'latitude', title: 'Latitude', type: 'number', decimals: 6, trimZeros: true, width: 140 },
+        ],
+      }],
+    },
+    { key: 'fonts', title: 'Fonts', icon: 'settings', help: 'Choose the text style for your account.', tables: [] },
     { key: 'ship-colors', title: 'Ship colors', icon: 'ship', help: 'Choose a marker color for each ship on the map.', tables: [] },
     {
       key: 'roles',
@@ -146,7 +160,8 @@ async function start() {
     Grid.active = panels[n][0] || null;
     if (loaded.has(n)) return;
     loaded.add(n);
-    if (n === 'ship-colors') shipColors(m, canEdit).catch(App.fail);
+    if (n === 'fonts') fontSettings(m.querySelector('#tab-fonts'));
+    else if (n === 'ship-colors') shipColors(m, canEdit).catch(App.fail);
     else panels[n].forEach((p) => p.load());
   });
 }

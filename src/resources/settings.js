@@ -1,3 +1,4 @@
+const { HttpError } = require('../http/error');
 const specs = require('../services/specs');
 
 const modeCols = { code: { t: 'str', h: 'ID / code', w: 12 }, name: { t: 'str', h: 'Name', w: 24 }, sort_order: { t: 'int', h: 'Order', w: 7 }, note: { t: 'str', h: 'Note', w: 30 } };
@@ -33,4 +34,24 @@ exports.locations = {
   table: 'locations', module: 'materials', title: 'Stores', order: "t.kind DESC, t.name", required: ['name'], where: "t.kind = 'store'",
   fixed: { kind: 'store' },
   cols: { name: { t: 'str', h: 'Store', w: 20 }, note: { t: 'str', h: 'Note', w: 30 } },
+};
+
+exports.ports = {
+  table: 'ports', module: 'settings', title: 'Ports', order: 't.name, t.id',
+  required: ['name', 'longitude', 'latitude'],
+  cols: {
+    name: { t: 'str', h: 'Port name', max: 200, w: 32 },
+    longitude: { t: 'num', h: 'Longitude', fmt: '0.0#####', w: 16 },
+    latitude: { t: 'num', h: 'Latitude', fmt: '0.0#####', w: 16 },
+  },
+  beforeSave(conn, { rows }) {
+    for (const [i, row] of rows.entries()) {
+      for (const [key, limit] of [['longitude', 180], ['latitude', 90]]) {
+        if (row[key] === undefined) continue;
+        const value = Number(row[key]);
+        if (!Number.isFinite(value) || Math.abs(value) > limit)
+          throw new HttpError(400, `Row ${i + 1} needs a ${key} between -${limit} and ${limit}`);
+      }
+    }
+  },
 };

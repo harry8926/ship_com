@@ -67,6 +67,8 @@ export class GridCells {
         return `<input type="checkbox"${v && Number(v) ? ' checked' : ''}>`;
       case 'date':
         return `<input type="date" value="${App.esc(this.inputValue(c, v))}">`;
+      case 'time':
+        return `<input type="time" step="1" aria-label="${App.esc(c.title)}" value="${App.esc(v ?? '')}">`;
       case 'datetime':
         return `<input type="datetime-local" value="${App.esc(this.inputValue(c, v))}">`;
       case 'number':

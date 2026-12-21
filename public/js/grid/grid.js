@@ -7,7 +7,7 @@ import { goods, GridSuggestions } from './suggestions.js';
 // Spreadsheet-like grid with keyboard navigation, plus TablePanel (toolbar + load/save/export for one resource).
 export class Grid extends GridCells {
   static goods = goods;
-  // columns: [{key, title, type: text|number|int|date|datetime|select|check|readonly|image, width, options, decimals, trimZeros, sum, readOnly, render,
+  // columns: [{key, title, type: text|number|int|date|time|datetime|select|check|readonly|image, width, options, decimals, trimZeros, sum, readOnly, render,
   //            suggest}]
   // suggest (text cells): { search: async (text, row) => items, item: (it) => html, pick: (it, row) => ({ key: value, ... }) }
   //   shows a list under the cell while typing; ↓ ↑ choose, Enter or click fills the row, Esc closes. See Grid.goods().

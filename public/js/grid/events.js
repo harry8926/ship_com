@@ -32,7 +32,7 @@ export function bindGridEvents(grid) {
   );
   grid.wrap.addEventListener('scroll', () => grid.suggestions.closeSuggest());
   t.addEventListener('change', (e) => {
-    if (e.target.matches('select,input[type=checkbox],input[type=date],input[type=datetime-local]')) change(e);
+    if (e.target.matches('select,input[type=checkbox],input[type=date],input[type=time],input[type=datetime-local]')) change(e);
   });
   // number cells: raw value while editing, formatted value afterwards
   t.addEventListener('focusin', (e) => {
@@ -105,7 +105,7 @@ export function bindGridEvents(grid) {
       (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
       !e.altKey &&
       el.tagName === 'INPUT' &&
-      !['date', 'datetime-local'].includes(el.type)
+      !['date', 'time', 'datetime-local'].includes(el.type)
     ) {
       e.preventDefault();
       grid.focusCell(grid.rows.indexOf(row) + (e.key === 'ArrowDown' ? 1 : -1), ci);

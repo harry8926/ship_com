@@ -41,7 +41,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; font: 14px/1.45 Inter, "Segoe UI", system-ui, -apple-system, Arial, "Noto Sans CJK SC", sans-serif; background: var(--bg); color: var(--text); }
+html, body { margin: 0; min-height: 100%; font: var(--app-size, 14px)/1.45 var(--app-font, Inter), "Segoe UI", system-ui, -apple-system, Arial, "Noto Sans CJK SC", sans-serif; background: var(--bg); color: var(--text); }
 a { color: var(--acc); }
 svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: middle; }
 
@@ -575,7 +575,7 @@ table.g td .certificate-thumb { margin: 0; }
 .ship-state-value { font-weight: 600; margin-top: 2px; }
 #psum { margin-top: 6px; }
 .sailing-profit { margin-top: 14px; }
-#fleet-custom-rows { width: 90px; }
+#fleet-custom-rows, #state-log [data-custom-size] input { width: 90px; }
 #flist table { width: 100%; }
 .fleet-card { margin-bottom: 14px; }
 #sstate { margin-bottom: 14px; }
@@ -692,3 +692,23 @@ table.g td .certificate-thumb { margin: 0; }
 .oil-edit :is(input, select) { min-width: 0; width: 100%; }
 .oil-edit label:last-of-type, .oil-edit [role=alert] { grid-column: 1 / -1; }
 @media (max-width: 520px) { .oil-edit { grid-template-columns: minmax(0, 1fr); } }
+
+/* Follow the account font size in the workspace, including editable cells. */
+body.app :is(table.g, table.simple, .bar label, .form label, .transaction-metadata label) { font-size: calc(1rem - 1px); }
+body.app :is(table.g th, table.simple th, table.g td.rn, .muted) { font-size: calc(1rem - 2px); }
+
+.ticket-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+.ticket-sidebar { padding: 14px; }
+.ticket-sidebar label, .ticket-fields label { display: grid; gap: 5px; color: var(--muted); min-width: 0; }
+.ticket-sidebar input, .ticket-fields input { min-width: 0; width: 100%; }
+.ticket-list { margin-top: 12px; display: grid; gap: 4px; max-height: max(180px, calc(100vh - 320px)); overflow: auto; }
+.ticket-list button { justify-content: space-between; font-variant-numeric: tabular-nums; padding: 8px; }
+.ticket-list [aria-pressed=true] { border-color: var(--acc); color: var(--acc); background: var(--card2); }
+.ticket-detail > .bar { margin-top: 0; }
+.ticket-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
+.ticket-grid .gwrap { max-height: max(240px, calc(100vh - 460px)); }
+@media (max-width: 900px) {
+  .ticket-layout { grid-template-columns: minmax(0, 1fr); }
+  .ticket-list { max-height: 135px; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); }
+  .ticket-fields { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+}

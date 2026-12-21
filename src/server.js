@@ -5,7 +5,7 @@ require('dotenv').config({ path: process.env.SHIP_ENV_FILE || path.join(__dirnam
 const express = require('express');
 const db = require('./db');
 const auth = require('./auth');
-const { UPLOAD_DIR } = require('./http/shared');
+const { UPLOAD_DIR, wrap } = require('./http/shared');
 const api = require('./routes');
 const license = require('./auth/license');
 const backup = require('./backup');
@@ -42,6 +42,11 @@ app.use('/uploads', (req, res, next) => {
 }, express.static(UPLOAD_DIR, { fallthrough: false, dotfiles: 'deny' }));
 app.use('/api', api);
 app.use('/api', backup.router(UPLOAD_DIR));
+// Preserve the offline map's coordinate format after edits in Settings.
+app.get('/geo/ports.json', wrap(async (req, res) => {
+  const ports = await db.q('SELECT longitude, latitude, name FROM ports ORDER BY id');
+  res.set('Cache-Control', 'no-cache').json(ports.map(({ longitude, latitude, name }) => [longitude, latitude, name]));
+}));
 app.use(express.static(PUB));
 
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars

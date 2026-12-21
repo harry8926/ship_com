@@ -45,7 +45,7 @@ function where(res, query) {
   return { sql: w.length ? 'WHERE ' + w.join(' AND ') : '', params: p };
 }
 
-async function list(res, query = {}) {
+async function list(res, query = {}, paginate = false) {
   const joins = [], sel = ['t.*'];
   Object.entries(res.cols).forEach(([k, c], i) => {
     if (!c.ref) return;
@@ -55,7 +55,16 @@ async function list(res, query = {}) {
   if (res.extraSelect) sel.push(...res.extraSelect);
   const w = where(res, query);
   const sql = `SELECT ${sel.join(', ')} FROM ${res.table} t ${joins.join(' ')} ${res.joinOrder || ''} ${w.sql} ORDER BY ${res.order || 't.id'}`;
-  return db.q(sql, w.params);
+  if (!paginate) return db.q(sql, w.params);
+
+  const pageSize = Number(query.page_size ?? 25);
+  const requested = Number(query.page ?? 1);
+  if (!Number.isSafeInteger(requested) || requested < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1)
+    throw new HttpError(400, 'Invalid page or page size');
+  const { total } = await db.one(`SELECT COUNT(*) total FROM ${res.table} t ${w.sql}`, w.params);
+  const page = Math.min(requested, Math.max(1, Math.ceil(total / pageSize)));
+  const rows = await db.q(sql + ' LIMIT ? OFFSET ?', [...w.params, pageSize, (page - 1) * pageSize]);
+  return { rows, total, page, pageSize };
 }
 
 // body: { rows: [{id?, ...}], deleted: [id], parent: value }

@@ -35,9 +35,9 @@ function toast(msg, kind = '') {
 const fail = (e) => toast(e.message || String(e), 'err');
 
 // download through fetch so that server errors are shown instead of navigating away
-async function download(url) {
+async function download(url, options = {}) {
   try {
-    const r = await fetch(url, { credentials: 'same-origin' });
+    const r = await fetch(url, { credentials: 'same-origin', ...options });
     if (!r.ok) {
       let m = r.statusText;
       try {

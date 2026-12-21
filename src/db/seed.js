@@ -1,4 +1,4 @@
-const { q, one } = require('./connection');
+const { q, one, tx } = require('./connection');
 const { syncGoods, syncShipLocations, GOODS_SOURCES } = require('./sync');
 const { hashPassword } = require('../auth/credentials');
 const { SEED: SPEC_SEED } = require('../services/specs');
@@ -10,6 +10,14 @@ async function seedTable(table, cols, rows) {
 }
 
 async function seed() {
+  // A marker preserves an intentionally empty port list across restarts.
+  await tx(async (conn) => {
+    const [result] = await conn.query("INSERT IGNORE INTO app_settings (user_id, k, v) VALUES (0, 'ports_imported', '1')");
+    if (result.affectedRows) {
+      const ports = require('../../public/geo/ports.json');
+      await conn.query('INSERT INTO ports (longitude, latitude, name) VALUES ?', [ports]);
+    }
+  });
   await seedTable('departments', ['name', 'sort_order'], [['Management', 1], ['Office', 2], ['Accounting', 3], ['Deck', 4], ['Engine', 5], ['Catering', 6]]);
   await seedTable('ships', ['name', 'sort_order'], [1, 2, 3, 4, 5, 6].map((i) => [`Ship ${i}`, i]));
   await seedTable('spec_items', ['abbrev', 'name', 'unit', 'kind', 'grp', 'sort_order'],

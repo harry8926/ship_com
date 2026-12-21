@@ -1,5 +1,5 @@
 import { App } from '../core/app.js';
-import { TablePanel } from '../grid/table-panel.js';
+import { StateLog } from './state-log.js';
 import { setupMap } from '../maps/base.js';
 import { drawFleet, markerSelect } from '../maps/fleet.js';
 import { setupRegionEditor } from './region-editor.js';
@@ -28,11 +28,7 @@ async function start() {
       <button id="rsave" class="pri">Save region</button>${App.me.is_admin ? '<button id="rsaveAll">Save for all users</button>' : ''}
       <button id="rclear" class="danger">Remove region</button><button id="rcancel">Cancel</button></div>
     <div class="ship-map-columns grid2"><div id="map"></div><div class="card" id="cur"></div></div>
-    <div class="card bar" id="fb"><label>Ship <select data-f="ship_id"><option value="">all</option>${lk.ships
-      .map((s) => `<option value="${s.id}">${E(s.name)}</option>`)
-      .join('')}</select></label>
-      <label>From <input type="date" data-f="from"></label><label>To <input type="date" data-f="to"></label>
-      <span class="muted">Tip: select a row, then click the map to set its position.</span></div><div id="t"></div>`;
+    <section id="state-log" aria-label="Ship state log"></section>`;
   const map = await setupMap('map');
   const isEditing = setupRegionEditor({ map, m });
   const layer = L.layerGroup().addTo(map);
@@ -91,43 +87,7 @@ async function start() {
     if (drawn.length) map.fitBounds(drawn, { padding: [40, 40], maxZoom: 9 });
   };
 
-  const fb = m.querySelector('#fb');
-  const fv = () => Object.fromEntries([...fb.querySelectorAll('[data-f]')].map((e) => [e.dataset.f, e.value]));
-  const now = () => {
-    const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
-    return d.toISOString().slice(0, 16).replace('T', ' ');
-  };
-  const p = new TablePanel({
-    host: '#t',
-    resource: 'ship_states',
-    module: 'ships',
-    params: fv,
-    afterSave: () => showLatest().catch(App.fail),
-    newRow: () => {
-      const f = fv();
-      const ship = f.ship_id ? Number(f.ship_id) : null;
-      const last = latest.find((s) => s.ship_id === ship) || {};
-      return {
-        ship_id: ship,
-        state_time: now(),
-        state: last.state || 'landing',
-        lat: last.lat ?? null,
-        lon: last.lon ?? null,
-        port: last.port || null,
-      };
-    },
-    columns: [
-      { key: 'ship_id', title: 'Ship', type: 'select', options: App.opts(lk.ships), width: 110 },
-      { key: 'state_time', title: 'Time', type: 'datetime' },
-      { key: 'state', title: 'State', type: 'select', options: Object.entries(STATES).map(([v, [l]]) => ({ v, l })), width: 140 },
-      { key: 'lat', title: 'Latitude', type: 'number', decimals: 5, width: 90 },
-      { key: 'lon', title: 'Longitude', type: 'number', decimals: 5, width: 90 },
-      { key: 'speed_kn', title: 'Speed (kn)', type: 'number', width: 70 },
-      { key: 'course', title: 'Course (°)', type: 'number', width: 70 },
-      { key: 'port', title: 'Port / target', width: 130 },
-      { key: 'note', title: 'Note', width: 180 },
-    ],
-  });
+  const p = new StateLog(m.querySelector('#state-log'), lk, () => latest, () => showLatest().catch(App.fail));
   map.on('click', (e) => {
     if (isEditing()) return;
     const r = p.grid.selected();
@@ -136,7 +96,6 @@ async function start() {
     p.grid.setValue(r, 'lon', Math.round(e.latlng.wrap().lng * 1e5) / 1e5);
     App.toast('Position set – click Save to store it');
   });
-  fb.addEventListener('change', () => p.load(true));
   showLatest().catch(App.fail);
   p.load();
 }

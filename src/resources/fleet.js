@@ -20,5 +20,17 @@ exports.ship_states = {
     lat: { t: 'num', h: 'Latitude', w: 10 }, lon: { t: 'num', h: 'Longitude', w: 10 }, speed_kn: { t: 'num', h: 'Speed (kn)', w: 8 },
     course: { t: 'num', h: 'Course', w: 7 }, port: { t: 'str', h: 'Port / target', w: 16 }, note: { t: 'str', h: 'Note', w: 20 },
   },
-  filters: { ship_id: { op: 'eq', cols: ['t.ship_id'] }, from: { op: 'gte', cols: ['DATE(t.state_time)'] }, to: { op: 'lte', cols: ['DATE(t.state_time)'] } },
+  filters: {
+    ship_id: { op: 'eq', cols: ['t.ship_id'] },
+    // Same date boundaries as the transaction track, including reports without coordinates.
+    transaction_id: {
+      op: 'sql',
+      sql: `EXISTS (SELECT 1 FROM transactions tx
+        WHERE tx.id = ? AND tx.ship_id = t.ship_id AND t.state_time >= tx.begin_date
+          AND (tx.status <> 'finished' OR tx.end_date IS NULL OR t.state_time < DATE_ADD(tx.end_date, INTERVAL 1 DAY)))`,
+      n: 1,
+    },
+    from: { op: 'gte', cols: ['t.state_time'] },
+    to: { op: 'sql', sql: 't.state_time < DATE_ADD(?, INTERVAL 1 DAY)', n: 1 },
+  },
 };
