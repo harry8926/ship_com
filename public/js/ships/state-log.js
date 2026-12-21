@@ -1,7 +1,5 @@
 import { App } from '../core/app.js';
-import { TablePanel } from '../grid/table-panel.js';
-
-const pageSizes = [10, 25, 50, 100];
+import { PagedTablePanel } from '../grid/paged-table-panel.js';
 
 const columns = (ships) => [
   { key: 'ship_id', title: 'Ship', type: 'select', options: App.opts(ships), width: 110 },
@@ -43,7 +41,7 @@ function newReport(ship, latest) {
   };
 }
 
-export class StateLog extends TablePanel {
+export class StateLog extends PagedTablePanel {
   constructor(section, { ships, transactions }, latest, afterSave) {
     section.innerHTML = `<h2>Ship state log</h2>
       <div class="card bar" id="fb">
@@ -54,33 +52,16 @@ export class StateLog extends TablePanel {
         <label>To <input type="date" data-f="to"></label>
         <button type="button" data-reset>Clear filters</button>
       </div>
-      <div id="t"></div>
-      <nav class="bar" aria-label="State log pagination">
-        <label>Rows per page <select data-size>
-          ${pageSizes.map((n) => `<option>${n}</option>`).join('')}
-          <option value="custom">Custom</option>
-        </select></label>
-        <form data-custom-size class="hidden">
-          <input type="number" aria-label="Custom rows per page" min="1" max="${Number.MAX_SAFE_INTEGER}" step="1" required>
-          <button type="submit">Apply</button>
-        </form>
-        <span data-range aria-live="polite"></span><span class="sp"></span>
-        <button data-prev>Previous</button><span data-page></span><button data-next>Next</button>
-      </nav>`;
-    super({
+      <div id="t"></div>`;
+    super(section, {
+      paginationLabel: 'State log', rowLabel: 'reports', mapRows: (rows) => rows.map(splitTimestamp),
       host: section.querySelector('#t'), resource: 'ship_states', module: 'ships',
       columns: columns(ships), beforeSave: joinTimestamps, afterSave,
       newRow: () => newReport(Number(this.filters.ship_id) || null, latest()),
     });
-    this.section = section;
     this.transactions = transactions;
     this.shipNames = new Map(ships.map((s) => [s.id, s.name]));
-    this.fields = [...section.querySelectorAll('[data-f]')];
-    this.filters = {};
-    this.page = 1;
-    this.size = 25;
-    this.total = 0;
-    this.renderControls();
+    this.renderFilters();
     if (this.canEdit) this.bar.querySelector('.extra').textContent = 'Select a row, then click the map to set its position.';
     section.querySelector('#fb').onchange = (event) => {
       const filters = Object.fromEntries(this.fields.map((field) => [field.dataset.f, field.value]));
@@ -92,29 +73,10 @@ export class StateLog extends TablePanel {
       this.load(true, 1, filters);
     };
     section.querySelector('[data-reset]').onclick = () => this.load(true, 1, {});
-    section.querySelector('[data-prev]').onclick = () => this.load(true, this.page - 1);
-    section.querySelector('[data-next]').onclick = () => this.load(true, this.page + 1);
-    const form = section.querySelector('[data-custom-size]');
-    const input = form.querySelector('input');
-    section.querySelector('[data-size]').onchange = (e) => {
-      if (e.target.value !== 'custom') return this.load(true, 1, this.filters, Number(e.target.value));
-      form.classList.remove('hidden');
-      input.focus();
-      input.select();
-    };
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      if (input.reportValidity()) this.load(true, 1, this.filters, input.valueAsNumber);
-    };
   }
 
-  // The export uses every matching report, independent of the current page.
-  params() {
-    return this.filters;
-  }
-
-  renderControls() {
-    const { section, filters, size, total, page } = this;
+  renderFilters() {
+    const { section, filters } = this;
     const select = section.querySelector('[data-f=transaction_id]');
     const options = this.transactions.filter((t) => !filters.ship_id || t.ship_id === Number(filters.ship_id));
     select.replaceChildren(new Option('All transactions', ''));
@@ -122,39 +84,6 @@ export class StateLog extends TablePanel {
       const ship = this.shipNames.get(t.ship_id);
       select.add(new Option(`${ship} · ${t.sailing_no} (${t.year})`, t.id));
     }
-    for (const field of this.fields) field.value = filters[field.dataset.f] || '';
-    const pages = Math.max(1, Math.ceil(total / size));
-    const custom = !pageSizes.includes(size);
-    section.querySelector('[data-size]').value = custom ? 'custom' : size;
-    const form = section.querySelector('[data-custom-size]');
-    form.classList.toggle('hidden', !custom);
-    form.querySelector('input').value = size;
-    section.querySelector('[data-range]').textContent = total
-      ? `${(page - 1) * size + 1}–${Math.min(total, page * size)} of ${total} reports` : 'No reports';
-    section.querySelector('[data-page]').textContent = `Page ${page} of ${pages}`;
-    section.querySelector('[data-prev]').disabled = page <= 1;
-    section.querySelector('[data-next]').disabled = page >= pages;
-  }
-
-  async load(ask, page = this.page, filters = this.filters, size = this.size) {
-    if (this.section.inert) return;
-    this.section.inert = true;
-    try {
-      if (filters.from && filters.to && filters.from > filters.to) throw new Error('From date must be on or before To date');
-      if (ask && this.grid.isDirty() && !(await App.confirm('Discard unsaved ship state changes?'))) return;
-      const query = App.qs({ ...filters, page, page_size: size });
-      const result = await App.api('/api/r/ship_states?' + query);
-      this.grid.setRows(result.rows.map(splitTimestamp));
-      this.grid.wrap.scrollTop = 0;
-      this.filters = filters;
-      this.page = result.page;
-      this.size = result.pageSize;
-      this.total = result.total;
-    } catch (error) {
-      App.fail(error);
-    } finally {
-      this.renderControls();
-      this.section.inert = false;
-    }
+    super.renderFilters();
   }
 }

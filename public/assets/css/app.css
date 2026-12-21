@@ -575,7 +575,7 @@ table.g td .certificate-thumb { margin: 0; }
 .ship-state-value { font-weight: 600; margin-top: 2px; }
 #psum { margin-top: 6px; }
 .sailing-profit { margin-top: 14px; }
-#fleet-custom-rows, #state-log [data-custom-size] input { width: 90px; }
+#fleet-custom-rows, [data-custom-size] input { width: 90px; }
 #flist table { width: 100%; }
 .fleet-card { margin-bottom: 14px; }
 #sstate { margin-bottom: 14px; }

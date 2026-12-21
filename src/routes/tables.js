@@ -32,7 +32,7 @@ router.get('/calendar/schedule', wrap(async (req, res) => {
 router.get('/r/:name', needRes(false), wrap(async (req, res) => {
   const r = resource(req);
   if (r.table === 'calendar_events') return res.json(await calendar.list(r, req.query, req.user));
-  const paginate = r.table === 'ship_states' && req.query.page !== undefined;
+  const paginate = ['ship_states', 'employees'].includes(r.table) && req.query.page !== undefined;
   res.json(await crud.list(r, req.query, paginate));
 }));
 

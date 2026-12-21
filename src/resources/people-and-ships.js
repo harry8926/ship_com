@@ -2,7 +2,7 @@ const { ref } = require('./reference');
 const specs = require('../services/specs');
 
 exports.employees = {
-  table: 'employees', module: 'employees', title: 'Employees', order: 't.name',
+  table: 'employees', module: 'employees', title: 'Employees', order: 't.name, t.id',
   required: ['name'],
   cols: {
     name: { t: 'str', h: 'Name', w: 20 },

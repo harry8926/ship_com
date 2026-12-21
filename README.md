@@ -144,6 +144,7 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
    - Typing a material name (and the *Name of good* of a sailing transaction) shows the 5 most similar goods of the catalogue, found by name, standard or price, with their standard, unit and price. ↓ ↑ and Enter, or a click, fills name, standard, unit and price; cash is recalculated.
    - **Goods & categories** (own menu entry and privilege): the goods catalogue and its categories. Goods typed in stock movements and sailing transactions are added automatically, uncategorised. Classify them in the Category column or with *Move to* for selected rows.
 7. **Employees**
+   - Choose 10, 25, 50, or 100 rows per page, or select **Custom** and apply a positive whole number. Search and Clear return to page one. Excel and Word exports include all matching employees across pages.
    - Profile with photo, department (from Settings), job and marine role, ship, passport data and other fields.
    - Search by any field; export to xlsx or docx.
 8. **Certificates**

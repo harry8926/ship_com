@@ -1,5 +1,5 @@
 import { App } from '../core/app.js';
-import { TablePanel } from '../grid/table-panel.js';
+import { PagedTablePanel } from '../grid/paged-table-panel.js';
 import { profile } from './profile.js';
 
 // Employees: spreadsheet editing, profile dialog with photo, search, xlsx/docx export.
@@ -61,31 +61,30 @@ async function start() {
     { key: 'visible', title: 'Visible', type: 'check', width: 50 },
     { key: 'note', title: 'Note', width: 150 },
   ];
-  const p = new TablePanel({
+  const p = new PagedTablePanel(m, {
+    paginationLabel: 'Employee list',
+    rowLabel: 'employees',
     host: '#tbl',
     resource: 'employees',
     module: 'employees',
     columns: cols,
     export: ['xlsx', 'docx'],
     extra: profileBtn,
-    params: sv,
     newRow: () => ({ visible: 1 }),
     onDblClick: (r) => profile(r, p, cols),
-    exportTitle: () => (Object.values(sv()).some(Boolean) ? 'Employees – search result' : 'Employees'),
+    exportTitle: () => (Object.values(p.filters).some(Boolean) ? 'Employees – search result' : 'Employees'),
     rowClass: (r) => (Number(r.visible) ? '' : 'muted'),
   });
-  m.querySelector('#go').onclick = () => p.load(true);
-  m.querySelector('#clr').onclick = () => {
-    m.querySelectorAll('[data-f]').forEach((e) => (e.value = ''));
-    p.load(true);
-  };
+  const search = () => p.load(true, 1, sv());
+  m.querySelector('#go').onclick = search;
+  m.querySelector('#clr').onclick = () => p.load(true, 1, {});
   m.querySelector('#search').addEventListener('change', (e) => {
-    if (e.target.tagName === 'SELECT') p.load(true);
+    if (e.target.tagName === 'SELECT') search();
   });
   m.querySelector('#search').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      p.load(true);
+      search();
     }
   });
   p.load();
