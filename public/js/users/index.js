@@ -1,12 +1,15 @@
+import { picture } from './photos.js';
 import { App } from '../core/app.js';
 import { Grid } from '../grid/grid.js';
 import { createUserDetails } from './permissions.js';
 
 // Users of the site: their photo and their privileges per module (view / edit).
 async function start() {
-  const { USER_COLUMNS: columns } = Constants;
+  const columns = Constants.USER_COLUMNS.map((column) => column.key === 'photo'
+    ? { ...column, render: (row) => `<img class="thumb" src="${App.esc(picture(row))}" alt="Profile picture">` }
+    : column);
   await App.init('users');
-  const { modules, user: me } = await App.api('/api/me');
+  const { modules } = await App.api('/api/me');
   const canEdit = App.can('users', true);
   const m = document.getElementById('main');
 
@@ -24,7 +27,7 @@ async function start() {
     </div>
     <div class="users-columns grid2">
       <div id="ug"></div>
-      <div class="card" id="pv"><p class="muted">Select a user to edit the photo and privileges.</p></div>
+      <div class="card" id="pv"><p class="muted">Select a user to edit the profile picture and privileges.</p></div>
     </div>
     <p class="muted">
       Type a password only for new users or to reset a password (at least 6 characters).
@@ -61,7 +64,7 @@ async function start() {
   grid.panel = panel;
   Grid.active = panel;
 
-  const details = createUserDetails({ m, canEdit, modules, grid, me });
+  const details = createUserDetails({ m, canEdit, modules, grid });
   // load / save
   async function load() {
     grid.setRows(await App.api('/api/users'));

@@ -18,7 +18,10 @@ const IMAGE_ONLY = ['employees', 'users'];
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => { const d = path.join(UPLOAD_DIR, req.params.kind); fs.mkdirSync(d, { recursive: true }); cb(null, d); },
-    filename: (req, file, cb) => cb(null, `${req.params.id}_${Date.now()}${(path.extname(file.originalname) || '.jpg').toLowerCase().replace(/[^.a-z0-9]/g, '')}`),
+    filename: (req, file, cb) => {
+      if (req.params.kind === 'users') return cb(null, `${req.params.id}_${Date.now()}.${file.mimetype.split('/')[1]}`);
+      cb(null, `${req.params.id}_${Date.now()}${(path.extname(file.originalname) || '.jpg').toLowerCase().replace(/[^.a-z0-9]/g, '')}`);
+    },
   }),
   limits: { fileSize: 15 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
@@ -27,7 +30,22 @@ const upload = multer({
     cb(ok ? null : new HttpError(400, 'Only image files' + (pdfOk ? ' or PDF' : '') + ' can be uploaded'), ok);
   },
 });
-const photoAuth = (req, res, next) => (PHOTO[req.params.kind] ? need(PHOTO[req.params.kind], true)(req, res, next) : res.status(404).json({ error: 'unknown' }));
+function photoAuth(req, res, next) {
+  const { kind, id } = req.params;
+  if (!Object.hasOwn(PHOTO, kind) || !/^[1-9]\d*$/.test(id)) return res.status(404).json({ error: 'Unknown profile' });
+  if (kind === 'users' && Number(id) === req.user.id) return next();
+  return need(PHOTO[kind], true)(req, res, next);
+}
+
+// An avatar overrides the saved photo. Selecting the photo again clears the override.
+router.put('/photo/:kind/:id', photoAuth, express.json(), wrap(async (req, res) => {
+  const { avatar } = req.body;
+  if (req.params.kind !== 'users' || !['male', 'female', null].includes(avatar))
+    throw new HttpError(400, 'Choose a valid user avatar');
+  const result = await db.q('UPDATE users SET avatar = ? WHERE id = ?', [avatar, req.params.id]);
+  if (!result.affectedRows) throw new HttpError(404, 'User not found');
+  res.json({ avatar });
+}));
 
 router.post('/photo/:kind/:id', photoAuth, upload.single('photo'), wrap(async (req, res) => {
   if (!req.file) throw new HttpError(400, 'No file');
@@ -35,7 +53,8 @@ router.post('/photo/:kind/:id', photoAuth, upload.single('photo'), wrap(async (r
   const row = await db.one(`SELECT id, photo FROM ${table} WHERE id = ?`, [req.params.id]);
   const rel = `${table}/${req.file.filename}`;
   if (!row) { fs.rm(req.file.path, () => {}); throw new HttpError(404, 'Save the row first, then upload the photo'); }
-  await db.q(`UPDATE ${table} SET photo = ? WHERE id = ?`, [rel, row.id]);
+  if (table === 'users') await db.q('UPDATE users SET photo = ?, avatar = NULL WHERE id = ?', [rel, row.id]);
+  else await db.q('UPDATE employees SET photo = ? WHERE id = ?', [rel, row.id]);
   if (row.photo) fs.rm(path.join(UPLOAD_DIR, row.photo), () => {});
   res.json({ ok: true, photo: rel });
 }));

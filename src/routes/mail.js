@@ -46,7 +46,7 @@ async function purge(id) {
 }
 
 router.get('/mail/contacts', wrap(async (req, res) => {
-  res.json(await db.q('SELECT id, username, full_name, photo FROM users WHERE active = 1 ORDER BY COALESCE(full_name, username)'));
+  res.json(await db.q('SELECT id, username, full_name, photo, avatar FROM users WHERE active = 1 ORDER BY COALESCE(full_name, username)'));
 }));
 
 router.get('/mail/counts', wrap(async (req, res) => {

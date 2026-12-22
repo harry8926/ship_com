@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
   active TINYINT(1) NOT NULL DEFAULT 1,
   note VARCHAR(255),
   photo VARCHAR(255),
+  avatar ENUM('male','female') DEFAULT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 

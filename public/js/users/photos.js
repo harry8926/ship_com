@@ -1,72 +1,106 @@
-import { App } from '../core/app.js';
+import { api, fail, toast } from '../core/api.js';
+import { confirmBox, dialog } from '../core/dialogs.js';
+import { Util } from '../core/util.js';
 
-const E = App.esc;
+const avatars = {
+  male: '/assets/svg/avatar-male.svg',
+  female: '/assets/svg/avatar-female.svg',
+};
 
-export function createPhotos({ canEdit, me, grid, details }) {
-  // photo of the selected user
-  function photoHtml(r) {
-    const initial = E((r.full_name || r.username || '?').trim()[0]?.toUpperCase() || '?');
-    const img = r.photo ? `<img src="/uploads/${E(r.photo)}" alt="photo">` : `<span class="ph">${initial}</span>`;
-    if (!canEdit) return `<div class="user-photo">${img}</div>`;
-    return `
-      <div class="user-photo">
-        ${img}
-        <div class="acts">
-          <label class="btn">
-            ${App.icon('camera')}${r.photo ? 'Change photo' : 'Upload photo'}
-            <input type="file" id="pfile" accept="image/*" hidden>
-          </label>
-          ${r.photo ? `<button id="pdel" class="danger">${App.icon('trash')}Remove photo</button>` : ''}
-          <small class="muted">JPEG, PNG, GIF, WebP or BMP · max 15 MB</small>
-        </div>
-      </div>`;
+function selection(user) {
+  return user.avatar || (user.photo ? 'photo' : 'male');
+}
+
+export function picture(user) {
+  const key = selection(user);
+  return key === 'photo' ? '/uploads/' + user.photo : avatars[key];
+}
+
+export function photoHtml(user, canEdit) {
+  const preview = `<img src="${Util.escapeHtml(picture(user))}" alt="Profile picture">`;
+  if (!canEdit) return `<div class="user-photo">${preview}</div>`;
+  const option = (key, title, src) =>
+    `<button type="button" data-avatar="${key}" aria-pressed="${selection(user) === key}">
+       <img src="${Util.escapeHtml(src)}" alt="">${title}
+     </button>`;
+  return `<div class="user-photo">
+    ${preview}
+    <div class="acts">
+      <div class="avatar-options" role="group" aria-label="Profile picture">
+        ${option('male', 'Male', avatars.male)}
+        ${option('female', 'Female', avatars.female)}
+        ${user.photo ? option('photo', 'Photo', '/uploads/' + user.photo) : ''}
+      </div>
+      ${user.id ? `<div class="avatar-actions">
+        <button type="button" data-upload>${user.photo ? 'Change photo' : 'Upload photo'}</button>
+        <input type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/bmp" hidden>
+        ${user.photo ? '<button type="button" data-remove class="danger">Remove photo</button>' : ''}
+      </div><small class="muted">JPEG, PNG, GIF, WebP or BMP · max 15 MB</small>`
+      : '<small class="muted">Save this user before uploading a photo.</small>'}
+    </div>
+  </div>`;
+}
+
+export function bindPhoto(host, user, redraw) {
+  const panel = host.querySelector('.user-photo');
+  const file = panel.querySelector('input[type=file]');
+  const url = '/api/photo/users/' + user.id;
+  async function change(options) {
+    panel.inert = true;
+    try {
+      const result = user.id ? await api(url, options) : options.body;
+      if (options.method === 'POST') {
+        user.photo = result.photo;
+        user.avatar = null;
+      } else if (options.method === 'DELETE') user.photo = null;
+      else user.avatar = result.avatar;
+      if (user.id) {
+        const { id, avatar, photo } = user;
+        window.dispatchEvent(new CustomEvent('userpicturechange', { detail: { id, avatar, photo } }));
+        toast('Profile picture saved', 'ok');
+      }
+      redraw();
+    } catch (error) {
+      fail(error);
+    } finally {
+      panel.inert = false;
+    }
   }
 
-  // the header shows the logged-in user's photo: keep it in step
-  function refreshOwnAvatar(r) {
-    if (r.id !== me.id) return;
-    const av = document.querySelector('.foot .me .avatar');
-    if (!av) return;
-    av.innerHTML = r.photo ? `<img src="/uploads/${E(r.photo)}" alt="">` : E((r.full_name || r.username || '?').trim()[0].toUpperCase());
-  }
+  panel.querySelectorAll('[data-avatar]').forEach((button) => {
+    button.onclick = () => {
+      const key = button.dataset.avatar;
+      if (key !== selection(user)) change({ method: 'PUT', body: { avatar: key === 'photo' ? null : key } });
+    };
+  });
+  if (!file) return;
+  panel.querySelector('[data-upload]').onclick = () => file.click();
+  file.onchange = () => {
+    if (!file.files.length) return;
+    const body = new FormData();
+    body.append('photo', file.files[0]);
+    file.value = '';
+    change({ method: 'POST', body });
+  };
+  panel.querySelector('[data-remove]')?.addEventListener('click', async () => {
+    if (await confirmBox('Remove the uploaded photo?')) change({ method: 'DELETE' });
+  });
+}
 
-  function bindPhoto(pv, r) {
-    const fileIn = pv.querySelector('#pfile');
-    fileIn?.addEventListener('change', async () => {
-      const file = fileIn.files[0];
-      if (!file) return;
-      if (!r.id) {
-        App.toast('Save the new user first, then upload the photo', 'err');
-        fileIn.value = '';
-        return;
-      }
-      const fd = new FormData();
-      fd.append('photo', file);
-      try {
-        const res = await App.api(`/api/photo/users/${r.id}`, { method: 'POST', body: fd });
-        r.photo = res.photo;
-        grid.updateCell(r, 'photo');
-        refreshOwnAvatar(r);
-        details(r);
-        App.toast('Photo uploaded', 'ok');
-      } catch (e) {
-        App.fail(e);
-      }
-    });
-
-    pv.querySelector('#pdel')?.addEventListener('click', async () => {
-      if (!(await App.confirm('Remove the photo?'))) return;
-      try {
-        await App.api(`/api/photo/users/${r.id}`, { method: 'DELETE' });
-        r.photo = null;
-        grid.updateCell(r, 'photo');
-        refreshOwnAvatar(r);
-        details(r);
-      } catch (e) {
-        App.fail(e);
-      }
-    });
-  }
-
-  return { photoHtml, bindPhoto };
+export function setupOwnPicture(button, user) {
+  const img = button.querySelector('img');
+  img.src = picture(user);
+  window.addEventListener('userpicturechange', ({ detail }) => {
+    if (detail.id !== user.id) return;
+    Object.assign(user, detail);
+    img.src = picture(user);
+  });
+  button.onclick = () => {
+    const { body } = dialog({ title: 'My profile picture', body: '' });
+    function render() {
+      body.innerHTML = photoHtml(user, true);
+      bindPhoto(body, user, render);
+    }
+    render();
+  };
 }

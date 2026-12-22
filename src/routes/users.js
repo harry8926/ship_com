@@ -25,7 +25,7 @@ router.put('/prefs/:k', express.json(), wrap(async (req, res) => {
 
 // users and privileges
 router.get('/users', need('users'), wrap(async (req, res) => {
-  const users = await db.q('SELECT id, username, full_name, is_admin, active, note, photo, created_at FROM users ORDER BY username');
+  const users = await db.q('SELECT id, username, full_name, is_admin, active, note, photo, avatar, created_at FROM users ORDER BY username');
   const privs = await db.q('SELECT user_id, module, can_view, can_edit FROM privileges');
   users.forEach((u) => { u.privileges = privs.filter((p) => p.user_id === u.id); });
   res.json(users);
@@ -51,7 +51,9 @@ router.put('/users', need('users', true), express.json(), wrap(async (req, res) 
         await c.query('UPDATE users SET username=?, full_name=?, is_admin=?, active=?, note=? WHERE id=?', [...vals, id]);
       } else {
         if (!u.password) throw new HttpError(400, `Row ${i + 1}: a new user needs a password`);
-        const [r] = await c.query('INSERT INTO users (username, full_name, is_admin, active, note, pass_hash) VALUES (?,?,?,?,?,?)', [...vals, hashPassword(u.password)]);
+        const avatar = ['male', 'female'].includes(u.avatar) ? u.avatar : null;
+        const [r] = await c.query('INSERT INTO users (username, full_name, is_admin, active, note, pass_hash, avatar) VALUES (?,?,?,?,?,?,?)',
+          [...vals, hashPassword(u.password), avatar]);
         id = r.insertId;
       }
       if (u.password) {

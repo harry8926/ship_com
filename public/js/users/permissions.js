@@ -1,10 +1,16 @@
 import { App } from '../core/app.js';
-import { createPhotos } from './photos.js';
+import { photoHtml, bindPhoto } from './photos.js';
 
 const E = App.esc;
 
-export function createUserDetails({ m, canEdit, modules, grid, me }) {
-  const { photoHtml, bindPhoto } = createPhotos({ canEdit, me, grid, details });
+export function createUserDetails({ m, canEdit, modules, grid }) {
+  window.addEventListener('userpicturechange', ({ detail }) => {
+    const row = grid.rows.find((r) => r.id === detail.id);
+    if (!row) return;
+    Object.assign(row, detail);
+    grid.updateCell(row, 'photo');
+    if (grid.selected() === row) details(row);
+  });
   // photo + privileges of the selected user
   function details(r) {
     const pv = m.querySelector('#pv');
@@ -30,7 +36,7 @@ export function createUserDetails({ m, canEdit, modules, grid, me }) {
       .join('');
 
     pv.innerHTML = `
-      ${photoHtml(r)}
+      ${photoHtml(r, canEdit)}
       <h2 class="card-title-flush">Privileges of ${E(r.username || 'new user')}</h2>
       ${admin ? '<p class="pos">Admin – all privileges.</p>' : ''}
       <table class="simple">
@@ -79,7 +85,11 @@ export function createUserDetails({ m, canEdit, modules, grid, me }) {
     pv.querySelector('#pedit')?.addEventListener('click', () => bulk(1, 1));
     pv.querySelector('#pnone')?.addEventListener('click', () => bulk(0, 0));
 
-    bindPhoto(pv, r);
+    if (canEdit) bindPhoto(pv, r, () => {
+      if (r.id) return;
+      grid.updateCell(r, 'photo');
+      details(r);
+    });
   }
 
   return details;

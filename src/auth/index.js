@@ -30,7 +30,7 @@ function readCookie(req, name) {
 }
 
 async function loadUser(id) {
-  const u = await db.one('SELECT id, username, full_name, is_admin, active, photo FROM users WHERE id = ?', [id]);
+  const u = await db.one('SELECT id, username, full_name, is_admin, active, photo, avatar FROM users WHERE id = ?', [id]);
   if (!u || !u.active) return null;
   const perms = {};
   if (u.is_admin) MODULES.forEach(([m]) => (perms[m] = { view: true, edit: true }));

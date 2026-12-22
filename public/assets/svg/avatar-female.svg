@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <title>Female avatar</title>
+  <circle cx="60" cy="60" r="60" fill="#b9e8d8"/>
+  <path fill="#412c3e" d="M60 9q32 0 34 39l7 42H19l7-42Q28 9 60 9"/>
+  <path fill="#185568" d="M12 120q2-31 34-38h28q32 7 34 38"/>
+  <path fill="#fff" d="M43 83l17 37 17-37-17-7z"/>
+  <path fill="#d98f6c" d="M49 66h22v17L60 94 49 83z"/>
+  <path fill="#e47663" d="M49 94l11-3 11 3-7 7 5 19H51l5-19z"/>
+  <path fill="#ffc59e" d="M33 44q-9-3-7 8 1 9 10 10 6 18 24 20 18-2 24-20 9-1 10-10 2-11-7-8l-1-18H34z"/>
+  <path fill="#412c3e" d="M31 49q-8-35 29-36 37 1 29 36-15-6-24-24-11 16-34 24"/>
+  <g fill="#342339"><circle cx="48" cy="50" r="3"/><circle cx="72" cy="50" r="3"/></g>
+  <g fill="none" stroke-width="2.8" stroke-linecap="round">
+    <path stroke="#633947" d="M43 43q4-3 10-1m14 0q6-2 10 1"/>
+    <path stroke="#b04654" d="M52 64q8 8 16 0"/>
+  </g>
+  <g fill="#ffdb83"><circle cx="32" cy="62" r="3"/><circle cx="88" cy="62" r="3"/></g>
+  <path stroke="#f6bf55" stroke-width="4" d="M25 98l13-6m57 6-13-6"/>
+</svg>

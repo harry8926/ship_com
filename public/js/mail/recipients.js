@@ -1,9 +1,10 @@
+import { picture } from '../users/photos.js';
 import { App } from '../core/app.js';
 
 const E = App.esc;
 const I = App.icon;
 
-export function createRecipientPicker({ contacts, initial, name }) {
+export function createRecipientPicker({ contacts, name }) {
   // recipient picker: type part of a full name or user name, pick from the suggestions (↑ ↓ Enter, or click)
   function picker(host, initialIds) {
     const sel = [...new Set(initialIds || [])].filter((id) => contacts.some((c) => c.id === id));
@@ -15,7 +16,7 @@ export function createRecipientPicker({ contacts, initial, name }) {
     let opts = [];
 
     const avatar = (c) =>
-      `<span class="recipient-avatar avatar">${c.photo ? `<img src="/uploads/${E(c.photo)}" alt="">` : initial(name(c))}</span>`;
+      `<span class="recipient-avatar avatar"><img src="${E(picture(c))}" alt=""></span>`;
 
     // bold the typed words inside a text
     const mark = (text, words) => {

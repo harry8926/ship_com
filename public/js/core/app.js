@@ -1,3 +1,4 @@
+import { setupOwnPicture } from '../users/photos.js';
 import { applyFont } from './fonts.js';
 import { createThemeMenu } from './theme-menu.js';
 import { api, toast, fail, download } from './api.js';
@@ -38,12 +39,11 @@ export const App = (() => {
           )}</span></a>`;
         })
         .join('')}</nav>
-      <div class="foot"><div class="me"><span class="avatar">${
-        me.photo ? `<img src="/uploads/${esc(me.photo)}" alt="">` : esc((me.full_name || me.username || '?').trim()[0].toUpperCase())
-      }</span>
+      <div class="foot"><div class="me"><button class="avatar" type="button" title="Change profile picture" aria-label="Change profile picture"><img alt=""></button>
         <div><b>${esc(me.full_name || me.username)}</b><small>${
       me.is_admin ? 'Administrator' : esc(me.username)
     }</small></div></div></div>`;
+    setupOwnPicture(aside.querySelector('.me .avatar'), me);
     const content = document.createElement('div');
     content.className = 'content';
     content.innerHTML = `<header class="topbar"><button class="iconbtn" id="miniBtn" title="Collapse menu">${icon('menu')}</button>

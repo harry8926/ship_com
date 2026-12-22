@@ -205,7 +205,7 @@ async function start() {
   }
   const re = (p, s) => (new RegExp('^' + p + ':', 'i').test(s || '') ? s : `${p}: ${s || ''}`);
 
-  const picker = createRecipientPicker({ contacts, initial, name });
+  const picker = createRecipientPicker({ contacts, name });
   const compose = createComposer({
     name,
     picker,

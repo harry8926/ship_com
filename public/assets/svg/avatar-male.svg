@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <title>Male avatar</title>
+  <circle cx="60" cy="60" r="60" fill="#a5dce9"/>
+  <path fill="#183c62" d="M12 120q2-31 34-38h28q32 7 34 38"/>
+  <path fill="#fff" d="M43 83l17 37 17-37-17-7z"/>
+  <path fill="#d58a64" d="M48 66h24v17L60 94 48 83z"/>
+  <path fill="#2c7793" d="M52 96l8-5 8 5-5 6 4 18H53l4-18z"/>
+  <path fill="#f3b58a" d="M33 44q-10-4-7 9 2 9 9 10 5 19 25 19t25-19q7-1 9-10 3-13-7-9V31H33z"/>
+  <path fill="#243045" d="M32 52q-9-33 10-35Q56 3 80 13l10-2-4 9q10 5 2 32l-5-13q-4-5-5-13-11 11-36 10l-5 5z"/>
+  <g fill="#302d3a"><circle cx="48" cy="49" r="3"/><circle cx="72" cy="49" r="3"/></g>
+  <g fill="none" stroke="#573c39" stroke-width="2.8" stroke-linecap="round">
+    <path d="M42 41q5-3 11-1m14 0q6-2 11 1M52 64q8 8 16 0"/>
+  </g>
+  <path stroke="#f6bf55" stroke-width="4" d="M25 98l13-6m57 6-13-6"/>
+</svg>

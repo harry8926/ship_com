@@ -172,7 +172,8 @@ Every table works like a spreadsheet. Changes are stored when you click **Save**
       - GT, NT, DWT, LOA, B, SPEED, BUILT, TYPE, OWNER, NAME_CN and AIR_DRAFT are printed on the port-entry documents: their name and unit can change, not their abbreviation.
 12. **Users** (administrators)
     - Users, active / admin, password reset, and view/edit privileges per module.
-    - A **photo** per user (select the user, then Upload photo; save a new user first). It also shows at the bottom of the menu.
+    - Choose **Male** or **Female** for a user, or upload a photo after saving the account. Existing profile pictures update immediately. Switching to an avatar keeps the photo available until you replace or remove it.
+    - Every signed-in user can click their own picture at the bottom of the navigation menu to change it.
     - **Backup** and **License** pages in the menu.
 13. **Backup** (administrators)
     - **Download backup** or **Save on server**: one zip with the database (every table, as SQL) and the uploaded files (photos, certificate images, mail attachments).

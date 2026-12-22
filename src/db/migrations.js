@@ -3,6 +3,8 @@ const { SEED } = require('../services/specs');
 
 // changes for databases created by older versions
 async function migrate() {
+  const avatar = await one("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'avatar'");
+  if (!avatar) await q("ALTER TABLE users ADD COLUMN avatar ENUM('male','female') DEFAULT NULL");
   const txCols = await q("SELECT COLUMN_NAME c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'transactions'");
   const missing = Array.from({ length: 8 }, (_, i) => 'metadata' + (i + 1)).filter((key) => !txCols.some((col) => col.c === key));
   if (missing.length) await q('ALTER TABLE transactions ' + missing.map((key) => 'ADD COLUMN ' + key + ' TEXT').join(', '));

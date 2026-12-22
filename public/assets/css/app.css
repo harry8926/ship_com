@@ -62,9 +62,13 @@ aside.side .me { display: flex; align-items: center; gap: 10px; padding: 6px; wh
 .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--acc2), var(--acc)); flex: none; }
 [data-theme="cobalt"] .avatar { color: #1a1a1a; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
-.user-photo { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
-.user-photo img, .user-photo .ph { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); background: var(--card2); flex: none; }
-.user-photo .ph { display: grid; place-items: center; font-size: 34px; font-weight: 700; color: var(--muted, #888); }
+.user-photo { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 14px; }
+.user-photo > img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); background: var(--card2); flex: none; }
+aside.side button.avatar { padding: 0; border: 0; border-radius: 50%; overflow: hidden; }
+.avatar-options, .avatar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.avatar-options button { flex-direction: column; min-width: 64px; padding: 6px 9px; gap: 3px; }
+.avatar-options img { width: 42px; height: 42px; object-fit: cover; border-radius: 50%; }
+.avatar-options button[aria-pressed=true] { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); color: var(--acc); background: var(--card2); }
 .user-photo .acts { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 aside.side .me b { display: block; color: var(--side-head); font-size: 13px; }
 aside.side .me small { opacity: .75; }
